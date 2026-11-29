@@ -3,7 +3,7 @@ import { FISCAL_PROFILE_IDS } from "./fiscal-profiles";
 import { REFERENCE_CURRENCY } from "./currencies";
 import { EXPENSE_CATEGORY_MAX_LENGTH } from "./expense-categories";
 import { POS_PAYMENT_METHODS } from "./pos-payment-methods";
-import { EXPENSE_PAYMENT_METHODS } from "./payment-methods";
+import { EXPENSE_PAYMENT_METHODS, STAFF_REPAYMENT_METHODS } from "./payment-methods";
 import { INVOICE_PAYMENT_METHODS, OPERATION_NATURES, VAT_EXEMPTIONS } from "./legal-mentions";
 import { CASH_MOVEMENT_TYPES } from "./pos-cash-movements";
 import { TAG_COLORS, TAG_MAX_LENGTH, normalizeTagName } from "./tag-colors";
@@ -578,6 +578,28 @@ export const posCashMovementSchema = z.object({
   amount: z.coerce.number().min(0.01, "Amount must be positive"),
   reason: requiredString("Reason"),
   reference: optionalString,
+});
+
+/** Settling a closed session's shortage: written off, or charged to someone. */
+export const posShortageSchema = z.discriminatedUnion("mode", [
+  z.object({
+    mode: z.literal("expense"),
+    name: requiredString("Name").max(200, "Name is too long"),
+    category_name: z.string().max(EXPENSE_CATEGORY_MAX_LENGTH, "Category name is too long").nullable().optional(),
+  }),
+  z.object({
+    mode: z.literal("staff"),
+    user_id: requiredString("Employee"),
+    reason: z.string().max(500, "Reason is too long").nullable().optional(),
+  }),
+]);
+
+export const staffRepaymentSchema = z.object({
+  user_id: requiredString("Employee"),
+  amount: z.coerce.number().min(0.01, "Amount must be positive").max(MONEY_MAX, "Value is too large"),
+  date: requiredString("Date"),
+  method: z.enum(STAFF_REPAYMENT_METHODS),
+  notes: z.string().max(500, "Notes are too long").nullable().optional(),
 });
 
 // ─── Settings ───────────────────────────────────────────────────────────────

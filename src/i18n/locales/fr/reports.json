@@ -213,7 +213,7 @@
     "truncatedNote": "Affichage des 100 premières lignes sur {{count}}. Exportez le CSV pour le journal complet.",
     "downloadFec": "Export FEC",
     "fecFailed": "L'export FEC n'a pas pu être généré.",
-    "fecHint": "Le fichier FEC reprend ventes, avoirs, ventes en caisse, achats et règlements de la période sous forme d'écritures en partie double, à transmettre à votre expert-comptable."
+    "fecHint": "Le fichier FEC reprend ventes, avoirs, ventes en caisse, achats, dépenses, règlements et écarts de caisse imputés au personnel de la période sous forme d'écritures en partie double, à transmettre à votre expert-comptable."
   },
   "filters": {
     "dateRange": "Période",
@@ -257,7 +257,9 @@
       "quote_deposit": "Avance sur devis",
       "pos_sale": "Vente en caisse",
       "supplier_payment": "Paiement fournisseur",
-      "expense": "Dépense"
+      "expense": "Dépense",
+      "staff_debt": "Écart imputé à un employé",
+      "staff_repayment": "Remboursement d'un employé"
     }
   }
 }

@@ -14,15 +14,19 @@ import {
   serializeFec,
   settlementAccount,
   settlementJournal,
+  staffDebtEntry,
+  staffRepaymentEntry,
   type FecEntry,
   type FecLine,
 } from "@/lib/fec";
+import { WAGE_DEDUCTION } from "@/lib/payment-methods";
 
 const WALK_IN = { num: "CCOMPTOIR", lib: "Clients comptoir" };
 
 /**
  * The FEC of a period (?year=2026, or ?startDate=&endDate=): every issued
- * invoice and credit note, till sale, purchase, payment and expense written
+ * invoice and credit note, till sale, purchase, payment and expense, and every
+ * till shortage charged to an employee and its repayment, written
  * as balanced double-entry lines (src/lib/fec.ts), in ISO 8859-15.
  */
 export const GET = withAuth(async (req, { tenantId, session }) => {
@@ -37,7 +41,19 @@ export const GET = withAuth(async (req, { tenantId, session }) => {
   }
   const range = { gte: start, lt: new Date(end.getTime() + 86400000) };
 
-  const [settings, invoices, creditNotes, posSales, payments, orders, supplierPayments, expenses] = await Promise.all([
+  const staffUser = { select: { id: true, displayName: true, username: true } } as const;
+  const [
+    settings,
+    invoices,
+    creditNotes,
+    posSales,
+    payments,
+    orders,
+    supplierPayments,
+    expenses,
+    staffDebts,
+    staffRepayments,
+  ] = await Promise.all([
     prisma.companySettings.findFirst({ where: { tenantId } }),
     prisma.invoice.findMany({
       where: { tenantId, status: { not: "DRAFT" }, issueDate: range },
@@ -61,6 +77,11 @@ export const GET = withAuth(async (req, { tenantId, session }) => {
     }),
     prisma.supplierPayment.findMany({ where: { tenantId, paymentDate: range }, include: { supplier: true } }),
     prisma.expense.findMany({ where: { tenantId, date: range } }),
+    prisma.staffDebt.findMany({
+      where: { tenantId, date: range },
+      include: { user: staffUser, posSession: { select: { register: { select: { name: true } } } } },
+    }),
+    prisma.staffRepayment.findMany({ where: { tenantId, date: range }, include: { user: staffUser } }),
   ]);
   const currency = settings?.currency || DEFAULT_CURRENCY;
   const entries: FecEntry[] = [];
@@ -244,6 +265,31 @@ export const GET = withAuth(async (req, { tenantId, session }) => {
         { account: settlementAccount(e.paymentMethod), label: e.name, debit: 0, credit: num(e.amount) },
       ],
     });
+  }
+
+  // Till shortages charged to employees, and what they paid back.
+  const employee = (u: { id: string; displayName: string | null; username: string }) => ({
+    id: u.id,
+    name: u.displayName || u.username,
+  });
+  for (const d of staffDebts) {
+    entries.push(
+      staffDebtEntry({
+        id: d.id,
+        amount: num(d.amount),
+        date: d.date,
+        employee: employee(d.user),
+        register: d.posSession?.register.name,
+      })
+    );
+  }
+  for (const r of staffRepayments) {
+    entries.push(
+      staffRepaymentEntry(
+        { id: r.id, amount: num(r.amount), date: r.date, method: r.method, employee: employee(r.user) },
+        WAGE_DEDUCTION
+      )
+    );
   }
 
   const body = encodeIso885915(serializeFec(entries, currency));

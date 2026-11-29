@@ -213,7 +213,7 @@
     "truncatedNote": "Showing the first 100 of {{count}} entries. Export the CSV for the full journal.",
     "downloadFec": "FEC export",
     "fecFailed": "The FEC export could not be generated.",
-    "fecHint": "The FEC file holds the period's sales, credit notes, till sales, purchases and settlements as double-entry lines, for your accountant."
+    "fecHint": "The FEC file holds the period's sales, credit notes, till sales, purchases, expenses, settlements and till shortages charged to staff as double-entry lines, for your accountant."
   },
   "filters": {
     "dateRange": "Date Range",
@@ -257,7 +257,9 @@
       "quote_deposit": "Quote deposit",
       "pos_sale": "Till sale",
       "supplier_payment": "Supplier payment",
-      "expense": "Expense"
+      "expense": "Expense",
+      "staff_debt": "Shortage charged to staff",
+      "staff_repayment": "Staff repayment"
     }
   }
 }

@@ -25,6 +25,7 @@ import {
   Eye,
   EyeOff,
   SlidersHorizontal,
+  History,
 } from "lucide-react";
 import { usePreferences } from "@/hooks/useTableColumns";
 import { useTourStore } from "@/stores/useTourStore";
@@ -103,6 +104,9 @@ export function Sidebar({ onClose }: SidebarProps) {
     { name: t("reports"), href: "/reports", icon: BarChart3, permission: "reports" },
     { name: t("expenses"), href: "/expenses", icon: Wallet, permission: "expenses", feature: FEATURE_KEYS.EXPENSES },
     { name: t("purchases"), href: "/purchases", icon: ShoppingCart, permission: "purchases", feature: FEATURE_KEYS.PURCHASING },
+    // The till's history is read in the office by whoever reads the reports —
+    // the owner, a manager — not by the cashiers whose drawers it counts.
+    { name: t("posSessions"), href: "/pos-sessions", icon: History, permission: "reports", feature: FEATURE_KEYS.POS },
     { name: t("settings"), href: "/settings", icon: Settings, permission: "settings", hideable: false },
   ];
 

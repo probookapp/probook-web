@@ -45,6 +45,15 @@ export function moneyBucket(method: string | null | undefined): MoneyBucket | nu
 export const EXPENSE_PAYMENT_METHODS = ["especes", "cheque", "virement", "carte", "prelevement", "autre"] as const;
 export type ExpensePaymentMethod = (typeof EXPENSE_PAYMENT_METHODS)[number];
 
+/**
+ * How an employee pays back what they owe: in money, or held back from their
+ * wages ("retenue"), where no money changes hands and the cash journal has
+ * nothing to record.
+ */
+export const STAFF_REPAYMENT_METHODS = ["especes", "cheque", "virement", "retenue"] as const;
+export type StaffRepaymentMethod = (typeof STAFF_REPAYMENT_METHODS)[number];
+export const WAGE_DEDUCTION = "retenue";
+
 /** The common:payments.methods.* label key of a method from any vocabulary. */
 export function paymentMethodLabelKey(method: string | null | undefined): string {
   switch ((method ?? "").trim().toLowerCase()) {

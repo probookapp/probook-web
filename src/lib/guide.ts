@@ -86,7 +86,7 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
     source: "desktop/06-caisse",
     group: "sell",
     format: "landscape",
-    routes: ["pos"],
+    routes: ["pos", "pos-sessions", "pos-sessions/[id]", "pos-sessions/staff"],
   },
   {
     slug: "purchases",

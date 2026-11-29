@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { ACCOUNTS, auxNum, balance, encodeIso885915, FEC_COLUMNS, fecFileName, serializeFec, type FecEntry } from "../fec";
+import {
+  ACCOUNTS,
+  auxNum,
+  balance,
+  encodeIso885915,
+  FEC_COLUMNS,
+  fecFileName,
+  serializeFec,
+  staffDebtEntry,
+  staffRepaymentEntry,
+  type FecEntry,
+} from "../fec";
+import { WAGE_DEDUCTION } from "../payment-methods";
 
 const day = (s: string) => new Date(`${s}T00:00:00Z`);
 
@@ -84,6 +96,48 @@ describe("FEC", () => {
   it("encodes in ISO 8859-15, euro sign included", () => {
     expect([...encodeIso885915("é€œ")]).toEqual([0xe9, 0xa4, 0xbd]);
     expect([...encodeIso885915("ك")]).toEqual([0x3f]);
+  });
+
+  describe("till shortages charged to an employee", () => {
+    const karim = { id: "11112222-3333-4444-5555-666677778888", name: "Karim Benali" };
+    const accounts = (e: FecEntry) =>
+      e.lines.map((l) => [l.account[0], l.debit, l.credit, l.aux?.num ?? ""]);
+
+    it("books the shortage as owed by the employee, out of the till", () => {
+      const e = staffDebtEntry({ id: "abcdef12-0000", amount: 1500, date: day("2026-11-22"), employee: karim, register: "Caisse 1" });
+      expect(e.journal).toBe("CA");
+      expect(accounts(e)).toEqual([
+        ["425000", 1500, 0, "S1111222233"],
+        ["530000", 0, 1500, ""],
+      ]);
+      expect(e.lines[0].label).toBe("Écart de caisse Caisse 1 Karim Benali");
+    });
+
+    it("books a cash repayment back into the till", () => {
+      const e = staffRepaymentEntry({ id: "r1", amount: 500, date: day("2026-11-23"), method: "especes", employee: karim }, WAGE_DEDUCTION);
+      expect(e.journal).toBe("CA");
+      expect(accounts(e)).toEqual([
+        ["530000", 500, 0, ""],
+        ["425000", 0, 500, "S1111222233"],
+      ]);
+    });
+
+    it("books a transfer into the bank", () => {
+      const e = staffRepaymentEntry({ id: "r2", amount: 500, date: day("2026-11-23"), method: "virement", employee: karim }, WAGE_DEDUCTION);
+      expect(e.journal).toBe("BQ");
+      expect(e.lines[0].account).toBe(ACCOUNTS.bank);
+    });
+
+    it("books a wage deduction against wages owed, moving no money", () => {
+      const e = staffRepaymentEntry({ id: "r3", amount: 1000, date: day("2026-11-30"), method: WAGE_DEDUCTION, employee: karim }, WAGE_DEDUCTION);
+      expect(e.journal).toBe("OD");
+      expect(accounts(e)).toEqual([
+        ["421000", 1000, 0, "S1111222233"],
+        ["425000", 0, 1000, "S1111222233"],
+      ]);
+      const cols = serializeFec([e], "DZD").split("\r\n")[1].split("\t");
+      expect(cols.slice(0, 3)).toEqual(["OD", "Opérations diverses", "OD000001"]);
+    });
   });
 
   it("names the file SIREN + FEC + closing date", () => {

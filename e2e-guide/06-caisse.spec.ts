@@ -149,7 +149,9 @@ test("Chapitre 6 — Vendre au comptoir avec la caisse", async ({ page }) => {
 
   await tour.say("On saisit les espèces réellement comptées.");
   const closeDialog = tour.dialog();
-  await tour.set(closeDialog.locator('input[type="number"]').first(), "48000");
+  // Well under what the drawer should hold, whatever the prices: the office
+  // side of the chapter settles the shortage this leaves.
+  await tour.set(closeDialog.locator('input[type="number"]').first(), "40000");
   await tour.say("L'écart éventuel est signalé immédiatement.");
 
   const confirmClose = closeDialog.getByRole("button", { name: t("pos:closeSession") }).last();
@@ -158,4 +160,51 @@ test("Chapitre 6 — Vendre au comptoir avec la caisse", async ({ page }) => {
   await tour.click(confirmClose);
 
   await tour.say("Session clôturée. Le rapport reste consultable dans les rapports.");
+
+  // ─── au bureau : historique des sessions ───
+  await tour.goto("dashboard");
+  await tour.say(
+    "Au bureau, chaque session de caisse reste consultable : qui l'a tenue, ce qu'elle a vendu, et ce que le comptage a trouvé."
+  );
+  await tour.nav("/pos-sessions");
+  await expect(page).toHaveURL(new RegExp(`/${LOCALE}/pos-sessions`));
+
+  // A step's picture is the screen its actions lead to, so each sentence comes
+  // before the actions it describes.
+  await tour.say("Un filtre isole les écarts que personne n'a encore traités.");
+  await tour.choose(page.locator("#session-filter-status"), { value: "unsettled" });
+  // The filter refetches the list: clickAction counts the inline buttons at
+  // once, and an empty count sends it looking for the phone "⋯" menu instead.
+  await tour.action(t("common:buttons.view")).waitFor({ state: "visible", timeout: 15_000 });
+
+  await tour.say(
+    "Le détail de la session : fond de caisse, ventes par mode de paiement, entrées et sorties d'espèces, et chaque ticket."
+  );
+  await tour.clickAction(t("common:buttons.view"));
+  await expect(page).toHaveURL(new RegExp(`/${LOCALE}/pos-sessions/[0-9a-f-]{36}`));
+
+  // ─── écart de caisse ───
+  await tour.say(
+    "Il manque de l'argent. Le propriétaire décide : une perte pour l'entreprise, ou une somme que l'employé doit rendre."
+  );
+  await tour.click(tour.button(t("pos:history.settle.open")));
+  const settle = tour.dialog();
+  await tour.say("Ici, on l'impute au caissier, qui la remboursera.");
+  await tour.click(settle.getByRole("button", { name: t("pos:history.settle.confirmStaff") }));
+  await expect(page.getByText(t("pos:history.settle.open"))).toHaveCount(0, { timeout: 15_000 });
+  await tour.say("L'écart est traité, et la trésorerie en tient compte.");
+
+  // ─── dettes du personnel ───
+  await tour.say("Les dettes du personnel : ce que chaque employé doit, et ce qu'il a déjà rendu.");
+  await tour.click(tour.button(t("pos:staff.title")));
+  await expect(page).toHaveURL(new RegExp(`/${LOCALE}/pos-sessions/staff`));
+
+  await tour.say("Le remboursement peut se faire en espèces, ou être retenu sur le salaire.");
+  await tour.clickAction(t("pos:staff.viewLedger"));
+  await tour.click(tour.dialog().getByRole("button", { name: t("pos:staff.recordRepayment") }));
+  const repayment = tour.dialog();
+  await tour.choose(repayment.locator("#staff-repayment-method"), { value: "retenue" });
+
+  await tour.say("Le solde de l'employé revient à zéro.");
+  await tour.click(repayment.getByRole("button", { name: t("pos:staff.saveRepayment") }));
 });

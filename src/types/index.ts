@@ -1267,7 +1267,14 @@ export type MoneyBucketKey = "cash" | "cheque" | "bank";
 export interface CashJournalRow {
   id: string;
   date: string;
-  kind: "invoice_payment" | "quote_deposit" | "pos_sale" | "supplier_payment" | "expense";
+  kind:
+    | "invoice_payment"
+    | "quote_deposit"
+    | "pos_sale"
+    | "supplier_payment"
+    | "expense"
+    | "staff_debt"
+    | "staff_repayment";
   /** Signed: positive came in, negative went out. */
   amount: number;
   method: string | null;
@@ -1810,6 +1817,77 @@ export interface SessionSummary {
   cancelled_total: number;
   cash_movements: PosCashMovement[];
   net_cash_movement: number;
+  expected_cash: number;
+  /** What the drawer was short at closing (0 when nothing was, or still open). */
+  shortage: number;
+  settlement: ShortageSettlement | null;
+}
+
+/** How a closed session's shortage was settled (src/lib/pos-shortage.ts). */
+export type ShortageSettlement =
+  | { kind: "expense"; expense_id?: string; expense_name?: string }
+  | { kind: "staff"; employee_id?: string; employee_name: string };
+
+/** Filters of the office's till session history. */
+export type PosSessionListStatus = "open" | "closed" | "short" | "unsettled";
+
+export interface PosSessionListItem {
+  id: string;
+  status: PosSessionStatus;
+  opened_at: string;
+  closed_at: string | null;
+  opening_float: number;
+  expected_cash: number | null;
+  actual_cash: number | null;
+  cash_difference: number | null;
+  register: { id: string; name: string };
+  user_id: string;
+  user_name: string;
+  total_sales: number;
+  transaction_count: number;
+  shortage: number;
+  settlement: ShortageSettlement | null;
+}
+
+export type SettleShortageInput =
+  | { mode: "expense"; name: string; category_name?: string | null }
+  | { mode: "staff"; user_id: string; reason?: string | null };
+
+export interface StaffBalance {
+  user_id: string;
+  name: string;
+  is_active: boolean;
+  charged: number;
+  repaid: number;
+  balance: number;
+}
+
+export interface StaffLedgerEntry {
+  id: string;
+  kind: "debt" | "repayment";
+  date: string;
+  /** Signed: a charge adds to what is owed, a repayment takes from it. */
+  amount: number;
+  method: string | null;
+  note: string | null;
+  session_id: string | null;
+  register_name: string | null;
+  balance: number;
+}
+
+export interface StaffLedger {
+  user_id: string;
+  name: string;
+  balance: number;
+  entries: StaffLedgerEntry[];
+}
+
+export interface CreateStaffRepaymentInput {
+  user_id: string;
+  amount: number;
+  date: string;
+  method: string;
+  notes?: string | null;
 }
 
 export interface DailyPosReport {

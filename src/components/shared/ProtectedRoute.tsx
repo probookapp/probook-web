@@ -15,6 +15,7 @@ const routePermissions: { path: string; permission: PermissionKey }[] = [
   { path: '/delivery-notes', permission: 'delivery_notes' },
   { path: '/phonebook', permission: 'phonebook' },
   { path: '/reports', permission: 'reports' },
+  { path: '/pos-sessions', permission: 'reports' },
   { path: '/expenses', permission: 'expenses' },
   { path: '/purchases', permission: 'purchases' },
   { path: '/settings', permission: 'settings' },

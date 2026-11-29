@@ -22,7 +22,7 @@ import { useAuthStore } from '@/stores/useAuthStore';
 import { useDemoMode } from '@/components/providers/DemoModeProvider';
 import type { UserInfo, PermissionKey, PermissionAction } from '@/types';
 import { ALL_PERMISSIONS } from '@/types';
-import { isApiError, getApiErrorMessage } from '@/lib/api-adapter';
+import { isApiError, getApiErrorMessage, apiErrorCode } from '@/lib/api-adapter';
 import { useUserQuota } from "@/hooks/useEntitlements";
 
 type PermFlags = {
@@ -234,7 +234,11 @@ export function UserManagement() {
       await deleteUser.mutateAsync(deleteConfirmUser.id);
       setDeleteConfirmUser(null);
     } catch (err) {
-      toast.error(typeof err === 'string' ? err : t('userManagement.deleteError'));
+      toast.error(
+        apiErrorCode(err) === 'USER_HAS_HISTORY'
+          ? t('userManagement.hasHistory')
+          : typeof err === 'string' ? err : t('userManagement.deleteError')
+      );
       setDeleteConfirmUser(null);
     }
   };

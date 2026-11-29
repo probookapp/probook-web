@@ -96,6 +96,27 @@ export const DELETE = withAdmin(async (req, { session, tenantId, params }) => {
     );
   }
 
+  // Till sessions, tickets and cash movements name who made them, and so do
+  // the amounts an employee owes: deleting the account would either erase that
+  // history or, as it did, fail on the foreign keys with a bare 500. An account
+  // with a history is deactivated instead.
+  const [sessions, tickets, movements, debts, repayments] = await Promise.all([
+    prisma.posSession.count({ where: { tenantId, userId: id } }),
+    prisma.posTransaction.count({ where: { tenantId, userId: id } }),
+    prisma.posCashMovement.count({ where: { tenantId, userId: id } }),
+    prisma.staffDebt.count({ where: { tenantId, userId: id } }),
+    prisma.staffRepayment.count({ where: { tenantId, userId: id } }),
+  ]);
+  if (sessions + tickets + movements + debts + repayments > 0) {
+    return NextResponse.json(
+      {
+        error: "This account has a till history. Deactivate it instead.",
+        code: "USER_HAS_HISTORY",
+      },
+      { status: 409 }
+    );
+  }
+
   await prisma.user.delete({ where: { id, tenantId } });
   return new NextResponse(null, { status: 204 });
 });

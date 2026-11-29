@@ -363,7 +363,16 @@
       "Probook affiche le nombre de tickets, les ventes en espèces et par carte, et le montant attendu en caisse.",
       "On saisit les espèces réellement comptées.",
       "L'écart éventuel est signalé immédiatement.",
-      "Session clôturée. Le rapport reste consultable dans les rapports."
+      "Session clôturée. Le rapport reste consultable dans les rapports.",
+      "Au bureau, chaque session de caisse reste consultable : qui l'a tenue, ce qu'elle a vendu, et ce que le comptage a trouvé.",
+      "Un filtre isole les écarts que personne n'a encore traités.",
+      "Le détail de la session : fond de caisse, ventes par mode de paiement, entrées et sorties d'espèces, et chaque ticket.",
+      "Il manque de l'argent. Le propriétaire décide : une perte pour l'entreprise, ou une somme que l'employé doit rendre.",
+      "Ici, on l'impute au caissier, qui la remboursera.",
+      "L'écart est traité, et la trésorerie en tient compte.",
+      "Les dettes du personnel : ce que chaque employé doit, et ce qu'il a déjà rendu.",
+      "Le remboursement peut se faire en espèces, ou être retenu sur le salaire.",
+      "Le solde de l'employé revient à zéro."
     ],
     "en": [
       "For counter sales, Probook switches into point-of-sale mode.",
@@ -388,7 +397,16 @@
       "Probook shows the number of receipts, cash and card sales, and the amount expected in the drawer.",
       "Enter the cash actually counted.",
       "Any discrepancy is flagged straight away.",
-      "Session closed. The report stays available under Reports."
+      "Session closed. The report stays available under Reports.",
+      "Back in the office, every till session stays on record: who ran it, what it sold, and what the count found.",
+      "A filter singles out the shortages nobody has dealt with yet.",
+      "The session in detail: opening float, sales by payment method, cash in and out, and every ticket.",
+      "Money is missing. The owner decides: a loss for the business, or a sum the employee has to pay back.",
+      "Here, it is charged to the cashier, who will pay it back.",
+      "The shortage is settled, and the cash journal reflects it.",
+      "Staff balances: what each employee owes, and what they have already paid back.",
+      "They can pay it back in cash, or have it held back from their wages.",
+      "The employee's balance is back to zero."
     ],
     "ar": [
       "للبيع عند المنضدة، يتحوّل بروبوك إلى وضع الصندوق.",
@@ -413,7 +431,16 @@
       "بروبوك يعرض عدد الوصولات، والمبيعات نقداً وبالبطاقة، والمبلغ المنتظر في الصندوق.",
       "نُدخل النقد المعدود فعلاً.",
       "أي فارق يُنبَّه إليه فوراً.",
-      "أُغلقت الجلسة. ويبقى التقرير متاحاً ضمن التقارير."
+      "أُغلقت الجلسة. ويبقى التقرير متاحاً ضمن التقارير.",
+      "في المكتب، تبقى كل جلسة صندوق متاحة للاطلاع: من تولاها، وما باعته، وما كشفه العدّ.",
+      "يعزل مرشّح حالات العجز التي لم يعالجها أحد بعد.",
+      "تفاصيل الجلسة: رصيد الافتتاح، والمبيعات حسب طريقة الدفع، وإدخال النقود وإخراجها، وكل تذكرة.",
+      "هناك مال ناقص. يقرر المالك: خسارة تتحملها المؤسسة، أو مبلغ يجب على الموظف إعادته.",
+      "هنا نحمّله على أمين الصندوق، الذي سيعيده.",
+      "عولج العجز، وسجل الخزينة يأخذه في الحسبان.",
+      "ديون الموظفين: ما يدين به كل موظف، وما أعاده بالفعل.",
+      "يمكن التسديد نقداً، أو اقتطاعه من الراتب.",
+      "يعود رصيد الموظف إلى الصفر."
     ]
   },
   "desktop/07-achats": {

@@ -4,6 +4,7 @@ import { requirePermission } from "@/lib/permissions-server";
 import { prisma } from "@/lib/db";
 import { num } from "@/lib/money";
 import { buildCashJournal, type CashMovement } from "@/lib/cash-journal";
+import { WAGE_DEDUCTION } from "@/lib/payment-methods";
 
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
 
@@ -33,7 +34,7 @@ export const GET = withAuth(async (req, { tenantId, session }) => {
     lt: new Date(new Date(to).getTime() + 86400000),
   };
 
-  const [payments, posPayments, supplierPayments, expenses] = await Promise.all([
+  const [payments, posPayments, supplierPayments, expenses, staffDebts, staffRepayments] = await Promise.all([
     prisma.payment.findMany({
       where: { tenantId, paymentDate: range },
       select: {
@@ -80,6 +81,28 @@ export const GET = withAuth(async (req, { tenantId, session }) => {
         date: true,
         paymentMethod: true,
         createdBy: { select: { displayName: true } },
+      },
+    }),
+    prisma.staffDebt.findMany({
+      where: { tenantId, date: range },
+      select: {
+        id: true,
+        amount: true,
+        date: true,
+        posSessionId: true,
+        posSession: { select: { register: { select: { name: true } } } },
+        user: { select: { displayName: true, username: true } },
+      },
+    }),
+    // Held back from wages: no money moved, nothing for the journal.
+    prisma.staffRepayment.findMany({
+      where: { tenantId, date: range, method: { not: WAGE_DEDUCTION } },
+      select: {
+        id: true,
+        amount: true,
+        date: true,
+        method: true,
+        user: { select: { displayName: true, username: true } },
       },
     }),
   ]);
@@ -129,6 +152,27 @@ export const GET = withAuth(async (req, { tenantId, session }) => {
       reference: e.name,
       party: e.createdBy?.displayName ?? null,
       link: "/expenses",
+    })),
+    ...staffDebts.map((d) => ({
+      id: d.id,
+      date: ymd(d.date),
+      kind: "staff_debt" as const,
+      amount: -num(d.amount),
+      // It left the drawer: cash, whatever happens to it next.
+      method: "especes",
+      reference: d.posSession?.register.name ?? "",
+      party: d.user.displayName || d.user.username,
+      link: d.posSessionId ? `/pos-sessions/${d.posSessionId}` : "/pos-sessions/staff",
+    })),
+    ...staffRepayments.map((r) => ({
+      id: r.id,
+      date: ymd(r.date),
+      kind: "staff_repayment" as const,
+      amount: num(r.amount),
+      method: r.method,
+      reference: "",
+      party: r.user.displayName || r.user.username,
+      link: "/pos-sessions/staff",
     })),
   ];
 

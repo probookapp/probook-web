@@ -52,6 +52,8 @@ model Tenant {
   posTransactions      PosTransaction[]
   posCashMovements     PosCashMovement[]
   posPrinterConfigs    PosPrinterConfig[]
+  staffDebts           StaffDebt[]
+  staffRepayments      StaffRepayment[]
   subscriptions        Subscription[]
   subscriptionRequests SubscriptionRequest[]
   tenantFeatures       TenantFeature[]
@@ -109,6 +111,10 @@ model User {
   totpSecret          TotpSecret?
   backupCodes         BackupCode[]
   expensesRecorded    Expense[]                @relation("ExpenseAuthor")
+  staffDebts          StaffDebt[]              @relation("StaffDebtOwer")
+  staffDebtsRecorded  StaffDebt[]              @relation("StaffDebtAuthor")
+  staffRepayments     StaffRepayment[]         @relation("StaffRepaymentPayer")
+  staffRepaymentsRecorded StaffRepayment[]     @relation("StaffRepaymentAuthor")
 
   @@unique([tenantId, username])
   @@index([tenantId])
@@ -849,12 +855,16 @@ model Expense {
   paymentMethod String?  @map("payment_method")
   /// Who recorded it. Null for older rows, and once that account is deleted.
   createdById   String?  @map("created_by_id")
+  /// Set when this expense writes off a till session's shortage. Deleting the
+  /// expense leaves the shortage unsettled again.
+  posSessionId  String?  @unique @map("pos_session_id")
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
 
-  tenant    Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  category  ExpenseCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  createdBy User?            @relation("ExpenseAuthor", fields: [createdById], references: [id], onDelete: SetNull)
+  tenant     Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  category   ExpenseCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  createdBy  User?            @relation("ExpenseAuthor", fields: [createdById], references: [id], onDelete: SetNull)
+  posSession PosSession?      @relation(fields: [posSessionId], references: [id], onDelete: SetNull)
 
   @@index([tenantId])
   @@index([categoryId])
@@ -1173,12 +1183,64 @@ model PosSession {
   user          User              @relation(fields: [userId], references: [id])
   transactions  PosTransaction[]
   cashMovements PosCashMovement[]
+  /// What the shortage at closing became, when someone settled it: written off
+  /// as an expense, or charged to an employee (src/lib/pos-shortage.ts).
+  shortageExpense   Expense?
+  shortageStaffDebt StaffDebt?
 
   @@index([tenantId])
   @@index([registerId])
   @@index([status])
   @@index([userId])
+  @@index([tenantId, openedAt])
   @@map("pos_sessions")
+}
+
+/// Money an employee owes the business: today, only a till shortage charged to
+/// them. Repayments are not matched to a debt — the employee has one balance
+/// (charged minus repaid), the way a shop owner keeps it on paper.
+model StaffDebt {
+  id           String   @id @default(uuid())
+  tenantId     String   @map("tenant_id")
+  /// The employee who owes it.
+  userId       String   @map("user_id")
+  /// The till session whose shortage this is. One charge per session at most.
+  posSessionId String?  @unique @map("pos_session_id")
+  amount       Decimal  @db.Decimal(16, 3)
+  date         DateTime @db.Date
+  reason       String?
+  createdById  String?  @map("created_by_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  tenant     Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user       User        @relation("StaffDebtOwer", fields: [userId], references: [id])
+  posSession PosSession? @relation(fields: [posSessionId], references: [id])
+  createdBy  User?       @relation("StaffDebtAuthor", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, userId])
+  @@map("staff_debts")
+}
+
+/// An employee paying back what they owe, in money or held back from their pay.
+model StaffRepayment {
+  id          String   @id @default(uuid())
+  tenantId    String   @map("tenant_id")
+  userId      String   @map("user_id")
+  amount      Decimal  @db.Decimal(16, 3)
+  date        DateTime @db.Date
+  /// The expenses' vocabulary (especes, cheque, virement…), or "retenue" when
+  /// it was held back from wages: no money moved, so the cash journal skips it.
+  method      String
+  notes       String?
+  createdById String?  @map("created_by_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  tenant    Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user      User   @relation("StaffRepaymentPayer", fields: [userId], references: [id])
+  createdBy User?  @relation("StaffRepaymentAuthor", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, userId])
+  @@map("staff_repayments")
 }
 
 model PosTransaction {

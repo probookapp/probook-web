@@ -50,6 +50,10 @@ export const ACCOUNTS = {
   expenses: ["628000", "Charges diverses"],
   bank: ["512000", "Banque"],
   cash: ["530000", "Caisse"],
+  // A till shortage charged to the employee: a sum they owe back.
+  staffAdvances: ["425000", "Personnel - avances et acomptes"],
+  // Wages owed, which a deduction reduces when it repays such a sum.
+  wagesPayable: ["421000", "Personnel - rémunérations dues"],
 } as const;
 
 export const JOURNALS = {
@@ -57,6 +61,7 @@ export const JOURNALS = {
   HA: "Achats",
   BQ: "Banque",
   CA: "Caisse",
+  OD: "Opérations diverses",
 } as const;
 export type JournalCode = keyof typeof JOURNALS;
 
@@ -108,9 +113,75 @@ export function settlementJournal(method: string | null | undefined): JournalCod
   return moneyBucket(method) === "cash" ? "CA" : "BQ";
 }
 
-/** An auxiliary account number for a client or supplier: stable and short. */
-export function auxNum(prefix: "C" | "F", id: string): string {
+/**
+ * An auxiliary account number for a client (C), supplier (F) or employee (S,
+ * salarié): stable and short.
+ */
+export function auxNum(prefix: "C" | "F" | "S", id: string): string {
   return `${prefix}${id.replace(/-/g, "").slice(0, 10).toUpperCase()}`;
+}
+
+export interface StaffParty {
+  id: string;
+  name: string;
+}
+
+/**
+ * A till shortage charged to an employee: the cash the sales put in the
+ * drawer is not there, and the employee owes it (425 debited, 530 credited).
+ */
+export function staffDebtEntry(debt: {
+  id: string;
+  amount: number;
+  date: Date;
+  employee: StaffParty;
+  register?: string | null;
+}): FecEntry {
+  const aux = { num: auxNum("S", debt.employee.id), lib: debt.employee.name };
+  const label = `Écart de caisse ${debt.register ? `${debt.register} ` : ""}${debt.employee.name}`;
+  return {
+    journal: "CA",
+    date: debt.date,
+    pieceRef: `ECART-${debt.id.slice(0, 8)}`,
+    pieceDate: debt.date,
+    lines: [
+      { account: ACCOUNTS.staffAdvances, aux, label, debit: debt.amount, credit: 0 },
+      { account: ACCOUNTS.cash, label, debit: 0, credit: debt.amount },
+    ],
+  };
+}
+
+/**
+ * An employee paying such a sum back. In money it lands in the cash or bank
+ * account; held back from wages ("retenue") no money moves, so it is an
+ * opérations diverses entry against the wages owed (421).
+ */
+export function staffRepaymentEntry(repayment: {
+  id: string;
+  amount: number;
+  date: Date;
+  method: string;
+  employee: StaffParty;
+}, wageDeduction: string): FecEntry {
+  const aux = { num: auxNum("S", repayment.employee.id), lib: repayment.employee.name };
+  const deducted = repayment.method === wageDeduction;
+  const label = `${deducted ? "Retenue sur salaire" : "Remboursement"} ${repayment.employee.name}`;
+  return {
+    journal: deducted ? "OD" : settlementJournal(repayment.method),
+    date: repayment.date,
+    pieceRef: `REMB-${repayment.id.slice(0, 8)}`,
+    pieceDate: repayment.date,
+    lines: [
+      {
+        account: deducted ? ACCOUNTS.wagesPayable : settlementAccount(repayment.method),
+        aux: deducted ? aux : null,
+        label,
+        debit: repayment.amount,
+        credit: 0,
+      },
+      { account: ACCOUNTS.staffAdvances, aux, label, debit: 0, credit: repayment.amount },
+    ],
+  };
 }
 
 const ymd = (d: Date) =>

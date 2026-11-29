@@ -3,12 +3,21 @@ import { withAuth, toSnakeCase } from "@/lib/api-utils";
 import { prisma } from "@/lib/db";
 import { num } from "@/lib/money";
 import { addsToDrawer } from "@/lib/pos-cash-movements";
+import { shortageOf } from "@/lib/pos-shortage";
 
 export const GET = withAuth(async (req, { tenantId, params }) => {
   const sessionId = params?.sessionId;
   const posSession = await prisma.posSession.findFirst({
     where: { tenantId, id: sessionId },
-    include: { register: true, user: true },
+    include: {
+      register: true,
+      user: true,
+      // How the shortage at closing was settled, for the office's session page.
+      shortageExpense: { select: { id: true, name: true } },
+      shortageStaffDebt: {
+        select: { id: true, user: { select: { id: true, displayName: true, username: true } } },
+      },
+    },
   });
   if (!posSession) {
     return NextResponse.json({ error: "Session not found" }, { status: 404 });
@@ -76,6 +85,17 @@ export const GET = withAuth(async (req, { tenantId, params }) => {
       cashMovements: cashMovements,
       netCashMovement,
       expectedCash: num(posSession.openingFloat) + totalCash + netCashMovement,
+      shortage: posSession.status === "CLOSED" ? shortageOf(posSession.cashDifference) : 0,
+      settlement: posSession.shortageExpense
+        ? { kind: "expense", expenseId: posSession.shortageExpense.id, expenseName: posSession.shortageExpense.name }
+        : posSession.shortageStaffDebt
+          ? {
+              kind: "staff",
+              employeeId: posSession.shortageStaffDebt.user.id,
+              employeeName:
+                posSession.shortageStaffDebt.user.displayName || posSession.shortageStaffDebt.user.username,
+            }
+          : null,
     })
   );
 });

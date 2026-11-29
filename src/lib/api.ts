@@ -120,6 +120,12 @@ import type {
   CreatePrinterConfigInput,
   UpdatePrinterConfigInput,
   SessionSummary,
+  PosSessionListItem,
+  PosSessionListStatus,
+  SettleShortageInput,
+  StaffBalance,
+  StaffLedger,
+  CreateStaffRepaymentInput,
   DailyPosReport,
   // Cursor pagination
   CursorPage,
@@ -690,6 +696,26 @@ export const posApi = {
     apiCall<PosSession>("close_pos_session", { input }),
   getSessionSummary: (sessionId: string) =>
     apiCall<SessionSummary>("get_pos_session_summary", { sessionId }),
+
+  // Session history (office)
+  getSessionsPage: (
+    p: CursorPageParams & { registerId?: string; userId?: string; status?: PosSessionListStatus }
+  ) =>
+    apiCall<CursorPage<PosSessionListItem>>("get_pos_sessions", {
+      ...pageArgs(p),
+      registerId: p.registerId,
+      userId: p.userId,
+      status: p.status,
+    }),
+  getSessionCashiers: () => apiCall<{ id: string; name: string }[]>("get_pos_session_cashiers"),
+  settleShortage: (sessionId: string, input: SettleShortageInput) =>
+    apiCall<{ ok: true }>("settle_pos_shortage", { sessionId, input }),
+  unsettleShortage: (sessionId: string) => apiCall<void>("unsettle_pos_shortage", { sessionId }),
+  getStaffBalances: () => apiCall<StaffBalance[]>("get_staff_balances"),
+  getStaffLedger: (userId: string) => apiCall<StaffLedger>("get_staff_ledger", { userId }),
+  createStaffRepayment: (input: CreateStaffRepaymentInput) =>
+    apiCall<unknown>("create_staff_repayment", { input }),
+  deleteStaffRepayment: (id: string) => apiCall<void>("delete_staff_repayment", { id }),
 
   // Transactions
   lookupProductByBarcode: (barcode: string) =>

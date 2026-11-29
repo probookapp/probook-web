@@ -26,7 +26,11 @@ export type MovementKind =
   | "quote_deposit"
   | "pos_sale"
   | "supplier_payment"
-  | "expense";
+  | "expense"
+  /** A till shortage charged to an employee: gone from the drawer, owed back. */
+  | "staff_debt"
+  /** An employee paying back such a shortage in money (not wage deductions). */
+  | "staff_repayment";
 
 export interface CashMovement {
   id: string;

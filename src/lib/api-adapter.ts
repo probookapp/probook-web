@@ -879,6 +879,28 @@ const COMMAND_MAP: Record<string, EndpointDef> = {
   },
   open_pos_session: { method: "POST", path: "/api/pos/sessions/open", body: (a) => a.input },
   close_pos_session: { method: "POST", path: "/api/pos/sessions/close", body: (a) => a.input },
+  get_pos_sessions: {
+    method: "GET",
+    path: "/api/pos/sessions",
+    query: listQuery((a) => {
+      const q: Record<string, string> = {};
+      if (a.registerId) q.register_id = String(a.registerId);
+      if (a.userId) q.user_id = String(a.userId);
+      if (a.status) q.status = String(a.status);
+      return q;
+    }),
+  },
+  get_pos_session_cashiers: { method: "GET", path: "/api/pos/sessions/cashiers" },
+  settle_pos_shortage: {
+    method: "POST",
+    path: (a) => `/api/pos/sessions/${a.sessionId}/shortage`,
+    body: (a) => a.input,
+  },
+  unsettle_pos_shortage: { method: "DELETE", path: (a) => `/api/pos/sessions/${a.sessionId}/shortage` },
+  get_staff_balances: { method: "GET", path: "/api/pos/staff-balances" },
+  get_staff_ledger: { method: "GET", path: (a) => `/api/pos/staff-balances/${a.userId}` },
+  create_staff_repayment: { method: "POST", path: "/api/pos/staff-repayments", body: (a) => a.input },
+  delete_staff_repayment: { method: "DELETE", path: (a) => `/api/pos/staff-repayments/${a.id}` },
   get_pos_session_summary: {
     method: "GET",
     path: (a) => `/api/pos/sessions/${a.sessionId}/summary`,
