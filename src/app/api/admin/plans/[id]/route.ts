@@ -36,6 +36,12 @@ export const PUT = withSuperAdmin(async (req, ctx) => {
   if (!existing) {
     return NextResponse.json({ error: "Plan not found" }, { status: 404 });
   }
+  if (body.slug && body.slug !== existing.slug) {
+    const taken = await prisma.plan.findUnique({ where: { slug: body.slug }, select: { id: true } });
+    if (taken) {
+      return NextResponse.json({ error: "A plan with this identifier already exists" }, { status: 409 });
+    }
+  }
 
   const plan = await prisma.plan.update({
     where: { id },

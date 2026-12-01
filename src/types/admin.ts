@@ -371,6 +371,7 @@ export type AdminMoneyByCurrency = { currency: string; amount: number };
 export type AdminAnalyticsOverview = {
   total_tenants: number;
   active_tenants: number;
+  paying_tenants: number;
   total_users: number;
   new_signups_this_month: number;
   mrr: AdminMoneyByCurrency[];

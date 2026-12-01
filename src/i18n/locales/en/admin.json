@@ -108,9 +108,9 @@
     "active_tenants": "Active Tenants",
     "total_users": "Total Users",
     "mrr": "Monthly Recurring Revenue",
-    "mrr_desc": "Current MRR across all active subscriptions",
+    "mrr_desc": "Paid active subscriptions, excluding comps and unpaid invoices",
     "total_revenue": "Total Revenue",
-    "total_revenue_desc": "Lifetime revenue from all subscriptions",
+    "total_revenue_desc": "Sum of paid subscription invoices",
     "new_signups": "New Signups",
     "new_signups_desc": "New tenant registrations this month",
     "subscription_breakdown": "Subscription Breakdown",
@@ -147,7 +147,10 @@
     "show_fewer_plans": "Show fewer",
     "range": "Chart period",
     "range_months_one": "{{count}} month",
-    "range_months_other": "{{count}} months"
+    "range_months_other": "{{count}} months",
+    "paying_tenants": "Paying customers",
+    "paying_tenants_desc": "Active, priced and paid subscription",
+    "active_tenants_desc": "Used the app in the last 30 days"
   },
   "tenants": {
     "title": "Tenants",
@@ -293,7 +296,8 @@
     "confirmCancellationTitle": "Confirm Cancellation",
     "confirmCancellationMessage": "Are you sure you want to cancel this subscription? The tenant will lose access at the end of the current period.",
     "keepActive": "Keep Active",
-    "cancelSubscription": "Cancel Subscription"
+    "cancelSubscription": "Cancel Subscription",
+    "priceCompHint": "0 = complimentary: it counts neither in MRR nor among paying customers."
   },
   "subscriptionRequests": {
     "title": "Subscription Requests",
@@ -474,7 +478,13 @@
     "desc_quotes": "Create and send quotes/estimates to clients. Supports batch operations, duplication, and conversion to delivery notes or invoices.",
     "desc_expenses": "Track business expenses with categorization and batch management. Monitor spending alongside revenue for a complete financial picture.",
     "searchPlaceholder": "Search features...",
-    "exportCsv": "Export CSV"
+    "exportCsv": "Export CSV",
+    "desc_purchasing": "Supplier purchase orders, goods receipts, purchase invoices and a running balance for each supplier.",
+    "desc_multi_location": "Stock tracked per store and warehouse, with transfers between sites.",
+    "desc_reminders": "Automatic email reminders for unpaid invoices on a configurable schedule.",
+    "desc_phonebook": "Search across every client contact: names, emails and phone numbers.",
+    "desc_import_export": "Import clients and products from Excel or CSV, and back up all your data.",
+    "desc_bundles": "Packs sold as a single item made of several products, with stock deducted per component."
   },
   "announcements": {
     "title": "Announcements",
@@ -574,7 +584,8 @@
     "save": "Save",
     "method": {
       "cash": "Cash",
-      "bank_transfer": "Bank Transfer"
+      "bank_transfer": "Bank Transfer",
+      "online": "Online"
     },
     "exportCsv": "Export CSV"
   },
@@ -657,10 +668,10 @@
     "db_connection": "Database Connection",
     "connected": "Connected",
     "disconnected": "Disconnected",
-    "uptime": "Uptime",
+    "uptime": "Instance up for",
     "tenants": "Total Tenants",
     "users": "Total Users",
-    "invoices": "Total Invoices",
+    "invoices": "Subscription invoices",
     "products": "Total Products",
     "recent_errors": "Recent Errors",
     "recent_errors_desc": "Errors in the last 24 hours",
@@ -795,5 +806,85 @@
     "selectAll": "Select all",
     "done": "{{count}} done",
     "partial": "{{ok}} done, {{failed}} failed"
+  },
+  "enums": {
+    "status": {
+      "active": "Active",
+      "pending": "Pending",
+      "suspended": "Suspended",
+      "expired": "Expired",
+      "cancelled": "Cancelled",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "processing": "Processing",
+      "completed": "Completed",
+      "failed": "Failed",
+      "paid": "Paid",
+      "unpaid": "Unpaid",
+      "refunded": "Refunded",
+      "void": "Void"
+    },
+    "billingCycle": {
+      "monthly": "Monthly",
+      "yearly": "Yearly"
+    },
+    "requestType": {
+      "new": "New subscription",
+      "upgrade": "Upgrade",
+      "downgrade": "Downgrade",
+      "renewal": "Renewal"
+    }
+  },
+  "auditActions": {
+    "admin_login": "Admin login",
+    "admin_login_failed": "Failed admin login",
+    "admin_totp_enable": "Two-factor authentication enabled",
+    "admin_totp_disable": "Two-factor authentication disabled",
+    "announcement_create": "Announcement created",
+    "announcement_update": "Announcement updated",
+    "announcement_delete": "Announcement deleted",
+    "coupon_create": "Coupon created",
+    "coupon_update": "Coupon updated",
+    "coupon_delete": "Coupon deleted",
+    "currency_rate_set": "Exchange rate set",
+    "currency_rate_remove": "Exchange rate removed",
+    "data_request_create": "Data request created",
+    "data_request_update": "Data request updated",
+    "data_request_execute_deletion": "Data deletion executed",
+    "data_request_download_export": "Data export downloaded",
+    "feature_create": "Feature created",
+    "feature_update": "Feature updated",
+    "feature_delete": "Feature deleted",
+    "plan_create": "Plan created",
+    "plan_update": "Plan updated",
+    "plan_delete": "Plan deleted",
+    "platform_admin_create": "Admin created",
+    "platform_admin_update": "Admin updated",
+    "platform_admin_delete": "Admin deleted",
+    "rate_limit_clear": "Rate limit flag cleared",
+    "referral_code_create": "Referral code created",
+    "referral_code_toggle": "Referral code toggled",
+    "subscription_create": "Subscription granted",
+    "subscription_update": "Subscription updated",
+    "subscription_renew": "Subscription renewed",
+    "subscription_cancel": "Subscription cancelled",
+    "subscription_invoice_create": "Invoice created",
+    "subscription_invoice_update": "Invoice updated",
+    "subscription_invoice_mark_paid": "Invoice marked paid",
+    "subscription_invoice_refund": "Invoice refunded",
+    "subscription_request_approve": "Subscription request approved",
+    "subscription_request_reject": "Subscription request rejected",
+    "tenant_activate": "Tenant activated",
+    "tenant_suspend": "Tenant suspended",
+    "tenant_update": "Tenant updated",
+    "tenant_delete": "Tenant deleted",
+    "tenant_impersonate": "Tenant impersonation started",
+    "tenant_impersonate_stop": "Tenant impersonation ended",
+    "tenant_grant_trial": "Free trial granted",
+    "tenant_end_trial": "Free trial ended",
+    "tenant_feature_update": "Feature overrides updated",
+    "user_reset_password": "Password reset",
+    "user_enable": "User enabled",
+    "user_disable": "User disabled"
   }
 }

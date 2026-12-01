@@ -49,7 +49,7 @@ export const GET = withPlatformAdmin(async (req) => {
         id: true,
         status: true,
         currentPeriodEnd: true,
-        plan: { select: { id: true, name: true, slug: true } },
+        plan: { select: { id: true, name: true, nameTranslations: true, slug: true } },
       },
     },
   } as const;
@@ -58,7 +58,7 @@ export const GET = withPlatformAdmin(async (req) => {
     id: string;
     status: string;
     currentPeriodEnd: Date;
-    plan: { id: string; name: string; slug: string };
+    plan: { id: string; name: string; nameTranslations: unknown; slug: string };
   };
 
   const project = <
@@ -76,6 +76,7 @@ export const GET = withPlatformAdmin(async (req) => {
         subscriptionCount: tenant._count.subscriptions,
         userCount: tenant._count.users,
         planName: active?.plan?.name ?? null,
+        planNameTranslations: active?.plan?.nameTranslations ?? null,
         planId: active?.plan?.id ?? null,
         subscriptions: undefined,
         _count: undefined,

@@ -29,6 +29,7 @@ import {
   useResetUserPassword,
 } from "@/features/admin/users/hooks/useAdminUsers";
 import { useSuperAdminOnly } from "@/features/admin/hooks/useSuperAdmin";
+import { useAdminLabels } from "@/features/admin/hooks/useAdminLabels";
 import { useAdminSubscriptionInvoices } from "@/features/admin/subscription-invoices/hooks/useSubscriptionInvoices";
 
 type TenantDetail = Record<string, unknown>;
@@ -58,6 +59,7 @@ function InfoField({ label, value }: { label: string; value: string }) {
 
 export function TenantDetailPage({ tenantId }: { tenantId: string }) {
   const { t } = useTranslation("admin");
+  const labels = useAdminLabels();
   const superOnly = useSuperAdminOnly();
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<
@@ -177,7 +179,7 @@ export function TenantDetailPage({ tenantId }: { tenantId: string }) {
                 {String(tenant.name || t("tenants.unnamedTenant"))}
               </h1>
               <Badge variant={getStatusVariant(String(tenant.status || ""))}>
-                {String(tenant.status || "-")}
+                {labels.status(tenant.status)}
               </Badge>
             </div>
             <p className="text-sm text-gray-500 dark:text-gray-400">{String(tenant.slug || "")}</p>
@@ -250,7 +252,7 @@ export function TenantDetailPage({ tenantId }: { tenantId: string }) {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <InfoField label={t("tenants.detail.name")} value={String(tenant.name || "-")} />
               <InfoField label={t("tenants.detail.slug")} value={String(tenant.slug || "-")} />
-              <InfoField label={t("tenants.detail.status")} value={String(tenant.status || "-")} />
+              <InfoField label={t("tenants.detail.status")} value={labels.status(tenant.status)} />
               <InfoField
                 label={t("tenants.detail.created")}
                 value={tenant.created_at ? formatDateTime(String(tenant.created_at)) : "-"}
@@ -287,19 +289,15 @@ export function TenantDetailPage({ tenantId }: { tenantId: string }) {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <InfoField
                   label={t("tenants.detail.plan")}
-                  value={String(
-                    (subscription.plan as Record<string, unknown> | undefined)?.name ||
-                      subscription.plan_name ||
-                      "-"
-                  )}
+                  value={subscription.plan ? labels.planName(subscription.plan) : String(subscription.plan_name || "-")}
                 />
                 <div>
                   <p className="text-sm text-gray-500 dark:text-gray-400">{t("tenants.detail.status")}</p>
                   <Badge variant={getStatusVariant(String(subscription.status || ""))}>
-                    {String(subscription.status || "-")}
+                    {labels.status(subscription.status)}
                   </Badge>
                 </div>
-                <InfoField label={t("tenants.detail.billingCycle")} value={String(subscription.billing_cycle || "-")} />
+                <InfoField label={t("tenants.detail.billingCycle")} value={labels.billingCycle(subscription.billing_cycle)} />
                 <InfoField
                   label={t("tenants.detail.price")}
                   value={
@@ -349,7 +347,7 @@ export function TenantDetailPage({ tenantId }: { tenantId: string }) {
                       className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg border border-gray-200 dark:border-gray-700 text-sm"
                     >
                       <span className="font-medium text-gray-900 dark:text-gray-100">
-                        {String((sub.plan as Record<string, unknown> | undefined)?.name || "-")}
+                        {labels.planName(sub.plan)}
                       </span>
                       <span className="text-gray-500 dark:text-gray-400">
                         {sub.current_period_start && sub.current_period_end
@@ -357,7 +355,7 @@ export function TenantDetailPage({ tenantId }: { tenantId: string }) {
                           : "-"}
                       </span>
                       <Badge variant={getStatusVariant(String(sub.status || ""))}>
-                        {String(sub.status || "-")}
+                        {labels.status(sub.status)}
                       </Badge>
                     </div>
                   ))}
@@ -401,10 +399,12 @@ export function TenantDetailPage({ tenantId }: { tenantId: string }) {
                           ? "success"
                           : invoice.status === "refunded"
                             ? "danger"
-                            : "warning"
+                            : invoice.status === "void"
+                              ? "default"
+                              : "warning"
                       }
                     >
-                      {String(invoice.status || "-")}
+                      {labels.status(invoice.status)}
                     </Badge>
                   </div>
                 ))}
@@ -444,7 +444,7 @@ export function TenantDetailPage({ tenantId }: { tenantId: string }) {
                           : t("tenants.detail.userActive")}
                       </Badge>
                       <Badge variant={user.role === "admin" ? "info" : "default"}>
-                        {String(user.role || "user")}
+                        {labels.userRole(user.role || "employee")}
                       </Badge>
                       {/* The same two actions the Users page offers, where you
                           actually go looking for them: on the tenant. */}

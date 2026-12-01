@@ -16,6 +16,7 @@ import {
 import { Card, CardContent, Badge } from "@/components/ui";
 import { adminSystemApi } from "@/lib/admin-api";
 import { useSystemHealth } from "./hooks/useSystemHealth";
+import { useAdminLabels } from "@/features/admin/hooks/useAdminLabels";
 
 type HealthData = Record<string, unknown>;
 type ErrorLog = Record<string, unknown>;
@@ -80,6 +81,7 @@ function StatusCard({
 
 export function SystemHealthPage() {
   const { t } = useTranslation("admin");
+  const labels = useAdminLabels();
   const { data, isLoading } = useSystemHealth();
   const { data: errorData } = useQuery({
     queryKey: ["admin-system-errors"],
@@ -207,7 +209,7 @@ export function SystemHealthPage() {
                 <li key={String(log.id || idx)} className="py-2 flex items-start justify-between gap-3 text-sm">
                   <div className="min-w-0">
                     <p className="font-medium text-gray-900 dark:text-gray-100 truncate">
-                      {String(log.action || "-")}
+                      {labels.auditAction(log.action)}
                     </p>
                     <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
                       {String(log.tenant_name || log.actor_name || "-")}

@@ -31,12 +31,14 @@ import {
   useResetUserPassword,
 } from "./hooks/useAdminUsers";
 import { useSuperAdminOnly } from "@/features/admin/hooks/useSuperAdmin";
+import { useAdminLabels } from "@/features/admin/hooks/useAdminLabels";
 import { MobileCard, MobileCardList } from "@/features/admin/components/MobileCard";
 
 type User = Record<string, unknown>;
 
 export function AdminUsersPage() {
   const { t } = useTranslation("admin");
+  const labels = useAdminLabels();
   const superOnly = useSuperAdminOnly();
   const [search, setSearch] = useState("");
   const [resetPasswordUser, setResetPasswordUser] = useState<User | null>(null);
@@ -148,9 +150,9 @@ export function AdminUsersPage() {
                   { header: t("users.username"), accessor: (r) => String(r.username ?? "") },
                   { header: t("users.display_name"), accessor: (r) => String(r.display_name ?? "") },
                   { header: t("users.email"), accessor: (r) => String(r.email ?? "") },
-                  { header: t("users.role"), accessor: (r) => String(r.role ?? "") },
+                  { header: t("users.role"), accessor: (r) => (r.role ? labels.userRole(r.role) : "") },
                   { header: t("users.tenant"), accessor: (r) => String((r.tenant as Record<string, unknown>)?.name ?? r.tenant_name ?? "") },
-                  { header: t("users.status"), accessor: (r) => (r.is_active ? "active" : "inactive") },
+                  { header: t("users.status"), accessor: (r) => (r.is_active ? t("users.active") : t("users.inactive")) },
                 ],
                 "users"
               ),
@@ -188,7 +190,7 @@ export function AdminUsersPage() {
                   badges={
                     <>
                       <Badge variant={user.role === "admin" ? "info" : "default"}>
-                        {String(user.role || "-")}
+                        {labels.userRole(user.role)}
                       </Badge>
                       {/* No column header on a card to say what "Yes" answers. */}
                       <Badge variant={user.is_active ? "success" : "danger"}>
@@ -238,7 +240,7 @@ export function AdminUsersPage() {
                       {columns.show("role") && (
                         <TableCell>
                           <Badge variant={user.role === "admin" ? "info" : "default"}>
-                            {String(user.role || "-")}
+                            {labels.userRole(user.role)}
                           </Badge>
                         </TableCell>
                       )}

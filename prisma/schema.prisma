@@ -1723,7 +1723,7 @@ model SubscriptionInvoice {
   tenantId       String    @map("tenant_id")
   amount         Int // centimes
   currency       String
-  status         String    @default("unpaid") // "unpaid" | "paid"
+  status         String    @default("unpaid") // "unpaid" | "paid" | "refunded" | "void" (never owed: its subscription was cancelled)
   paymentMethod  String?   @map("payment_method") // "cash" | "bank_transfer" | "online"
   paidAt         DateTime? @map("paid_at")
   periodStart    DateTime  @map("period_start")

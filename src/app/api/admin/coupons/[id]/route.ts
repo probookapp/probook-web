@@ -16,7 +16,7 @@ export const GET = withPlatformAdmin(async (_req, ctx) => {
     where: { id },
     include: {
       planRestrictions: {
-        include: { plan: { select: { id: true, name: true, slug: true } } },
+        include: { plan: { select: { id: true, name: true, nameTranslations: true, slug: true } } },
       },
     },
   });
@@ -64,7 +64,7 @@ export const PUT = withSuperAdmin(async (req, ctx) => {
     },
     include: {
       planRestrictions: {
-        include: { plan: { select: { id: true, name: true, slug: true } } },
+        include: { plan: { select: { id: true, name: true, nameTranslations: true, slug: true } } },
       },
     },
   });

@@ -43,6 +43,7 @@ import {
   useRejectSubscriptionRequest,
 } from "./hooks/useSubscriptions";
 import { useSuperAdminOnly } from "@/features/admin/hooks/useSuperAdmin";
+import { useAdminLabels } from "@/features/admin/hooks/useAdminLabels";
 import { MobileCard, MobileCardList } from "@/features/admin/components/MobileCard";
 
 type SubRequest = Record<string, unknown>;
@@ -62,6 +63,9 @@ function getStatusVariant(status: string): "success" | "warning" | "danger" | "d
 
 export function SubscriptionRequestsPage() {
   const { t } = useTranslation("admin");
+  const labels = useAdminLabels();
+  const targetPlanOf = (req: Record<string, unknown>): string =>
+    req.target_plan ? labels.planName(req.target_plan) : String(req.plan_name || "-");
   const superOnly = useSuperAdminOnly();
   const [statusFilter, setStatusFilter] = useState("pending");
   const [approveId, setApproveId] = useState<string | null>(null);
@@ -219,12 +223,12 @@ export function SubscriptionRequestsPage() {
                     header: t("subscriptionRequests.tenant"),
                     accessor: (r) => String((r.tenant as Record<string, unknown>)?.name ?? ""),
                   },
-                  { header: t("subscriptionRequests.requestType"), accessor: (r) => String(r.request_type ?? "") },
+                  { header: t("subscriptionRequests.requestType"), accessor: (r) => (r.request_type ? labels.requestType(r.request_type) : "") },
                   {
                     header: t("subscriptionRequests.targetPlan"),
-                    accessor: (r) => String((r.target_plan as Record<string, unknown>)?.name ?? ""),
+                    accessor: (r) => (r.target_plan ? labels.planName(r.target_plan) : ""),
                   },
-                  { header: t("subscriptionRequests.status"), accessor: (r) => String(r.status ?? "") },
+                  { header: t("subscriptionRequests.status"), accessor: (r) => (r.status ? labels.status(r.status) : "") },
                   { header: t("subscriptionRequests.coupon"), accessor: (r) => String(r.coupon_code ?? "") },
                   {
                     header: t("subscriptionRequests.created"),
@@ -297,13 +301,11 @@ export function SubscriptionRequestsPage() {
               <MobileCard
                 key={String(req.id)}
                 title={String((req.tenant as Record<string, unknown>)?.name || req.tenant_name || "-")}
-                subtitle={`${String(req.request_type || req.type || "-")} · ${String(
-                  (req.target_plan as Record<string, unknown>)?.name || req.plan_name || "-"
-                )}`}
+                subtitle={`${labels.requestType(req.request_type || req.type)} · ${targetPlanOf(req)}`}
                 badges={
                   <>
                     <Badge variant={getStatusVariant(String(req.status || ""))}>
-                      {String(req.status || "-")}
+                      {labels.status(req.status)}
                     </Badge>
                     {!!req.coupon_code && <Badge variant="info">{String(req.coupon_code)}</Badge>}
                   </>
@@ -384,18 +386,18 @@ export function SubscriptionRequestsPage() {
                       </TableCell>
                       {columns.show("requestType") && (
                         <TableCell className="text-gray-600 dark:text-gray-400">
-                          {String(req.request_type || req.type || "-")}
+                          {labels.requestType(req.request_type || req.type)}
                         </TableCell>
                       )}
                       {columns.show("targetPlan") && (
                         <TableCell className="text-gray-600 dark:text-gray-400">
-                          {String((req.target_plan as Record<string, unknown>)?.name || req.plan_name || "-")}
+                          {targetPlanOf(req)}
                         </TableCell>
                       )}
                       {columns.show("status") && (
                         <TableCell>
                           <Badge variant={getStatusVariant(String(req.status || ""))}>
-                            {String(req.status || "-")}
+                            {labels.status(req.status)}
                           </Badge>
                         </TableCell>
                       )}

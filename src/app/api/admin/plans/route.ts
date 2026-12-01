@@ -33,6 +33,12 @@ export const POST = withSuperAdmin(async (req, ctx) => {
   // separately. `feature_ids` lists what an offer adds on top of that.
   const active = body.is_active ?? true;
 
+  // A taken identifier is the admin's to fix, not a server error: the unique
+  // index used to surface as a 500.
+  if (await prisma.plan.findUnique({ where: { slug: body.slug }, select: { id: true } })) {
+    return NextResponse.json({ error: "A plan with this identifier already exists" }, { status: 409 });
+  }
+
   const plan = await prisma.plan.create({
     data: {
       slug: body.slug,

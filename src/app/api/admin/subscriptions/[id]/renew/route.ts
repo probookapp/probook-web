@@ -2,13 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { toSnakeCase } from "@/lib/api-utils";
 import { withSuperAdmin, logAuditEvent, getClientIp } from "@/lib/admin-api-utils";
-
-// Collision-free subscription-invoice numbering (same scheme as the manual
-// create route in /api/admin/subscription-invoices).
-function generateSubInvoiceNumber(): string {
-  const rand = Math.floor(Math.random() * 9000 + 1000);
-  return `SINV-${Date.now().toString(36).toUpperCase()}-${rand}`;
-}
+import { generateSubInvoiceNumber } from "@/lib/subscription-invoices";
 
 export const POST = withSuperAdmin(async (req: NextRequest, ctx) => {
   const id = ctx.params?.id;

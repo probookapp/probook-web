@@ -17,6 +17,7 @@ import {
   Gift,
   TrendingDown,
   Percent,
+  BadgeCheck,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, Badge, Input, Button, FitAmount } from "@/components/ui";
 import {
@@ -26,7 +27,9 @@ import {
   useAdminSubscriptionAnalytics,
 } from "./hooks/useAdminAnalytics";
 import { OnboardingFunnel } from "./OnboardingFunnel";
+import { useAdminLabels } from "@/features/admin/hooks/useAdminLabels";
 import { getLocale } from "@/lib/utils";
+import { REFERENCE_CURRENCY } from "@/lib/currencies";
 
 type OverviewData = Record<string, unknown>;
 type SignupEntry = { month: string; count: number };
@@ -46,7 +49,8 @@ function formatCentimes(amount: number): string {
 // "16,000.00 DZD + 290.00 EUR" — money figures are per-currency and must not
 // be collapsed into a single number.
 function formatMoneyByCurrency(entries: MoneyByCurrency): string {
-  if (!entries || entries.length === 0) return formatCentimes(0);
+  // Nothing yet still reads as money: a bare "0,00" looked like a count.
+  if (!entries || entries.length === 0) return `${formatCentimes(0)} ${REFERENCE_CURRENCY}`;
   return entries
     .map((e) => `${formatCentimes(e.amount)} ${e.currency}`)
     .join(" + ");
@@ -256,6 +260,7 @@ const STATUS_COLORS: Record<string, "success" | "warning" | "danger" | "default"
 
 export function AdminDashboardPage() {
   const { t } = useTranslation("admin");
+  const labels = useAdminLabels();
   const router = useRouter();
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
@@ -300,6 +305,8 @@ export function AdminDashboardPage() {
     string,
     Record<string, number>
   >;
+  const planNameTranslations = ((subscriptionMix as Record<string, unknown> | undefined)
+    ?.plan_name_translations || {}) as Record<string, unknown>;
   const planRows = Object.entries(byPlan)
     .map(([plan, statuses]) => ({
       plan,
@@ -360,15 +367,34 @@ export function AdminDashboardPage() {
 
       {/* Stat Cards: the recurring revenue leads, the rest open their lists. */}
       <div className="space-y-4">
-        <StatCard
-          featured
-          title={t("dashboard.mrr")}
-          value={formatMoneyByCurrency((stats.mrr as MoneyByCurrency) || [])}
-          icon={TrendingUp}
-          description={t("dashboard.mrr_desc")}
-          href="/admin/subscriptions?status=active"
-        />
+        {/* The two money figures side by side: what comes in each month, and
+            what has actually been collected. */}
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <StatCard
+            featured
+            title={t("dashboard.mrr")}
+            value={formatMoneyByCurrency((stats.mrr as MoneyByCurrency) || [])}
+            icon={TrendingUp}
+            description={t("dashboard.mrr_desc")}
+            href="/admin/subscriptions?status=active"
+          />
+          <StatCard
+            featured
+            title={t("dashboard.total_revenue")}
+            value={formatMoneyByCurrency((stats.total_revenue as MoneyByCurrency) || [])}
+            icon={DollarSign}
+            description={t("dashboard.total_revenue_desc")}
+            href="/admin/subscription-invoices?status=paid"
+          />
+        </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <StatCard
+            title={t("dashboard.paying_tenants")}
+            value={Number(stats.paying_tenants ?? 0)}
+            icon={BadgeCheck}
+            description={t("dashboard.paying_tenants_desc")}
+            href="/admin/subscriptions?status=active"
+          />
           <StatCard
             title={t("dashboard.total_tenants")}
             value={Number(stats.total_tenants ?? 0)}
@@ -379,20 +405,14 @@ export function AdminDashboardPage() {
             title={t("dashboard.active_tenants")}
             value={Number(stats.active_tenants ?? 0)}
             icon={Activity}
-            href="/admin/tenants?status=active"
+            description={t("dashboard.active_tenants_desc")}
+            href="/admin/tenants"
           />
           <StatCard
             title={t("dashboard.total_users")}
             value={Number(stats.total_users ?? 0)}
             icon={Users}
             href="/admin/users"
-          />
-          <StatCard
-            title={t("dashboard.total_revenue")}
-            value={formatMoneyByCurrency((stats.total_revenue as MoneyByCurrency) || [])}
-            icon={DollarSign}
-            description={t("dashboard.total_revenue_desc")}
-            href="/admin/subscription-invoices?status=paid"
           />
           <StatCard
             title={t("dashboard.new_signups")}
@@ -474,7 +494,9 @@ export function AdminDashboardPage() {
             <div className="space-y-3">
               {(allPlans ? planRows : planRows.slice(0, PLAN_ROWS_SHOWN)).map((row) => (
                 <div key={row.plan} className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-medium text-gray-900 dark:text-gray-100">{row.plan}</span>
+                  <span className="font-medium text-gray-900 dark:text-gray-100">
+                    {labels.localized(row.plan, planNameTranslations[row.plan])}
+                  </span>
                   <div className="flex flex-wrap items-center gap-2">
                     {Object.entries(row.statuses)
                       .sort(([a], [b]) => a.localeCompare(b))

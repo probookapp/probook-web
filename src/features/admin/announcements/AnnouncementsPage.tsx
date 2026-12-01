@@ -35,6 +35,7 @@ import {
 import { useAdminTenants } from "@/features/admin/tenants/hooks/useTenants";
 import { useAdminPlans } from "@/features/admin/plans/hooks/usePlans";
 import { useSuperAdminOnly } from "@/features/admin/hooks/useSuperAdmin";
+import { useAdminLabels } from "@/features/admin/hooks/useAdminLabels";
 import { MobileCard, MobileCardList } from "@/features/admin/components/MobileCard";
 import { ListSearch, matchesQuery } from "@/features/admin/components/ListSearch";
 
@@ -63,6 +64,7 @@ const emptyForm: AnnouncementFormState = {
 
 export function AnnouncementsPage() {
   const { t } = useTranslation("admin");
+  const labels = useAdminLabels();
   const superOnly = useSuperAdminOnly();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingAnnouncement, setEditingAnnouncement] = useState<Announcement | null>(null);
@@ -211,7 +213,7 @@ export function AnnouncementsPage() {
                 list,
                 [
                   { header: t("announcements.field_title"), accessor: (r) => String(r.title ?? "") },
-                  { header: t("announcements.target"), accessor: (r) => String(r.target_type ?? "") },
+                  { header: t("announcements.target"), accessor: (r) => labels.announcementTarget(r.target_type) },
                   {
                     header: t("announcements.published"),
                     accessor: (r) => (r.published_at ? String(r.published_at).slice(0, 10) : ""),
@@ -238,7 +240,7 @@ export function AnnouncementsPage() {
                 title={String(a.title || "-")}
                 badges={
                   <Badge variant={a.target_type === "all" ? "default" : "info"}>
-                    {String(a.target_type || "all")}
+                    {labels.announcementTarget(a.target_type)}
                   </Badge>
                 }
                 fields={[
@@ -283,7 +285,7 @@ export function AnnouncementsPage() {
                     {columns.show("target") && (
                       <TableCell>
                         <Badge variant={a.target_type === "all" ? "default" : "info"}>
-                          {String(a.target_type || "all")}
+                          {labels.announcementTarget(a.target_type)}
                         </Badge>
                         {a.target_id ? (
                           <span className="ms-1 text-xs text-gray-400">

@@ -39,6 +39,7 @@ import {
 import { useAdminPlans } from "@/features/admin/plans/hooks/usePlans";
 import { useAdminTenants } from "@/features/admin/tenants/hooks/useTenants";
 import { useSuperAdminOnly } from "@/features/admin/hooks/useSuperAdmin";
+import { useAdminLabels } from "@/features/admin/hooks/useAdminLabels";
 import { MobileCard, MobileCardList } from "@/features/admin/components/MobileCard";
 import { useFilterFromUrl } from "@/hooks/useFilterFromUrl";
 
@@ -47,6 +48,7 @@ type PlanPrice = { currency: string; monthly_price: number; yearly_price: number
 type PlanOption = {
   id: string;
   name?: string;
+  name_translations?: unknown;
   slug?: string;
   currency?: string;
   monthly_price?: number;
@@ -68,10 +70,8 @@ const EMPTY_CREATE_FORM = {
 // The list route returns Prisma rows (snake-cased): the plan is a nested object
 // and the period/price columns live under current_period_* / price_at_purchase.
 // Reading `plan`/`period_*`/`price` directly printed "[object Object]" and "-".
-function planNameOf(sub: Subscription): string {
-  const plan = sub.plan as Record<string, unknown> | undefined;
-  return String(plan?.name || sub.plan_name || "-");
-}
+// The plan name itself is resolved in the component (planNameOf), in the
+// reader's language.
 function periodStartOf(sub: Subscription) {
   return sub.current_period_start ?? sub.period_start;
 }
@@ -100,6 +100,9 @@ function getStatusVariant(status: string): "success" | "warning" | "danger" | "d
 
 export function SubscriptionsPage() {
   const { t } = useTranslation("admin");
+  const labels = useAdminLabels();
+  const planNameOf = (sub: Subscription): string =>
+    sub.plan ? labels.planName(sub.plan) : String(sub.plan_name || "-");
   const superOnly = useSuperAdminOnly();
   const [statusFilter, setStatusFilter] = useState("");
   useFilterFromUrl("status", ["active", "pending", "expired", "suspended", "cancelled"], setStatusFilter);
@@ -107,7 +110,7 @@ export function SubscriptionsPage() {
   const [renewConfirmId, setRenewConfirmId] = useState<string | null>(null);
   const [cancelConfirmId, setCancelConfirmId] = useState<string | null>(null);
   const [editSub, setEditSub] = useState<Subscription | null>(null);
-  const [editForm, setEditForm] = useState({ plan_id: "", billing_cycle: "yearly", status: "active", current_period_end: "" });
+  const [editForm, setEditForm] = useState({ plan_id: "", billing_cycle: "yearly", status: "active", current_period_end: "", price: "" });
   const [createOpen, setCreateOpen] = useState(false);
   const [createForm, setCreateForm] = useState(EMPTY_CREATE_FORM);
 
@@ -185,6 +188,7 @@ export function SubscriptionsPage() {
       current_period_end: periodEndOf(sub)
         ? new Date(String(periodEndOf(sub))).toISOString().slice(0, 10)
         : "",
+      price: priceOf(sub) != null ? String(Number(priceOf(sub)) / 100) : "",
     });
   };
 
@@ -197,6 +201,10 @@ export function SubscriptionsPage() {
         billing_cycle: editForm.billing_cycle,
         status: editForm.status,
         current_period_end: editForm.current_period_end || undefined,
+        // Currency units in the field, centimes on the row. 0 records a
+        // complimentary subscription, which stays out of MRR.
+        price_at_purchase:
+          editForm.price.trim() !== "" ? Math.round(Number(editForm.price) * 100) : undefined,
       },
     });
     setEditSub(null);
@@ -310,8 +318,8 @@ export function SubscriptionsPage() {
                 [
                   { header: t("subscriptions.tenant"), accessor: (r) => String((r.tenant as Record<string, unknown>)?.name ?? r.tenant_name ?? "") },
                   { header: t("subscriptions.plan"), accessor: (r) => planNameOf(r) },
-                  { header: t("subscriptions.status"), accessor: (r) => String(r.status ?? "") },
-                  { header: t("subscriptions.billingCycle"), accessor: (r) => String(r.billing_cycle ?? "") },
+                  { header: t("subscriptions.status"), accessor: (r) => (r.status ? labels.status(r.status) : "") },
+                  { header: t("subscriptions.billingCycle"), accessor: (r) => (r.billing_cycle ? labels.billingCycle(r.billing_cycle) : "") },
                   { header: t("subscriptions.price"), accessor: (r) => (priceOf(r) != null ? Number(priceOf(r)) / 100 : "") },
                 ],
                 "subscriptions"
@@ -365,7 +373,7 @@ export function SubscriptionsPage() {
                 subtitle={planNameOf(sub)}
                 badges={
                   <Badge variant={getStatusVariant(String(sub.status || ""))}>
-                    {String(sub.status || "-")}
+                    {labels.status(sub.status)}
                   </Badge>
                 }
                 fields={[
@@ -379,7 +387,7 @@ export function SubscriptionsPage() {
                       </span>
                     ),
                   },
-                  { label: t("subscriptions.billingCycle"), value: String(sub.billing_cycle || "-") },
+                  { label: t("subscriptions.billingCycle"), value: labels.billingCycle(sub.billing_cycle) },
                   {
                     label: t("subscriptions.period"),
                     value:
@@ -430,13 +438,13 @@ export function SubscriptionsPage() {
                       {columns.show("status") && (
                         <TableCell>
                           <Badge variant={getStatusVariant(String(sub.status || ""))}>
-                            {String(sub.status || "-")}
+                            {labels.status(sub.status)}
                           </Badge>
                         </TableCell>
                       )}
                       {columns.show("billingCycle") && (
                         <TableCell className="text-gray-600 dark:text-gray-400">
-                          {String(sub.billing_cycle || "-")}
+                          {labels.billingCycle(sub.billing_cycle)}
                         </TableCell>
                       )}
                       {columns.show("period") && (
@@ -505,7 +513,7 @@ export function SubscriptionsPage() {
             onChange={(e) => handleSelectCreatePlan(e.target.value)}
             options={[
               { value: "", label: t("subscriptions.selectPlan") },
-              ...plans.map((pl) => ({ value: pl.id, label: String(pl.name || pl.slug || pl.id) })),
+              ...plans.map((pl) => ({ value: pl.id, label: pl.name ? labels.localized(pl.name, pl.name_translations) : String(pl.slug || pl.id) })),
             ]}
           />
           <Select
@@ -592,7 +600,7 @@ export function SubscriptionsPage() {
             label={t("subscriptions.plan")}
             value={editForm.plan_id}
             onChange={(e) => setEditForm((p) => ({ ...p, plan_id: e.target.value }))}
-            options={plans.map((pl) => ({ value: pl.id, label: String(pl.name || pl.slug || pl.id) }))}
+            options={plans.map((pl) => ({ value: pl.id, label: pl.name ? labels.localized(pl.name, pl.name_translations) : String(pl.slug || pl.id) }))}
           />
           <Select
             name="edit-cycle"
@@ -617,6 +625,16 @@ export function SubscriptionsPage() {
               { value: "cancelled", label: t("subscriptions.cancelled") },
             ]}
           />
+          <Input
+            name="edit-price"
+            type="number"
+            min={0}
+            step="0.01"
+            label={`${t("subscriptions.price")} (${String(editSub?.currency || "")})`}
+            value={editForm.price}
+            onChange={(e) => setEditForm((p) => ({ ...p, price: e.target.value }))}
+          />
+          <p className="-mt-2 text-xs text-gray-500 dark:text-gray-400">{t("subscriptions.priceCompHint")}</p>
           <Input
             name="edit-period-end"
             type="date"

@@ -33,12 +33,13 @@ import {
 } from "./hooks/useCoupons";
 import { useAdminPlans } from "../plans/hooks/usePlans";
 import { useSuperAdminOnly } from "@/features/admin/hooks/useSuperAdmin";
+import { useAdminLabels } from "@/features/admin/hooks/useAdminLabels";
 import { MobileCard, MobileCardList } from "@/features/admin/components/MobileCard";
 import { ListSearch, matchesQuery } from "@/features/admin/components/ListSearch";
 import { CURRENCY_CODES, REFERENCE_CURRENCY } from "@/lib/currencies";
 
 type Coupon = Record<string, unknown>;
-type PlanRestriction = { plan: { id: string; name: string; slug: string } };
+type PlanRestriction = { plan: { id: string; name: string; name_translations?: unknown; slug: string } };
 
 interface CouponFormState {
   code: string;
@@ -82,6 +83,7 @@ function formatDiscountValue(
 
 export function CouponsPage() {
   const { t } = useTranslation("admin");
+  const labels = useAdminLabels();
   const superOnly = useSuperAdminOnly();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingCoupon, setEditingCoupon] = useState<Coupon | null>(null);
@@ -255,7 +257,7 @@ export function CouponsPage() {
                 couponList,
                 [
                   { header: t("coupons.code"), accessor: (r) => String(r.code ?? "") },
-                  { header: t("coupons.type"), accessor: (r) => String(r.discount_type ?? "") },
+                  { header: t("coupons.type"), accessor: (r) => (r.discount_type ? labels.couponType(r.discount_type) : "") },
                   {
                     header: t("coupons.value"),
                     accessor: (r) =>
@@ -266,7 +268,7 @@ export function CouponsPage() {
                   { header: t("coupons.currency"), accessor: (r) => String(r.currency ?? "") },
                   { header: t("coupons.uses"), accessor: (r) => String(r.current_uses ?? 0) },
                   { header: t("coupons.expires"), accessor: (r) => (r.expires_at ? String(r.expires_at).slice(0, 10) : "") },
-                  { header: t("coupons.active"), accessor: (r) => (r.is_active ? "yes" : "no") },
+                  { header: t("coupons.active"), accessor: (r) => (r.is_active ? t("coupons.yes") : t("coupons.no")) },
                 ],
                 "coupons"
               ),
@@ -314,7 +316,7 @@ export function CouponsPage() {
                       label: t("coupons.plans"),
                       value:
                         restrictions.length > 0
-                          ? restrictions.map((r) => r.plan.name).join(", ")
+                          ? restrictions.map((r) => labels.planName(r.plan)).join(", ")
                           : t("coupons.allPlans"),
                     },
                   ]}
@@ -396,7 +398,7 @@ export function CouponsPage() {
                       {columns.show("plans") && (
                         <TableCell>
                           {restrictions.length > 0
-                            ? restrictions.map((r) => r.plan.name).join(", ")
+                            ? restrictions.map((r) => labels.planName(r.plan)).join(", ")
                             : t("coupons.allPlans")}
                         </TableCell>
                       )}
@@ -560,7 +562,7 @@ export function CouponsPage() {
                           : "bg-gray-100 border-gray-300 text-gray-600 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-400"
                       }`}
                     >
-                      {String(plan.name)}
+                      {labels.planName(plan)}
                     </button>
                   );
                 })}

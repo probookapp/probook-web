@@ -31,6 +31,7 @@ import {
   useDeleteFeature,
 } from "./hooks/useFeatureFlags";
 import { useSuperAdminOnly } from "@/features/admin/hooks/useSuperAdmin";
+import { useAdminLabels } from "@/features/admin/hooks/useAdminLabels";
 import { MobileCard, MobileCardList } from "@/features/admin/components/MobileCard";
 import { ListSearch, matchesQuery } from "@/features/admin/components/ListSearch";
 
@@ -72,7 +73,24 @@ function getTr(obj: unknown, key: string): string {
 }
 
 export function FeaturesPage() {
-  const { t } = useTranslation("admin");
+  const { t, i18n } = useTranslation("admin");
+  const labels = useAdminLabels();
+
+  // A feature's name and description, in the reader's language. The row is the
+  // source of truth (an admin edits it here, and the pricing page and the offer
+  // composer read the same translations); the bundle's name_/desc_ keys only
+  // fill in where the row has nothing for this language.
+  const featureText = (feature: Feature, kind: "name" | "desc"): string => {
+    const base = String((kind === "name" ? feature.name : feature.description) || "");
+    const translations = (kind === "name" ? feature.name_translations : feature.description_translations) as
+      | Record<string, string>
+      | null
+      | undefined;
+    const fromRow = labels.locale === "en" ? base : translations?.[labels.locale] || "";
+    if (fromRow) return fromRow;
+    const key = `features.${kind}_${String(feature.key || "")}`;
+    return i18n.exists(key, { ns: "admin" }) ? t(key) : base;
+  };
   const superOnly = useSuperAdminOnly();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingFeature, setEditingFeature] = useState<Feature | null>(null);
@@ -173,7 +191,7 @@ export function FeaturesPage() {
   };
 
   const allFeatures = (features || []) as Feature[];
-  const featureList = allFeatures.filter((f) => matchesQuery(search, f.key, f.name));
+  const featureList = allFeatures.filter((f) => matchesQuery(search, f.key, f.name, featureText(f, "name")));
 
   const columns = useTableColumns<Feature>(
     "admin-features",
@@ -183,7 +201,7 @@ export function FeaturesPage() {
       {
         key: "description",
         label: t("features.description"),
-        isEmpty: (f) => !t(`features.desc_${f.key}`, String(f.description || "")),
+        isEmpty: (f) => !featureText(f, "desc"),
       },
       { key: "global", label: t("features.global") },
       {
@@ -265,13 +283,13 @@ export function FeaturesPage() {
                 featureList,
                 [
                   { header: t("features.key"), accessor: (r) => String(r.key ?? "") },
-                  { header: t("features.name"), accessor: (r) => String(r.name ?? "") },
-                  { header: t("features.global"), accessor: (r) => (r.is_global ? "yes" : "no") },
+                  { header: t("features.name"), accessor: (r) => featureText(r, "name") },
+                  { header: t("features.global"), accessor: (r) => (r.is_global ? t("common.yes") : t("common.no")) },
                   {
                     header: t("features.plans"),
                     accessor: (r) =>
                       ((r.plan_features || []) as Record<string, unknown>[])
-                        .map((pf) => String((pf.plan as Record<string, unknown>)?.name ?? ""))
+                        .map((pf) => (pf.plan ? labels.planName(pf.plan) : ""))
                         .join(" | "),
                   },
                 ],
@@ -290,7 +308,7 @@ export function FeaturesPage() {
               return (
                 <MobileCard
                   key={String(feature.id)}
-                  title={t(`features.name_${feature.key}`, String(feature.name || ""))}
+                  title={featureText(feature, "name")}
                   subtitle={<span className="font-mono text-xs">{String(feature.key || "")}</span>}
                   badges={
                     <Badge variant={feature.is_global ? "success" : "default"}>
@@ -305,7 +323,7 @@ export function FeaturesPage() {
                           ? planFeatures
                               .map((pf) => {
                                 const plan = pf.plan as Record<string, unknown> | undefined;
-                                return String(plan?.name || plan?.slug || "?");
+                                return plan?.name ? labels.planName(plan) : String(plan?.slug || "?");
                               })
                               .join(", ")
                           : "-",
@@ -339,16 +357,16 @@ export function FeaturesPage() {
                       </TableCell>
                       {columns.show("name") && (
                       <TableCell className="text-gray-900 dark:text-gray-100">
-                        {t(`features.name_${feature.key}`, String(feature.name || ""))}
+                        {featureText(feature, "name")}
                       </TableCell>
                       )}
                       {columns.show("description") && (
                       <TableCell className="text-gray-500 dark:text-gray-400 hidden md:table-cell max-w-xs">
                         <span
                           className="block truncate cursor-help"
-                          title={t(`features.desc_${feature.key}`, String(feature.description || ""))}
+                          title={featureText(feature, "desc")}
                         >
-                          {t(`features.desc_${feature.key}`, String(feature.description || "-"))}
+                          {featureText(feature, "desc") || "-"}
                         </span>
                       </TableCell>
                       )}
@@ -378,7 +396,7 @@ export function FeaturesPage() {
                                 const plan = pf.plan as Record<string, unknown> | undefined;
                                 return (
                                   <Badge key={String(pf.id)} variant="default">
-                                    {String(plan?.name || plan?.slug || "?")}
+                                    {plan?.name ? labels.planName(plan) : String(plan?.slug || "?")}
                                   </Badge>
                                 );
                               })
@@ -414,7 +432,7 @@ export function FeaturesPage() {
       >
         <div className="space-y-4">
           <p className="text-sm text-gray-600 dark:text-gray-400">
-            {t("features.delete_confirm", { name: String(deletingFeature?.name || deletingFeature?.key || "") })}
+            {t("features.delete_confirm", { name: deletingFeature ? featureText(deletingFeature, "name") || String(deletingFeature.key || "") : "" })}
           </p>
           <div className="flex justify-end gap-3 pt-2">
             <Button variant="secondary" type="button" onClick={() => setDeletingFeature(null)}>

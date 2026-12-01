@@ -39,7 +39,12 @@ export const POST = withSuperAdmin(async (req, ctx) => {
   const base = trialRunning ? existing.trialEndsAt! : now;
   const newTrialEnd = new Date(base.getTime() + days * 24 * 60 * 60 * 1000);
 
-  const [tenant, cancelled] = await prisma.$transaction([
+  const [, tenant, cancelled] = await prisma.$transaction([
+    // The cancelled subscription's unpaid invoice is no longer owed.
+    prisma.subscriptionInvoice.updateMany({
+      where: { status: "unpaid", subscription: { tenantId: id, status: "active" } },
+      data: { status: "void" },
+    }),
     prisma.tenant.update({
       where: { id },
       data: {

@@ -5,13 +5,7 @@ import { withSuperAdmin, logAuditEvent, getClientIp } from "@/lib/admin-api-util
 import { checkSeatCeiling, seatCeilingError } from "@/lib/plan-downgrade";
 import { readRate } from "@/lib/alacarte-server";
 import { couponDiscount, resolvePlanPrice } from "@/lib/plan-pricing";
-
-// Collision-free subscription-invoice numbering (same scheme as the manual
-// create route in /api/admin/subscription-invoices).
-function generateSubInvoiceNumber(): string {
-  const rand = Math.floor(Math.random() * 9000 + 1000);
-  return `SINV-${Date.now().toString(36).toUpperCase()}-${rand}`;
-}
+import { generateSubInvoiceNumber, voidUnpaidInvoices } from "@/lib/subscription-invoices";
 
 const COUPON_EXHAUSTED = "COUPON_EXHAUSTED";
 
@@ -139,6 +133,8 @@ export const POST = withSuperAdmin(async (req: NextRequest, ctx) => {
       if (request.requestType === "new") {
         // Supersede any prior active subscription so we never leave two active
         // rows for one tenant (current() would then pick one arbitrarily).
+        // What the replaced row still owed is void.
+        await voidUnpaidInvoices(tx, { tenantId: request.tenantId, status: "active" });
         await tx.subscription.updateMany({
           where: { tenantId: request.tenantId, status: "active" },
           data: { status: "cancelled", cancelledAt: now },
@@ -167,6 +163,9 @@ export const POST = withSuperAdmin(async (req: NextRequest, ctx) => {
         });
 
         if (activeSubscription) {
+          // The plan and price change in place and a new invoice follows:
+          // the old plan's unpaid invoice is no longer owed.
+          await voidUnpaidInvoices(tx, { id: activeSubscription.id });
           subscription = await tx.subscription.update({
             where: { id: activeSubscription.id },
             data: {

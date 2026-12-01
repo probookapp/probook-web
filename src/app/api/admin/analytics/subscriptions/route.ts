@@ -11,6 +11,7 @@ export const GET = withPlatformAdmin(async () => {
           id: true,
           name: true,
           slug: true,
+          nameTranslations: true,
         },
       },
     },
@@ -20,6 +21,9 @@ export const GET = withPlatformAdmin(async () => {
   const byStatus: Record<string, number> = {};
   // Group by plan and status
   const byPlan: Record<string, Record<string, number>> = {};
+  // The plan names above in other languages, keyed the same way, so the
+  // dashboard can show "Entreprise" to a French reader.
+  const planNameTranslations: Record<string, unknown> = {};
 
   for (const sub of subscriptions) {
     // By status
@@ -29,6 +33,7 @@ export const GET = withPlatformAdmin(async () => {
     const planKey = sub.plan.name || sub.plan.slug;
     if (!byPlan[planKey]) {
       byPlan[planKey] = {};
+      planNameTranslations[planKey] = sub.plan.nameTranslations ?? null;
     }
     byPlan[planKey][sub.status] = (byPlan[planKey][sub.status] || 0) + 1;
   }
@@ -36,5 +41,6 @@ export const GET = withPlatformAdmin(async () => {
   return NextResponse.json({
     by_status: byStatus,
     by_plan: byPlan,
+    plan_name_translations: planNameTranslations,
   });
 });

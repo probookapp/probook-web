@@ -32,6 +32,7 @@ import {
 } from "./hooks/usePlatformAdmins";
 import { AdminSecuritySection } from "./AdminSecuritySection";
 import { useSuperAdminOnly } from "@/features/admin/hooks/useSuperAdmin";
+import { useAdminLabels } from "@/features/admin/hooks/useAdminLabels";
 import { MobileCard, MobileCardList } from "@/features/admin/components/MobileCard";
 import { ListSearch, matchesQuery } from "@/features/admin/components/ListSearch";
 import { exportToCsv } from "@/lib/csv-export";
@@ -58,6 +59,7 @@ const emptyForm: AdminFormState = {
 
 export function PlatformAdminsPage() {
   const { t } = useTranslation("admin");
+  const labels = useAdminLabels();
   const superOnly = useSuperAdminOnly();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [deletingAdmin, setDeletingAdmin] = useState<PlatformAdmin | null>(null);
@@ -209,8 +211,8 @@ export function PlatformAdminsPage() {
                   { header: t("platformAdmins.username"), accessor: (r) => String(r.username ?? "") },
                   { header: t("platformAdmins.displayName"), accessor: (r) => String(r.display_name ?? "") },
                   { header: t("platformAdmins.email"), accessor: (r) => String(r.email ?? "") },
-                  { header: t("platformAdmins.role"), accessor: (r) => String(r.role ?? "") },
-                  { header: t("platformAdmins.active"), accessor: (r) => (r.is_active ? "yes" : "no") },
+                  { header: t("platformAdmins.role"), accessor: (r) => (r.role ? labels.adminRole(r.role) : "") },
+                  { header: t("platformAdmins.active"), accessor: (r) => (r.is_active ? t("platformAdmins.active") : t("platformAdmins.inactive")) },
                 ],
                 "platform-admins"
               ),

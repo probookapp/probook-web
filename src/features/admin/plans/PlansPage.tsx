@@ -19,6 +19,7 @@ import { useAdminFeatures } from "@/features/admin/features/hooks/useFeatureFlag
 import { ListSearch, matchesQuery } from "@/features/admin/components/ListSearch";
 import { exportToCsv } from "@/lib/csv-export";
 import { useSuperAdminOnly } from "@/features/admin/hooks/useSuperAdmin";
+import { useAdminLabels } from "@/features/admin/hooks/useAdminLabels";
 import { CurrencyRates } from "./CurrencyRates";
 import { CURRENCY_CODES, REFERENCE_CURRENCY } from "@/lib/currencies";
 
@@ -38,7 +39,7 @@ interface QuotaEntry {
   limit_value: string;
 }
 
-type FeatureOption = { id: string; key?: string; name?: string };
+type FeatureOption = { id: string; key?: string; name?: string; name_translations?: unknown };
 
 const QUOTA_KEYS = ["max_users", "max_invoices_month", "storage_mb"] as const;
 
@@ -88,6 +89,7 @@ function getTr(obj: unknown, key: string): string {
 
 export function PlansPage() {
   const { t } = useTranslation("admin");
+  const labels = useAdminLabels();
   const superOnly = useSuperAdminOnly();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingPlan, setEditingPlan] = useState<Plan | null>(null);
@@ -291,7 +293,7 @@ export function PlansPage() {
   const planList = (plans || []) as Plan[];
   // Archived plans stay out of the way unless asked for.
   const visiblePlans = (showArchived ? planList : planList.filter((p) => p.is_active)).filter((p) =>
-    matchesQuery(search, p.name, p.slug)
+    matchesQuery(search, p.name, labels.localized(p.name, p.name_translations), p.slug)
   );
 
   return (
@@ -316,7 +318,7 @@ export function PlansPage() {
               exportToCsv(
                 visiblePlans,
                 [
-                  { header: t("plans.form.name"), accessor: (r) => String(r.name ?? "") },
+                  { header: t("plans.form.name"), accessor: (r) => labels.localized(r.name, r.name_translations) },
                   { header: t("plans.slug"), accessor: (r) => String(r.slug ?? "") },
                   { header: t("plans.monthly"), accessor: (r) => Number(r.monthly_price ?? 0) / 100 },
                   { header: t("plans.yearly"), accessor: (r) => Number(r.yearly_price ?? 0) / 100 },
@@ -361,7 +363,7 @@ export function PlansPage() {
               <CardContent className="p-6">
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-                    {String(plan.name || "-")}
+                    {labels.localized(plan.name, plan.name_translations) || "-"}
                   </h3>
                   <Badge variant={plan.is_active ? "success" : "default"}>
                     {plan.is_active ? t("plans.active") : t("plans.inactive")}
@@ -374,7 +376,7 @@ export function PlansPage() {
 
                 {plan.description ? (
                   <p className="text-sm text-gray-600 dark:text-gray-400 mb-4 wrap-anywhere">
-                    {String(plan.description)}
+                    {labels.localized(plan.description, plan.description_translations)}
                   </p>
                 ) : null}
 
@@ -497,7 +499,7 @@ export function PlansPage() {
       >
         <div className="space-y-4">
           <p className="text-sm text-gray-600 dark:text-gray-400">
-            {t("plans.archiveConfirm", { name: String(archivingPlan?.name || "") })}
+            {t("plans.archiveConfirm", { name: archivingPlan ? labels.localized(archivingPlan.name, archivingPlan.name_translations) : "" })}
           </p>
           <div className="flex justify-end gap-3 pt-2">
             <Button variant="secondary" type="button" onClick={() => setArchivingPlan(null)}>
@@ -727,7 +729,7 @@ export function PlansPage() {
                           : "bg-gray-100 border-gray-300 text-gray-600 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-400"
                       }`}
                     >
-                      {String(feature.name || feature.key || feature.id)}
+                      {feature.name ? labels.localized(feature.name, feature.name_translations) : String(feature.key || feature.id)}
                     </button>
                   );
                 })}

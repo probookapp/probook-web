@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { toSnakeCase } from "@/lib/api-utils";
 import { withSuperAdmin, logAuditEvent, getClientIp } from "@/lib/admin-api-utils";
+import { voidUnpaidInvoices } from "@/lib/subscription-invoices";
 
 export const POST = withSuperAdmin(async (req: NextRequest, ctx) => {
   const id = ctx.params?.id;
@@ -20,6 +21,9 @@ export const POST = withSuperAdmin(async (req: NextRequest, ctx) => {
   const now = new Date();
 
   const updated = await prisma.$transaction(async (tx) => {
+    // A cancelled subscription owes nothing more: an invoice left unpaid
+    // would stay in the dashboard's "to chase" count forever.
+    await voidUnpaidInvoices(tx, { id });
     const updatedSubscription = await tx.subscription.update({
       where: { id },
       data: {

@@ -108,9 +108,9 @@
     "active_tenants": "المستأجرون النشطون",
     "total_users": "إجمالي المستخدمين",
     "mrr": "الإيرادات الشهرية المتكررة",
-    "mrr_desc": "الإيرادات الشهرية المتكررة الحالية لجميع الاشتراكات النشطة",
+    "mrr_desc": "الاشتراكات النشطة المدفوعة، دون المجانية والفواتير غير المدفوعة",
     "total_revenue": "إجمالي الإيرادات",
-    "total_revenue_desc": "إجمالي الإيرادات من جميع الاشتراكات",
+    "total_revenue_desc": "مجموع فواتير الاشتراك المدفوعة",
     "new_signups": "التسجيلات الجديدة",
     "new_signups_desc": "تسجيلات المستأجرين الجدد هذا الشهر",
     "subscription_breakdown": "توزيع الاشتراكات",
@@ -159,7 +159,10 @@
     "range_months_two": "شهران",
     "range_months_few": "{{count}} أشهر",
     "range_months_many": "{{count}} شهرا",
-    "range_months_other": "{{count}} شهر"
+    "range_months_other": "{{count}} شهر",
+    "paying_tenants": "العملاء الدافعون",
+    "paying_tenants_desc": "اشتراك نشط ومدفوع الثمن",
+    "active_tenants_desc": "استخدموا التطبيق خلال آخر 30 يوماً"
   },
   "tenants": {
     "title": "المستأجرون",
@@ -305,7 +308,8 @@
     "confirmCancellationMessage": "هل أنت متأكد من إلغاء هذا الاشتراك؟ سيفقد المستأجر الوصول في نهاية الفترة الحالية.",
     "keepActive": "الإبقاء نشطًا",
     "cancelSubscription": "إلغاء الاشتراك",
-    "exportCsv": "تصدير CSV"
+    "exportCsv": "تصدير CSV",
+    "priceCompHint": "0 = اشتراك مجاني: لا يُحتسب في الإيرادات الشهرية ولا ضمن العملاء الدافعين."
   },
   "subscriptionRequests": {
     "title": "طلبات الاشتراك",
@@ -486,7 +490,13 @@
     "desc_quotes": "إنشاء وإرسال عروض أسعار للعملاء. تدعم العمليات المجمعة والتكرار والتحويل إلى سندات تسليم أو فواتير.",
     "desc_expenses": "تتبع نفقات العمل مع التصنيف والإدارة المجمعة. مراقبة الإنفاق إلى جانب الإيرادات للحصول على صورة مالية كاملة.",
     "searchPlaceholder": "البحث في الميزات...",
-    "exportCsv": "تصدير CSV"
+    "exportCsv": "تصدير CSV",
+    "desc_purchasing": "أوامر الشراء من الموردين، استلام البضائع، فواتير الشراء ومتابعة رصيد كل مورد.",
+    "desc_multi_location": "متابعة المخزون حسب كل متجر ومستودع، مع التحويل بين المواقع.",
+    "desc_reminders": "تذكيرات تلقائية بالبريد الإلكتروني للفواتير غير المدفوعة وفق جدول قابل للضبط.",
+    "desc_phonebook": "البحث في جميع جهات اتصال عملائك: الأسماء والبريد الإلكتروني وأرقام الهاتف.",
+    "desc_import_export": "استيراد العملاء والمنتجات من Excel أو CSV، ونسخ احتياطي كامل للبيانات.",
+    "desc_bundles": "حزم تُباع كمنتج واحد وتتكوّن من عدة منتجات، مع خصم المخزون لكل مكوّن."
   },
   "announcements": {
     "title": "الإعلانات",
@@ -586,7 +596,8 @@
     "save": "حفظ",
     "method": {
       "cash": "نقدًا",
-      "bank_transfer": "تحويل بنكي"
+      "bank_transfer": "تحويل بنكي",
+      "online": "عبر الإنترنت"
     },
     "exportCsv": "تصدير CSV"
   },
@@ -669,10 +680,10 @@
     "db_connection": "اتصال قاعدة البيانات",
     "connected": "متصل",
     "disconnected": "غير متصل",
-    "uptime": "وقت التشغيل",
+    "uptime": "مدة تشغيل النسخة",
     "tenants": "إجمالي المستأجرين",
     "users": "إجمالي المستخدمين",
-    "invoices": "إجمالي الفواتير",
+    "invoices": "فواتير الاشتراك",
     "products": "إجمالي المنتجات",
     "recent_errors": "الأخطاء الأخيرة",
     "recent_errors_desc": "الأخطاء خلال الـ 24 ساعة الماضية",
@@ -807,5 +818,85 @@
     "selectAll": "تحديد الكل",
     "done": "تمت معالجة {{count}}",
     "partial": "{{ok}} ناجحة، {{failed}} فاشلة"
+  },
+  "enums": {
+    "status": {
+      "active": "نشط",
+      "pending": "قيد الانتظار",
+      "suspended": "معلّق",
+      "expired": "منتهي الصلاحية",
+      "cancelled": "ملغى",
+      "approved": "مقبول",
+      "rejected": "مرفوض",
+      "processing": "قيد المعالجة",
+      "completed": "مكتمل",
+      "failed": "فشل",
+      "paid": "مدفوعة",
+      "unpaid": "غير مدفوعة",
+      "refunded": "مُسترد",
+      "void": "ملغاة"
+    },
+    "billingCycle": {
+      "monthly": "شهري",
+      "yearly": "سنوي"
+    },
+    "requestType": {
+      "new": "اشتراك جديد",
+      "upgrade": "ترقية",
+      "downgrade": "تخفيض",
+      "renewal": "تجديد"
+    }
+  },
+  "auditActions": {
+    "admin_login": "تسجيل دخول المسؤول",
+    "admin_login_failed": "فشل تسجيل دخول المسؤول",
+    "admin_totp_enable": "تفعيل المصادقة الثنائية",
+    "admin_totp_disable": "تعطيل المصادقة الثنائية",
+    "announcement_create": "إنشاء إعلان",
+    "announcement_update": "تعديل إعلان",
+    "announcement_delete": "حذف إعلان",
+    "coupon_create": "إنشاء قسيمة",
+    "coupon_update": "تعديل قسيمة",
+    "coupon_delete": "حذف قسيمة",
+    "currency_rate_set": "تحديد سعر الصرف",
+    "currency_rate_remove": "حذف سعر الصرف",
+    "data_request_create": "إنشاء طلب بيانات",
+    "data_request_update": "تحديث طلب بيانات",
+    "data_request_execute_deletion": "تنفيذ حذف البيانات",
+    "data_request_download_export": "تنزيل تصدير البيانات",
+    "feature_create": "إنشاء ميزة",
+    "feature_update": "تعديل ميزة",
+    "feature_delete": "حذف ميزة",
+    "plan_create": "إنشاء خطة",
+    "plan_update": "تعديل خطة",
+    "plan_delete": "حذف خطة",
+    "platform_admin_create": "إنشاء مسؤول",
+    "platform_admin_update": "تعديل مسؤول",
+    "platform_admin_delete": "حذف مسؤول",
+    "rate_limit_clear": "مسح تنبيه حد المعدل",
+    "referral_code_create": "إنشاء رمز إحالة",
+    "referral_code_toggle": "تفعيل/تعطيل رمز إحالة",
+    "subscription_create": "منح اشتراك",
+    "subscription_update": "تعديل اشتراك",
+    "subscription_renew": "تجديد اشتراك",
+    "subscription_cancel": "إلغاء اشتراك",
+    "subscription_invoice_create": "إنشاء فاتورة",
+    "subscription_invoice_update": "تعديل فاتورة",
+    "subscription_invoice_mark_paid": "تسجيل فاتورة كمدفوعة",
+    "subscription_invoice_refund": "استرداد فاتورة",
+    "subscription_request_approve": "قبول طلب اشتراك",
+    "subscription_request_reject": "رفض طلب اشتراك",
+    "tenant_activate": "تفعيل مستأجر",
+    "tenant_suspend": "تعليق مستأجر",
+    "tenant_update": "تعديل مستأجر",
+    "tenant_delete": "حذف مستأجر",
+    "tenant_impersonate": "بدء الدخول بالنيابة عن مستأجر",
+    "tenant_impersonate_stop": "إنهاء الدخول بالنيابة عن مستأجر",
+    "tenant_grant_trial": "منح تجربة مجانية",
+    "tenant_end_trial": "إنهاء التجربة المجانية",
+    "tenant_feature_update": "تعديل تجاوزات الميزات",
+    "user_reset_password": "إعادة تعيين كلمة المرور",
+    "user_enable": "تفعيل مستخدم",
+    "user_disable": "تعطيل مستخدم"
   }
 }

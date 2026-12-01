@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { toSnakeCase } from "@/lib/api-utils";
 import { withPlatformAdmin, withSuperAdmin, logAuditEvent, getClientIp } from "@/lib/admin-api-utils";
+import { SUBSCRIPTION_INVOICE_STATUSES } from "@/lib/subscription-invoices";
 
-const ALLOWED_STATUSES = ["unpaid", "paid", "refunded"];
+const ALLOWED_STATUSES: readonly string[] = SUBSCRIPTION_INVOICE_STATUSES;
 
 export const GET = withPlatformAdmin(async (_req, ctx) => {
   const id = ctx.params?.id;
@@ -12,7 +13,7 @@ export const GET = withPlatformAdmin(async (_req, ctx) => {
     include: {
       subscription: {
         include: {
-          plan: { select: { id: true, name: true, slug: true } },
+          plan: { select: { id: true, name: true, slug: true, nameTranslations: true } },
           tenant: { select: { id: true, name: true, slug: true } },
         },
       },

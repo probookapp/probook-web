@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { withPlatformAdmin } from "@/lib/admin-api-utils";
+import { PAYING_SUBSCRIPTION } from "@/lib/subscription-invoices";
 
 export const GET = withPlatformAdmin(async () => {
   const now = new Date();
@@ -24,6 +25,7 @@ export const GET = withPlatformAdmin(async () => {
     totalTenants,
     activeTenants,
     pendingTenants,
+    payingTenants,
     totalUsers,
     newSignupsThisMonth,
     activeSubscriptions,
@@ -40,14 +42,22 @@ export const GET = withPlatformAdmin(async () => {
     churnedLast30Days,
   ] = await Promise.all([
     prisma.tenant.count(),
-    prisma.tenant.count({ where: { status: "active" } }),
+    // "Active" is use, not the status column: a tenant whose subscription was
+    // cancelled keeps status "active" (demo mode), so that column counted
+    // every account that ever subscribed.
+    prisma.tenant.count({ where: { lastActiveAt: { gte: thirtyDaysAgo } } }),
     prisma.tenant.count({ where: { status: "pending" } }),
+    prisma.tenant.count({
+      where: { subscriptions: { some: { status: "active", ...PAYING_SUBSCRIPTION } } },
+    }),
     prisma.user.count(),
     prisma.tenant.count({
       where: { createdAt: { gte: startOfMonth } },
     }),
+    // Only subscriptions that bring money in: a complimentary grant or one
+    // whose invoice was never paid is not recurring revenue.
     prisma.subscription.findMany({
-      where: { status: "active" },
+      where: { status: "active", ...PAYING_SUBSCRIPTION },
       select: {
         billingCycle: true,
         priceAtPurchase: true,
@@ -68,7 +78,7 @@ export const GET = withPlatformAdmin(async () => {
     prisma.tenant.count({ where: { trialEndsAt: { gt: now } } }),
     prisma.tenant.count({ where: { trialEndsAt: { gt: now, lte: inSevenDays } } }),
     prisma.tenant.count({
-      where: { trialStartedAt: { not: null }, subscriptions: { some: {} } },
+      where: { trialStartedAt: { not: null }, subscriptions: { some: PAYING_SUBSCRIPTION } },
     }),
     // The three queues that need someone to act.
     prisma.subscriptionRequest.count({ where: { status: "pending" } }),
@@ -83,12 +93,16 @@ export const GET = withPlatformAdmin(async () => {
     prisma.tenant.count({
       where: {
         trialStartedAt: { not: null },
-        OR: [{ trialEndsAt: { lte: now } }, { subscriptions: { some: {} } }],
+        OR: [{ trialEndsAt: { lte: now } }, { subscriptions: { some: PAYING_SUBSCRIPTION } }],
       },
     }),
-    // Subscriptions lost in the last 30 days: cancelled, or expired unrenewed.
+    // Paying subscriptions lost in the last 30 days: cancelled, or expired
+    // unrenewed. A row replaced by an upgrade is cancelled too, so a tenant
+    // that still has an active subscription has not churned.
     prisma.subscription.count({
       where: {
+        ...PAYING_SUBSCRIPTION,
+        tenant: { subscriptions: { none: { status: "active" } } },
         OR: [
           { status: "cancelled", cancelledAt: { gte: thirtyDaysAgo } },
           { status: "expired", currentPeriodEnd: { gte: thirtyDaysAgo, lte: now } },
@@ -97,20 +111,18 @@ export const GET = withPlatformAdmin(async () => {
     }),
   ]);
 
-  // Calculate MRR per currency (mixed-currency amounts must never be summed
-  // into one number): monthly subs contribute priceAtPurchase, yearly
-  // contribute priceAtPurchase / 12.
-  const mrrByCurrency: Record<string, number> = {};
+  // MRR per currency (mixed-currency amounts must never be summed into one
+  // number): monthly subs contribute priceAtPurchase, yearly ones a twelfth.
+  // Yearly totals are summed first and divided once, so three 16 000 DZD
+  // yearly plans give 4 000,00 and not 3 999,99.
+  const yearlyByCurrency: Record<string, number> = {};
   for (const sub of activeSubscriptions) {
-    const monthly =
-      sub.billingCycle === "monthly"
-        ? sub.priceAtPurchase
-        : Math.round(sub.priceAtPurchase / 12);
-    mrrByCurrency[sub.currency] = (mrrByCurrency[sub.currency] || 0) + monthly;
+    const yearly = sub.billingCycle === "monthly" ? sub.priceAtPurchase * 12 : sub.priceAtPurchase;
+    yearlyByCurrency[sub.currency] = (yearlyByCurrency[sub.currency] || 0) + yearly;
   }
-  const mrr = Object.entries(mrrByCurrency)
+  const mrr = Object.entries(yearlyByCurrency)
     .sort(([a], [b]) => a.localeCompare(b))
-    .map(([currency, amount]) => ({ currency, amount }));
+    .map(([currency, amount]) => ({ currency, amount: Math.round(amount / 12) }));
 
   // Paid revenue per currency (centimes)
   const totalRevenue = paidInvoices
@@ -136,6 +148,8 @@ export const GET = withPlatformAdmin(async () => {
     total_tenants: totalTenants,
     active_tenants: activeTenants,
     pending_tenants: pendingTenants,
+    // Tenants on an active subscription that is paid for (see PAYING_SUBSCRIPTION).
+    paying_tenants: payingTenants,
     total_users: totalUsers,
     new_signups_this_month: newSignupsThisMonth,
     // Per-currency money figures: [{ currency: "DZD", amount: 1600000 }, ...]
@@ -148,7 +162,7 @@ export const GET = withPlatformAdmin(async () => {
     // Share of trials with an outcome that became a subscription (0 to 1).
     trial_conversion_rate: trialsConcluded > 0 ? trialsConverted / trialsConcluded : null,
     new_signups_last_month_to_date: signupsLastMonthToDate,
-    // Lost in 30 days over active now plus lost (0 to 1).
+    // Paying lost in 30 days over paying now plus lost (0 to 1).
     churn_rate_30d:
       activeSubscriptions.length + churnedLast30Days > 0
         ? churnedLast30Days / (activeSubscriptions.length + churnedLast30Days)

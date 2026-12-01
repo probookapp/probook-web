@@ -26,14 +26,46 @@ import { useTableColumns } from "@/hooks/useTableColumns";
 import { useAdminAuditLogs } from "./hooks/useAuditLogs";
 import { useAdminTenants } from "@/features/admin/tenants/hooks/useTenants";
 import { MobileCard, MobileCardList } from "@/features/admin/components/MobileCard";
+import { useAdminLabels } from "@/features/admin/hooks/useAdminLabels";
 
 type AuditLog = Record<string, unknown>;
 type TenantOption = { id: string; name: string };
 
 const PAGE_SIZE = 50;
 
+// Metadata fields that name the thing acted on, in the order they are trusted.
+// Only some events record one; the rest keep the short id.
+const NAME_FIELDS = ["name", "title", "username", "code", "tenantName", "planName", "slug"] as const;
+
+function targetNameOf(log: AuditLog): string | null {
+  let metadata: unknown = log.metadata;
+  if (typeof metadata === "string") {
+    try {
+      metadata = JSON.parse(metadata);
+    } catch {
+      return null;
+    }
+  }
+  if (!metadata || typeof metadata !== "object") return null;
+  const record = metadata as Record<string, unknown>;
+  for (const field of NAME_FIELDS) {
+    const value = record[field];
+    if (typeof value === "string" && value.trim()) return value;
+  }
+  return null;
+}
+
+/** "plan (724791b2...)", or "plan: Essential" when the event recorded a name. */
+function targetOf(log: AuditLog): string {
+  const type = String(log.target || log.target_type || "-");
+  const name = targetNameOf(log);
+  if (name) return `${type}: ${name}`;
+  return log.target_id ? `${type} (${String(log.target_id).slice(0, 8)}...)` : type;
+}
+
 export function AuditLogsPage() {
   const { t } = useTranslation("admin");
+  const labels = useAdminLabels();
   const [actionFilter, setActionFilter] = useState("");
   const [tenantId, setTenantId] = useState("");
   const [fromDate, setFromDate] = useState("");
@@ -110,7 +142,7 @@ export function AuditLogsPage() {
                     accessor: (r) => (r.created_at ? new Date(String(r.created_at)).toISOString() : ""),
                   },
                   { header: t("auditLogs.actor"), accessor: (r) => String(r.actor_name ?? "") },
-                  { header: t("auditLogs.action"), accessor: (r) => String(r.action ?? "") },
+                  { header: t("auditLogs.action"), accessor: (r) => (r.action ? labels.auditAction(r.action) : "") },
                   { header: t("auditLogs.target"), accessor: (r) => `${String(r.target_type ?? "")} ${String(r.target_id ?? "")}`.trim() },
                   { header: t("auditLogs.tenant"), accessor: (r) => String(r.tenant_name ?? "") },
                   { header: t("auditLogs.ip"), accessor: (r) => String(r.ip_address ?? "") },
@@ -183,7 +215,7 @@ export function AuditLogsPage() {
             {logList.map((log, idx) => (
               <MobileCard
                 key={String(log.id || idx)}
-                title={String(log.action || "-")}
+                title={labels.auditAction(log.action)}
                 subtitle={String(log.actor_name || log.admin_name || log.actor || "-")}
                 badges={
                   <span className="text-xs text-gray-500 dark:text-gray-400">
@@ -195,9 +227,7 @@ export function AuditLogsPage() {
                 fields={[
                   {
                     label: t("auditLogs.target"),
-                    value: `${String(log.target || log.target_type || "-")}${
-                      log.target_id ? ` (${String(log.target_id).slice(0, 8)}...)` : ""
-                    }`,
+                    value: targetOf(log),
                   },
                   { label: t("auditLogs.tenant"), value: String(log.tenant_name || log.tenant || "-") },
                   {
@@ -237,13 +267,12 @@ export function AuditLogsPage() {
                       )}
                       {columns.show("action") && (
                         <TableCell className="text-gray-600 dark:text-gray-400">
-                          {String(log.action || "-")}
+                          {labels.auditAction(log.action)}
                         </TableCell>
                       )}
                       {columns.show("target") && (
                         <TableCell className="text-gray-600 dark:text-gray-400">
-                          {String(log.target || log.target_type || "-")}
-                          {log.target_id ? ` (${String(log.target_id).slice(0, 8)}...)` : ""}
+                          {targetOf(log)}
                         </TableCell>
                       )}
                       {columns.show("tenant") && (

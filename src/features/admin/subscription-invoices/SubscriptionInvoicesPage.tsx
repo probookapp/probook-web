@@ -35,6 +35,7 @@ import {
 } from "./hooks/useSubscriptionInvoices";
 import { useAdminSubscriptions } from "@/features/admin/subscriptions/hooks/useSubscriptions";
 import { useSuperAdminOnly } from "@/features/admin/hooks/useSuperAdmin";
+import { useAdminLabels } from "@/features/admin/hooks/useAdminLabels";
 import { MobileCard, MobileCardList } from "@/features/admin/components/MobileCard";
 import {
   BulkBar,
@@ -72,11 +73,24 @@ function formatAmount(amount: number, currency: string): string {
   );
 }
 
+/**
+ * Paid green, unpaid amber, refunded red. A void invoice (its subscription was
+ * cancelled before it was paid) was never owed: grey, and like a refunded one
+ * it has nothing left to settle.
+ */
+function invoiceBadgeVariant(status: unknown): "success" | "warning" | "danger" | "default" {
+  if (status === "paid") return "success";
+  if (status === "refunded") return "danger";
+  if (status === "void") return "default";
+  return "warning";
+}
+
 export function SubscriptionInvoicesPage() {
   const { t } = useTranslation("admin");
+  const labels = useAdminLabels();
   const superOnly = useSuperAdminOnly();
   const [statusFilter, setStatusFilter] = useState<string>("");
-  useFilterFromUrl("status", ["unpaid", "paid", "refunded"], setStatusFilter);
+  useFilterFromUrl("status", ["unpaid", "paid", "refunded", "void"], setStatusFilter);
   const [markPaidModal, setMarkPaidModal] = useState<Invoice | null>(null);
   const [paymentMethod, setPaymentMethod] = useState("cash");
   const [createForm, setCreateForm] = useState(emptyCreate);
@@ -216,13 +230,13 @@ export function SubscriptionInvoicesPage() {
   const invoiceList = (invoices || []) as Invoice[];
   // Only unpaid invoices can be settled in bulk.
   const unpaidIds = invoiceList
-    .filter((invoice) => invoice.status !== "paid" && invoice.status !== "refunded")
+    .filter((invoice) => invoice.status === "unpaid")
     .map((invoice) => String(invoice.id));
 
   /** The row's actions, shared by the table row and the phone card. */
   const invoiceActions = (invoice: Invoice): RowAction[] => {
     const isPaid = invoice.status === "paid";
-    const isRefunded = invoice.status === "refunded";
+    const isRefunded = invoice.status === "refunded" || invoice.status === "void";
     return [
       {
         key: "markPaid",
@@ -274,6 +288,7 @@ export function SubscriptionInvoicesPage() {
                   { value: "unpaid", label: t("subscriptionInvoices.unpaid") },
                   { value: "paid", label: t("subscriptionInvoices.paid") },
                   { value: "refunded", label: t("subscriptionInvoices.refunded") },
+                  { value: "void", label: labels.status("void") },
                 ]}
               />
             </div>
@@ -292,10 +307,10 @@ export function SubscriptionInvoicesPage() {
                 [
                   { header: t("subscriptionInvoices.invoiceNumber"), accessor: (r) => String(r.invoice_number ?? "") },
                   { header: t("subscriptionInvoices.tenant"), accessor: (r) => String(((r.subscription as Record<string, unknown>)?.tenant as Record<string, unknown>)?.name ?? "") },
-                  { header: t("subscriptionInvoices.plan"), accessor: (r) => String(((r.subscription as Record<string, unknown>)?.plan as Record<string, unknown>)?.name ?? "") },
+                  { header: t("subscriptionInvoices.plan"), accessor: (r) => labels.planName((r.subscription as Record<string, unknown>)?.plan) },
                   { header: t("subscriptionInvoices.amount"), accessor: (r) => Number(r.amount ?? 0) / 100 },
                   { header: t("subscriptionInvoices.currency"), accessor: (r) => String(r.currency ?? "") },
-                  { header: t("subscriptionInvoices.status"), accessor: (r) => String(r.status ?? "") },
+                  { header: t("subscriptionInvoices.status"), accessor: (r) => (r.status ? labels.status(r.status) : "") },
                   { header: t("subscriptionInvoices.paidAt"), accessor: (r) => (r.paid_at ? String(r.paid_at).slice(0, 10) : "") },
                 ],
                 "subscription-invoices"
@@ -335,19 +350,15 @@ export function SubscriptionInvoicesPage() {
               const plan = (subscription.plan || {}) as Record<string, unknown>;
               const tenant = (subscription.tenant || {}) as Record<string, unknown>;
               const isPaid = invoice.status === "paid";
-              const isRefunded = invoice.status === "refunded";
+              const isRefunded = invoice.status === "refunded" || invoice.status === "void";
               return (
                 <MobileCard
                   key={String(invoice.id)}
                   title={String(tenant.name || "-")}
                   subtitle={<span className="font-mono">{String(invoice.invoice_number || "-")}</span>}
                   badges={
-                    <Badge variant={isRefunded ? "danger" : isPaid ? "success" : "warning"}>
-                      {isRefunded
-                        ? t("subscriptionInvoices.refunded")
-                        : isPaid
-                          ? t("subscriptionInvoices.paid")
-                          : t("subscriptionInvoices.unpaid")}
+                    <Badge variant={invoiceBadgeVariant(invoice.status)}>
+                      {labels.status(invoice.status)}
                     </Badge>
                   }
                   fields={[
@@ -362,7 +373,7 @@ export function SubscriptionInvoicesPage() {
                         </span>
                       ),
                     },
-                    { label: t("subscriptionInvoices.plan"), value: String(plan.name || "-") },
+                    { label: t("subscriptionInvoices.plan"), value: labels.planName(plan) },
                     {
                       label: t("subscriptionInvoices.period"),
                       value: `${formatDate(invoice.period_start as string | null)} - ${formatDate(
@@ -421,7 +432,7 @@ export function SubscriptionInvoicesPage() {
                   const plan = (subscription.plan || {}) as Record<string, unknown>;
                   const tenant = (subscription.tenant || {}) as Record<string, unknown>;
                   const isPaid = invoice.status === "paid";
-                  const isRefunded = invoice.status === "refunded";
+                  const isRefunded = invoice.status === "refunded" || invoice.status === "void";
 
                   return (
                     <TableRow
@@ -442,7 +453,7 @@ export function SubscriptionInvoicesPage() {
                         {String(invoice.invoice_number || "-")}
                       </TableCell>
                       {columns.show("tenant") && <TableCell>{String(tenant.name || "-")}</TableCell>}
-                      {columns.show("plan") && <TableCell>{String(plan.name || "-")}</TableCell>}
+                      {columns.show("plan") && <TableCell>{labels.planName(plan)}</TableCell>}
                       {columns.show("amount") && (
                         <TableCell>
                           {formatAmount(
@@ -453,19 +464,15 @@ export function SubscriptionInvoicesPage() {
                       )}
                       {columns.show("status") && (
                         <TableCell>
-                          <Badge variant={isRefunded ? "danger" : isPaid ? "success" : "warning"}>
-                            {isRefunded
-                              ? t("subscriptionInvoices.refunded")
-                              : isPaid
-                                ? t("subscriptionInvoices.paid")
-                                : t("subscriptionInvoices.unpaid")}
+                          <Badge variant={invoiceBadgeVariant(invoice.status)}>
+                      {labels.status(invoice.status)}
                           </Badge>
                         </TableCell>
                       )}
                       {columns.show("paymentMethod") && (
                         <TableCell>
                           {invoice.payment_method
-                            ? t(`subscriptionInvoices.method.${invoice.payment_method}`)
+                            ? labels.paymentMethod(invoice.payment_method)
                             : "-"}
                         </TableCell>
                       )}
@@ -586,7 +593,7 @@ export function SubscriptionInvoicesPage() {
             onChange={(value) => setCreateForm((p) => ({ ...p, subscription_id: value }))}
             options={subscriptions.map((s) => {
               const tn = (s.tenant as Record<string, unknown>)?.name || s.tenant_name || s.id;
-              const pl = (s.plan as Record<string, unknown>)?.name || s.plan_name || "";
+              const pl = s.plan ? labels.planName(s.plan) : s.plan_name || "";
               return {
                 value: String(s.id),
                 label: `${String(tn)}${pl ? ` — ${String(pl)}` : ""}`,
@@ -679,6 +686,7 @@ export function SubscriptionInvoicesPage() {
               { value: "unpaid", label: t("subscriptionInvoices.unpaid") },
               { value: "paid", label: t("subscriptionInvoices.paid") },
               { value: "refunded", label: t("subscriptionInvoices.refunded") },
+              { value: "void", label: labels.status("void") },
             ]}
           />
           <div className="flex justify-end gap-3 pt-2">

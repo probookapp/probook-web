@@ -14,7 +14,7 @@ import { REFERENCE_CURRENCY } from "@/lib/currencies";
 export const GET = withPlatformAdmin(async (req) => {
   const include = {
     planRestrictions: {
-      include: { plan: { select: { id: true, name: true, slug: true } } },
+      include: { plan: { select: { id: true, name: true, nameTranslations: true, slug: true } } },
     },
   } as const;
 
@@ -69,7 +69,7 @@ export const POST = withSuperAdmin(async (req, ctx) => {
     },
     include: {
       planRestrictions: {
-        include: { plan: { select: { id: true, name: true, slug: true } } },
+        include: { plan: { select: { id: true, name: true, nameTranslations: true, slug: true } } },
       },
     },
   });

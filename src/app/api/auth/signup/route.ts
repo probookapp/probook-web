@@ -30,11 +30,17 @@ export async function POST(req: NextRequest) {
     const { company_name, display_name, password, email, username_auto } = body;
     const profile = getFiscalProfile(body.fiscal_profile ?? DEFAULT_FISCAL_PROFILE);
 
-    // Generate slug from company name
-    const baseSlug = company_name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "");
+    // Generate slug from company name. Accents are folded first ("Société" →
+    // "societe", not "soci-t-"), and a name with no Latin letters at all — an
+    // Arabic one — falls back to a word: it used to give the empty slug, then
+    // "-1", "-2" for the next ones.
+    const baseSlug =
+      company_name
+        .normalize("NFD")
+        .replace(/[̀-ͯ]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "") || "business";
 
     // Ensure slug uniqueness
     let slug = baseSlug;

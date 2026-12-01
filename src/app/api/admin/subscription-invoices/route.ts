@@ -3,11 +3,7 @@ import { prisma } from "@/lib/db";
 import { toSnakeCase, parseListPagination, nextCursorOf } from "@/lib/api-utils";
 import { withPlatformAdmin, withSuperAdmin, logAuditEvent, getClientIp } from "@/lib/admin-api-utils";
 import { REFERENCE_CURRENCY } from "@/lib/currencies";
-
-function generateSubInvoiceNumber(): string {
-  const rand = Math.floor(Math.random() * 9000 + 1000);
-  return `SINV-${Date.now().toString(36).toUpperCase()}-${rand}`;
-}
+import { generateSubInvoiceNumber } from "@/lib/subscription-invoices";
 
 export const GET = withPlatformAdmin(async (req) => {
   const { searchParams } = new URL(req.url);
@@ -33,7 +29,7 @@ export const GET = withPlatformAdmin(async (req) => {
       include: {
         subscription: {
           include: {
-            plan: { select: { id: true, name: true, slug: true } },
+            plan: { select: { id: true, name: true, slug: true, nameTranslations: true } },
             tenant: { select: { id: true, name: true, slug: true } },
           },
         },
@@ -52,7 +48,7 @@ export const GET = withPlatformAdmin(async (req) => {
     include: {
       subscription: {
         include: {
-          plan: { select: { id: true, name: true, slug: true } },
+          plan: { select: { id: true, name: true, slug: true, nameTranslations: true } },
           tenant: { select: { id: true, name: true, slug: true } },
         },
       },

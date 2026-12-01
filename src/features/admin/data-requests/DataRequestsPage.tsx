@@ -28,6 +28,7 @@ import { useTableColumns } from "@/hooks/useTableColumns";
 import { useAdminDataRequests, useCreateDataRequest, useUpdateDataRequest, useExecuteDataRequest } from "./hooks/useDataRequests";
 import { useAdminTenants } from "@/features/admin/tenants/hooks/useTenants";
 import { useSuperAdminOnly } from "@/features/admin/hooks/useSuperAdmin";
+import { useAdminLabels } from "@/features/admin/hooks/useAdminLabels";
 import { MobileCard, MobileCardList } from "@/features/admin/components/MobileCard";
 import { ListSearch, matchesQuery } from "@/features/admin/components/ListSearch";
 import { exportToCsv } from "@/lib/csv-export";
@@ -64,6 +65,7 @@ function getStatusVariant(status: string): "default" | "info" | "success" | "war
 
 export function DataRequestsPage() {
   const { t } = useTranslation("admin");
+  const labels = useAdminLabels();
   const superOnly = useSuperAdminOnly();
   const [search, setSearch] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -223,8 +225,8 @@ export function DataRequestsPage() {
                     header: t("data_requests.tenant"),
                     accessor: (r) => String((r.tenant as Record<string, unknown>)?.name ?? ""),
                   },
-                  { header: t("data_requests.type"), accessor: (r) => String(r.request_type ?? "") },
-                  { header: t("data_requests.status"), accessor: (r) => String(r.status ?? "") },
+                  { header: t("data_requests.type"), accessor: (r) => (r.request_type ? labels.dataRequestType(r.request_type) : "") },
+                  { header: t("data_requests.status"), accessor: (r) => (r.status ? labels.status(r.status) : "") },
                   {
                     header: t("data_requests.created"),
                     accessor: (r) => (r.created_at ? String(r.created_at).slice(0, 10) : ""),
@@ -253,10 +255,10 @@ export function DataRequestsPage() {
                   badges={
                     <>
                       <Badge variant={dr.request_type === "export" ? "info" : "warning"}>
-                        {String(dr.request_type || "-")}
+                        {labels.dataRequestType(dr.request_type)}
                       </Badge>
                       <Badge variant={getStatusVariant(String(dr.status || ""))}>
-                        {String(dr.status || "-")}
+                        {labels.status(dr.status)}
                       </Badge>
                     </>
                   }
@@ -303,14 +305,14 @@ export function DataRequestsPage() {
                       {columns.show("type") && (
                         <TableCell>
                           <Badge variant={dr.request_type === "export" ? "info" : "warning"}>
-                            {String(dr.request_type || "-")}
+                            {labels.dataRequestType(dr.request_type)}
                           </Badge>
                         </TableCell>
                       )}
                       {columns.show("status") && (
                         <TableCell>
                           <Badge variant={getStatusVariant(String(dr.status || ""))}>
-                            {String(dr.status || "-")}
+                            {labels.status(dr.status)}
                           </Badge>
                         </TableCell>
                       )}

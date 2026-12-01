@@ -30,6 +30,7 @@ import {
 } from "@/components/ui";
 import { LoadMoreSentinel } from "@/components/shared/LoadMoreSentinel";
 import { useTableColumns } from "@/hooks/useTableColumns";
+import { useAdminLabels } from "@/features/admin/hooks/useAdminLabels";
 import {
   useAdminTenantsInfinite,
   useSuspendTenant,
@@ -67,6 +68,7 @@ function getStatusVariant(status: string): "success" | "warning" | "danger" | "d
 
 export function TenantsPage() {
   const { t } = useTranslation("admin");
+  const labels = useAdminLabels();
   const superOnly = useSuperAdminOnly();
   const router = useRouter();
   const locale = useLocale();
@@ -235,8 +237,8 @@ export function TenantsPage() {
                 [
                   { header: t("tenants.name"), accessor: (r) => String(r.name ?? "") },
                   { header: t("tenants.slug"), accessor: (r) => String(r.slug ?? "") },
-                  { header: t("tenants.status"), accessor: (r) => String(r.status ?? "") },
-                  { header: t("tenants.plan"), accessor: (r) => String(r.plan_name ?? "") },
+                  { header: t("tenants.status"), accessor: (r) => (r.status ? labels.status(r.status) : "") },
+                  { header: t("tenants.plan"), accessor: (r) => (r.plan_name ? labels.localized(r.plan_name, r.plan_name_translations) : "") },
                   { header: t("tenants.trial.label"), accessor: (r) => (r.trial_ends_at ? new Date(String(r.trial_ends_at)).toISOString().slice(0, 10) : "") },
                   { header: t("tenants.users"), accessor: (r) => String(r.user_count ?? r.users_count ?? "") },
                   { header: t("tenants.created"), accessor: (r) => (r.created_at ? new Date(String(r.created_at)).toISOString().slice(0, 10) : "") },
@@ -299,10 +301,10 @@ export function TenantsPage() {
               <MobileCard
                 key={String(tenant.id)}
                 title={String(tenant.name || "-")}
-                subtitle={tenant.plan_name || tenant.plan ? String(tenant.plan_name || tenant.plan) : undefined}
+                subtitle={tenant.plan_name ? labels.localized(tenant.plan_name, tenant.plan_name_translations) : tenant.plan ? String(tenant.plan) : undefined}
                 badges={
                   <Badge variant={getStatusVariant(String(tenant.status || ""))}>
-                    {String(tenant.status || "-")}
+                    {labels.status(tenant.status)}
                   </Badge>
                 }
                 fields={[
@@ -362,13 +364,13 @@ export function TenantsPage() {
                       {columns.show("status") && (
                         <TableCell>
                           <Badge variant={getStatusVariant(String(tenant.status || ""))}>
-                            {String(tenant.status || "-")}
+                            {labels.status(tenant.status)}
                           </Badge>
                         </TableCell>
                       )}
                       {columns.show("plan") && (
                         <TableCell className="text-gray-600 dark:text-gray-400">
-                          {String(tenant.plan_name || "-")}
+                          {tenant.plan_name ? labels.localized(tenant.plan_name, tenant.plan_name_translations) : "-"}
                         </TableCell>
                       )}
                       {columns.show("trial") && (

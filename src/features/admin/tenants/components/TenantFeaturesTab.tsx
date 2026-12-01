@@ -9,6 +9,7 @@ import {
   useUpdateTenantFeatures,
 } from "@/features/admin/features/hooks/useFeatureFlags";
 import { useSuperAdminOnly } from "@/features/admin/hooks/useSuperAdmin";
+import { useAdminLabels } from "@/features/admin/hooks/useAdminLabels";
 
 type Feature = Record<string, unknown>;
 type Override = Record<string, unknown>;
@@ -19,6 +20,7 @@ type OverrideState = "inherit" | "on" | "off";
 
 export function TenantFeaturesTab({ tenantId }: { tenantId: string }) {
   const { t } = useTranslation("admin");
+  const labels = useAdminLabels();
   const superOnly = useSuperAdminOnly();
   const { data: featuresData, isLoading: featuresLoading } = useAdminFeatures();
   const { data: overridesData, isLoading: overridesLoading } = useTenantFeatures(tenantId);
@@ -87,7 +89,7 @@ export function TenantFeaturesTab({ tenantId }: { tenantId: string }) {
               <div key={id} className="flex items-center justify-between gap-4 py-3">
                 <div className="min-w-0">
                   <p className="font-medium text-gray-900 dark:text-gray-100">
-                    {String(f.name || f.key || "-")}
+                    {f.name ? labels.localized(f.name, f.name_translations) : String(f.key || "-")}
                   </p>
                   <p className="text-xs font-mono text-gray-400">{String(f.key || "")}</p>
                 </div>

@@ -108,9 +108,9 @@
     "active_tenants": "Locataires actifs",
     "total_users": "Total des utilisateurs",
     "mrr": "Revenu mensuel récurrent",
-    "mrr_desc": "MRR actuel sur tous les abonnements actifs",
+    "mrr_desc": "Abonnements actifs payés, hors offerts et factures impayées",
     "total_revenue": "Revenu total",
-    "total_revenue_desc": "Revenu cumulé de tous les abonnements",
+    "total_revenue_desc": "Total des factures d'abonnement payées",
     "new_signups": "Nouvelles inscriptions",
     "new_signups_desc": "Nouvelles inscriptions de locataires ce mois-ci",
     "subscription_breakdown": "Répartition des abonnements",
@@ -147,7 +147,10 @@
     "show_fewer_plans": "Afficher moins",
     "range": "Période des graphiques",
     "range_months_one": "{{count}} mois",
-    "range_months_other": "{{count}} mois"
+    "range_months_other": "{{count}} mois",
+    "paying_tenants": "Clients payants",
+    "paying_tenants_desc": "Abonnement actif, payant et réglé",
+    "active_tenants_desc": "Ont utilisé l'application ces 30 derniers jours"
   },
   "tenants": {
     "title": "Locataires",
@@ -293,7 +296,8 @@
     "confirmCancellationMessage": "Êtes-vous sûr de vouloir annuler cet abonnement ? Le locataire perdra l'accès à la fin de la période en cours.",
     "keepActive": "Maintenir actif",
     "cancelSubscription": "Annuler l'abonnement",
-    "exportCsv": "Exporter CSV"
+    "exportCsv": "Exporter CSV",
+    "priceCompHint": "0 = abonnement offert : il ne compte ni dans le MRR ni parmi les clients payants."
   },
   "subscriptionRequests": {
     "title": "Demandes d'abonnement",
@@ -474,7 +478,13 @@
     "desc_quotes": "Créez et envoyez des devis aux clients. Supporte les opérations groupées, la duplication et la conversion en bons de livraison ou factures.",
     "desc_expenses": "Suivez les dépenses professionnelles avec catégorisation et gestion groupée. Surveillez les dépenses aux côtés des revenus pour une vue financière complète.",
     "searchPlaceholder": "Rechercher des fonctionnalités...",
-    "exportCsv": "Exporter CSV"
+    "exportCsv": "Exporter CSV",
+    "desc_purchasing": "Bons de commande fournisseurs, réceptions de marchandises, factures d'achat et suivi du solde de chaque fournisseur.",
+    "desc_multi_location": "Stock suivi par magasin et par entrepôt, avec transferts entre sites.",
+    "desc_reminders": "Relances automatiques par e-mail des factures impayées, selon un calendrier configurable.",
+    "desc_phonebook": "Recherche dans tous les contacts de vos clients : noms, e-mails et téléphones.",
+    "desc_import_export": "Import de clients et de produits depuis Excel ou CSV, et sauvegarde complète des données.",
+    "desc_bundles": "Packs vendus comme un seul article et composés de plusieurs produits, avec un stock déduit par composant."
   },
   "announcements": {
     "title": "Annonces",
@@ -574,7 +584,8 @@
     "save": "Enregistrer",
     "method": {
       "cash": "Espèces",
-      "bank_transfer": "Virement bancaire"
+      "bank_transfer": "Virement bancaire",
+      "online": "En ligne"
     },
     "exportCsv": "Exporter CSV"
   },
@@ -657,10 +668,10 @@
     "db_connection": "Connexion à la base de données",
     "connected": "Connectée",
     "disconnected": "Déconnectée",
-    "uptime": "Temps de fonctionnement",
+    "uptime": "Instance démarrée depuis",
     "tenants": "Total des locataires",
     "users": "Total des utilisateurs",
-    "invoices": "Total des factures",
+    "invoices": "Factures d'abonnement",
     "products": "Total des produits",
     "recent_errors": "Erreurs récentes",
     "recent_errors_desc": "Erreurs des dernières 24 heures",
@@ -795,5 +806,85 @@
     "selectAll": "Tout sélectionner",
     "done": "{{count}} traité(s)",
     "partial": "{{ok}} traité(s), {{failed}} en échec"
+  },
+  "enums": {
+    "status": {
+      "active": "Actif",
+      "pending": "En attente",
+      "suspended": "Suspendu",
+      "expired": "Expiré",
+      "cancelled": "Annulé",
+      "approved": "Approuvée",
+      "rejected": "Rejetée",
+      "processing": "En cours",
+      "completed": "Terminée",
+      "failed": "Échouée",
+      "paid": "Payée",
+      "unpaid": "Impayée",
+      "refunded": "Remboursée",
+      "void": "Annulée"
+    },
+    "billingCycle": {
+      "monthly": "Mensuel",
+      "yearly": "Annuel"
+    },
+    "requestType": {
+      "new": "Nouvel abonnement",
+      "upgrade": "Passage à une offre supérieure",
+      "downgrade": "Passage à une offre inférieure",
+      "renewal": "Renouvellement"
+    }
+  },
+  "auditActions": {
+    "admin_login": "Connexion administrateur",
+    "admin_login_failed": "Échec de connexion administrateur",
+    "admin_totp_enable": "Double authentification activée",
+    "admin_totp_disable": "Double authentification désactivée",
+    "announcement_create": "Annonce créée",
+    "announcement_update": "Annonce modifiée",
+    "announcement_delete": "Annonce supprimée",
+    "coupon_create": "Coupon créé",
+    "coupon_update": "Coupon modifié",
+    "coupon_delete": "Coupon supprimé",
+    "currency_rate_set": "Taux de change défini",
+    "currency_rate_remove": "Taux de change retiré",
+    "data_request_create": "Demande de données créée",
+    "data_request_update": "Demande de données mise à jour",
+    "data_request_execute_deletion": "Suppression des données exécutée",
+    "data_request_download_export": "Export de données téléchargé",
+    "feature_create": "Fonctionnalité créée",
+    "feature_update": "Fonctionnalité modifiée",
+    "feature_delete": "Fonctionnalité supprimée",
+    "plan_create": "Forfait créé",
+    "plan_update": "Forfait modifié",
+    "plan_delete": "Forfait supprimé",
+    "platform_admin_create": "Administrateur créé",
+    "platform_admin_update": "Administrateur modifié",
+    "platform_admin_delete": "Administrateur supprimé",
+    "rate_limit_clear": "Alerte de limite de débit levée",
+    "referral_code_create": "Code de parrainage créé",
+    "referral_code_toggle": "Code de parrainage activé/désactivé",
+    "subscription_create": "Abonnement accordé",
+    "subscription_update": "Abonnement modifié",
+    "subscription_renew": "Abonnement renouvelé",
+    "subscription_cancel": "Abonnement annulé",
+    "subscription_invoice_create": "Facture créée",
+    "subscription_invoice_update": "Facture modifiée",
+    "subscription_invoice_mark_paid": "Facture marquée payée",
+    "subscription_invoice_refund": "Facture remboursée",
+    "subscription_request_approve": "Demande d'abonnement approuvée",
+    "subscription_request_reject": "Demande d'abonnement rejetée",
+    "tenant_activate": "Locataire activé",
+    "tenant_suspend": "Locataire suspendu",
+    "tenant_update": "Locataire modifié",
+    "tenant_delete": "Locataire supprimé",
+    "tenant_impersonate": "Connexion en tant que locataire",
+    "tenant_impersonate_stop": "Fin de la connexion en tant que locataire",
+    "tenant_grant_trial": "Essai gratuit accordé",
+    "tenant_end_trial": "Essai gratuit terminé",
+    "tenant_feature_update": "Remplacements de fonctionnalités modifiés",
+    "user_reset_password": "Mot de passe réinitialisé",
+    "user_enable": "Utilisateur activé",
+    "user_disable": "Utilisateur désactivé"
   }
 }

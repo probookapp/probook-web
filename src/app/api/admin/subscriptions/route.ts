@@ -10,13 +10,7 @@ import {
 import { validateBody, isValidationError } from "@/lib/validate";
 import { createSubscriptionSchema } from "@/lib/validations";
 import { checkSeatCeiling, seatCeilingError } from "@/lib/plan-downgrade";
-
-// Collision-free subscription-invoice numbering (same scheme as the manual
-// create route in /api/admin/subscription-invoices).
-function generateSubInvoiceNumber(): string {
-  const rand = Math.floor(Math.random() * 9000 + 1000);
-  return `SINV-${Date.now().toString(36).toUpperCase()}-${rand}`;
-}
+import { generateSubInvoiceNumber, voidUnpaidInvoices } from "@/lib/subscription-invoices";
 
 export const GET = withPlatformAdmin(async (req: NextRequest) => {
   const { searchParams } = new URL(req.url);
@@ -128,7 +122,8 @@ export const POST = withSuperAdmin(async (req: NextRequest, ctx) => {
 
   const created = await prisma.$transaction(async (tx) => {
     // Never leave two active rows for one tenant — /subscription/current would
-    // then pick one arbitrarily.
+    // then pick one arbitrarily. What the replaced row still owed is void.
+    await voidUnpaidInvoices(tx, { tenantId: body.tenant_id, status: "active" });
     const superseded = await tx.subscription.updateMany({
       where: { tenantId: body.tenant_id, status: "active" },
       data: { status: "cancelled", cancelledAt: now },

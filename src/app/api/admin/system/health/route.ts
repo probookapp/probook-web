@@ -16,19 +16,24 @@ export const GET = withPlatformAdmin(async () => {
 
   const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
 
-  const [totalTenants, totalUsers, totalInvoices, totalProducts, recentErrors, flaggedRateLimits, rateLimitStore] =
+  const [totalTenants, totalUsers, totalInvoices, totalProducts, recentErrorLogs, failedAdminLogins, flaggedRateLimits, rateLimitStore] =
     await Promise.all([
       prisma.tenant.count().catch(() => 0),
       prisma.user.count().catch(() => 0),
       prisma.subscriptionInvoice.count().catch(() => 0),
       prisma.product.count().catch(() => 0),
+      // The same two sources the "recent errors" list below reads
+      // (/api/admin/system/errors), so the count matches the rows shown.
       prisma.auditLog
         .count({
           where: {
-            action: { contains: "error" },
+            OR: [{ action: { contains: "error" } }, { action: { contains: "fail" } }],
             createdAt: { gte: twentyFourHoursAgo },
           },
         })
+        .catch(() => 0),
+      prisma.adminLoginAttempt
+        .count({ where: { success: false, createdAt: { gte: twentyFourHoursAgo } } })
         .catch(() => 0),
       prisma.rateLimitLog
         .count({
@@ -44,7 +49,7 @@ export const GET = withPlatformAdmin(async () => {
     total_users: totalUsers,
     total_invoices: totalInvoices,
     total_products: totalProducts,
-    recent_errors: recentErrors,
+    recent_errors: recentErrorLogs + failedAdminLogins,
     flagged_rate_limits: flaggedRateLimits,
     rate_limit_store: rateLimitStore,
     uptime: process.uptime(),
