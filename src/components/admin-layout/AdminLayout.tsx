@@ -42,7 +42,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
 
       {/* Main content. --sticky-top is the height of the top bar below lg (see
           PageHeader): 2.5rem button + 1.5rem padding + 1px rule. */}
-      <main className="flex-1 min-w-0 overflow-auto [--sticky-top:calc(4rem+1px)] lg:[--sticky-top:0px]">
+      <main data-scroll-root className="flex-1 min-w-0 overflow-auto [--sticky-top:calc(4rem+1px)] lg:[--sticky-top:0px]">
         {/* Mobile header with hamburger */}
         <div className="sticky top-0 z-30 flex items-center gap-4 bg-gray-100 dark:bg-gray-900 px-4 py-3 lg:hidden border-b border-gray-200 dark:border-gray-800">
           <button

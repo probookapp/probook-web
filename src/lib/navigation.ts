@@ -56,8 +56,10 @@ export function switchLocale(next: Locale) {
   if (isValidLocale(segments[1])) segments[1] = next;
   else segments.splice(1, 0, next);
   const path = pathname === '/' ? `/${next}` : segments.join('/');
+  const root = scrollRoot();
+  const y = root ? root.scrollTop : window.scrollY;
   try {
-    sessionStorage.setItem(LOCALE_SWITCH_SCROLL_KEY, JSON.stringify({ path, y: window.scrollY }));
+    sessionStorage.setItem(LOCALE_SWITCH_SCROLL_KEY, JSON.stringify({ path, y }));
   } catch {
     // Storage blocked: the page opens at the top, nothing worse.
   }
@@ -65,8 +67,26 @@ export function switchLocale(next: Locale) {
 }
 
 /**
+ * The element that scrolls the page, when it is not the window: the app and
+ * admin layouts are one screen tall and scroll their <main>, marked with
+ * `data-scroll-root`.
+ */
+function scrollRoot(): HTMLElement | null {
+  return document.querySelector<HTMLElement>('[data-scroll-root]');
+}
+
+/** How long a restore keeps waiting for the page to grow tall enough. */
+const RESTORE_WINDOW_MS = 4000;
+
+/**
  * Put the reader back where they were before switching language. Called once
  * on load; does nothing unless this load is the one switchLocale started.
+ *
+ * The page is not all there at once: the app renders its layout only after
+ * the session check, and its pages grow as their data arrives. So the
+ * position is reapplied on every frame — as far down as the page allows so
+ * far — until it is reached or the window runs out. Any scroll, tap or key
+ * from the reader ends it: from then on the position is theirs.
  */
 export function restoreLocaleSwitchScroll() {
   let saved: { path?: string; y?: number } | null = null;
@@ -79,8 +99,29 @@ export function restoreLocaleSwitchScroll() {
   }
   const y = saved?.y;
   if (saved?.path !== window.location.pathname || typeof y !== 'number' || y <= 0) return;
-  // After the first layout, so the page is tall enough to scroll that far.
-  requestAnimationFrame(() => window.scrollTo({ top: y, behavior: 'instant' }));
+
+  const deadline = performance.now() + RESTORE_WINDOW_MS;
+  const inputs = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
+  let stopped = false;
+  const stop = () => {
+    stopped = true;
+    for (const type of inputs) window.removeEventListener(type, stop, true);
+  };
+  for (const type of inputs) window.addEventListener(type, stop, { capture: true, passive: true });
+
+  const step = () => {
+    if (stopped) return;
+    const root = scrollRoot();
+    const current = root ? root.scrollTop : window.scrollY;
+    if (Math.abs(current - y) > 1) {
+      if (root) root.scrollTop = y;
+      else window.scrollTo({ top: y, behavior: 'instant' });
+    }
+    const reached = Math.abs((root ? root.scrollTop : window.scrollY) - y) <= 1;
+    if (reached || performance.now() > deadline) stop();
+    else requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
 
 /**
