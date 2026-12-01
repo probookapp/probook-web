@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocale } from "@/lib/navigation";
 import { trackMetaEvent } from "@/components/analytics/MetaPixel";
@@ -19,6 +19,9 @@ function buildRef(): string {
   return campaign ? `${source}/${campaign}` : source;
 }
 
+// The query string never changes while the landing page is open.
+const subscribeToNothing = () => () => {};
+
 interface Props {
   /** "hero" renders an inline button; "float" renders a fixed bottom-corner bubble. */
   variant: "hero" | "float";
@@ -35,12 +38,8 @@ export function WhatsAppCta({ variant }: Props) {
       t("landing.whatsapp.prefill", { ref })
     )}`;
 
-  const [href, setHref] = useState(() => baseHref("site"));
-
-  useEffect(() => {
-    setHref(baseHref(buildRef()));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [locale]);
+  const ref = useSyncExternalStore(subscribeToNothing, buildRef, () => "site");
+  const href = baseHref(ref);
 
   const label = t("landing.whatsapp.button");
 

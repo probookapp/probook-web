@@ -240,7 +240,7 @@ export function InvoiceFormPage() {
   }, [settings, isEditing, isDirty, defaultTaxRate, reset, getValues]);
 
 
-  const [lastResetInvoiceId, setLastResetInvoiceId] = useState<string | null>(null);
+  const lastResetInvoiceIdRef = useRef<string | null>(null);
 
   // Seeded from an effect, not from the render itself.
   //
@@ -251,8 +251,8 @@ export function InvoiceFormPage() {
   // cache — coming back from its own page, or a reload — because that is when
   // the data is there on the very first render.
   useEffect(() => {
-    if (!invoice || !isEditing || invoice.id === lastResetInvoiceId) return;
-    setLastResetInvoiceId(invoice.id);
+    if (!invoice || !isEditing || invoice.id === lastResetInvoiceIdRef.current) return;
+    lastResetInvoiceIdRef.current = invoice.id;
     reset({
       client_id: invoice.client_id,
       issue_date: toDateInput(invoice.issue_date),
@@ -293,7 +293,7 @@ export function InvoiceFormPage() {
     });
     setNotesHtml(invoice.notes_html || "");
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per document, never again on a refetch
-  }, [invoice, isEditing, lastResetInvoiceId]);
+  }, [invoice, isEditing]);
 
   // Totals come from the same engine the server persists with, so what is on
   // screen while typing cannot drift from what gets saved. It also gives us the

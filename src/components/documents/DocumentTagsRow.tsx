@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TagChip } from "@/components/ui";
 import { Tag as TagIcon } from "lucide-react";
@@ -40,14 +40,14 @@ export function DocumentTagsRow({ document, id, tags, canEdit }: Props) {
   // Kept locally while the row is open so the chips follow the clicks instead of
   // waiting for a round trip per tick; re-seeded whenever the document is
   // refetched, which is what makes the server the source of truth.
-  const [selected, setSelected] = useState<string[]>([]);
-
   const attached = tags ?? [];
-
-  useEffect(() => {
+  const attachedKey = attached.map((tag) => tag.id).join(",");
+  const [selected, setSelected] = useState<string[]>(() => attached.map((tag) => tag.id));
+  const [seededKey, setSeededKey] = useState(attachedKey);
+  if (seededKey !== attachedKey) {
+    setSeededKey(attachedKey);
     setSelected(attached.map((tag) => tag.id));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the ids, not the array identity
-  }, [attached.map((tag) => tag.id).join(",")]);
+  }
 
   if (!canEdit) {
     if (attached.length === 0) return null;

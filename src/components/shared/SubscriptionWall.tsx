@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Check, Tag, Clock, AlertTriangle } from "lucide-react";
@@ -89,7 +89,7 @@ export function SubscriptionWall({ subscriptionStatus, onRequestSuccess }: { sub
   const { t: tPages } = useTranslation("pages");
   const locale = useLocale();
   const queryClient = useQueryClient();
-  const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
+  const [pickedPlanId, setSelectedPlanId] = useState<string | null>(null);
   const [billingCycle, setBillingCycle] = useState<"yearly" | "monthly">("yearly");
   const [couponCode, setCouponCode] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState<CouponResult | null>(null);
@@ -130,12 +130,8 @@ export function SubscriptionWall({ subscriptionStatus, onRequestSuccess }: { sub
     mutationFn: (input: Record<string, unknown>) => tenantSubscriptionApi.validateCoupon(input) as Promise<CouponResult>,
   });
 
-  useEffect(() => {
-    if (plans && plans.length > 0 && !selectedPlanId) {
-      // Intentional: default the selection once plans load.
-      setSelectedPlanId(plans[0].id);
-    }
-  }, [plans, selectedPlanId]);
+  // The first plan is selected until another one is picked.
+  const selectedPlanId = pickedPlanId ?? plans?.[0]?.id ?? null;
 
   const currentStatus = subscriptionStatus?.status || null;
   const hasPendingRequest = subscriptionStatus?.pending_request || currentStatus === "pending" || localPending;

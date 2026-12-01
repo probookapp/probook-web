@@ -149,10 +149,10 @@ export function PurchaseFormPage() {
   // Seeded from an effect, once per order — the same reasons as the delivery
   // note form: reset() during render never reaches useFieldArray, and an
   // effect keyed on the order alone would overwrite the typing on a refetch.
-  const [lastResetOrderId, setLastResetOrderId] = useState<string | null>(null);
+  const lastResetOrderIdRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!existingOrder || !isEdit || existingOrder.id === lastResetOrderId) return;
-    setLastResetOrderId(existingOrder.id);
+    if (!existingOrder || !isEdit || existingOrder.id === lastResetOrderIdRef.current) return;
+    lastResetOrderIdRef.current = existingOrder.id;
     reset({
       supplier_id: existingOrder.supplier_id,
       order_date: toDateInput(existingOrder.order_date),
@@ -169,7 +169,7 @@ export function PurchaseFormPage() {
       })),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per order, never again on a refetch
-  }, [existingOrder, isEdit, lastResetOrderId]);
+  }, [existingOrder, isEdit]);
 
   // Only a pending order can be changed; an address typed for one that has
   // since been received lands on its page instead.
@@ -355,7 +355,7 @@ export function PurchaseFormPage() {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
+      <form onSubmit={(e) => handleSubmit(handleFormSubmit)(e)} className="space-y-6">
         {/* Header fields */}
         <Card>
           <CardContent className="pt-6">

@@ -130,7 +130,7 @@ export function DeliveryNoteFormPage() {
   // invoice and quote forms do it. As an effect keyed on the note itself it
   // re-ran on every refetch and overwrote whatever was being typed.
   const [tagsModalOpen, setTagsModalOpen] = useState(false);
-  const [lastResetNoteId, setLastResetNoteId] = useState<string | null>(null);
+  const lastResetNoteIdRef = useRef<string | null>(null);
 
   // Seeded from an effect, not from the render itself.
   //
@@ -141,8 +141,8 @@ export function DeliveryNoteFormPage() {
   // cache — coming back from its own page, or a reload — because that is when
   // the data is there on the very first render.
   useEffect(() => {
-    if (!existingNote || !isEdit || existingNote.id === lastResetNoteId) return;
-    setLastResetNoteId(existingNote.id);
+    if (!existingNote || !isEdit || existingNote.id === lastResetNoteIdRef.current) return;
+    lastResetNoteIdRef.current = existingNote.id;
     reset({
       client_id: existingNote.client_id,
       quote_id: existingNote.quote_id,
@@ -164,7 +164,7 @@ export function DeliveryNoteFormPage() {
       })),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per document, never again on a refetch
-  }, [existingNote, isEdit, lastResetNoteId]);
+  }, [existingNote, isEdit]);
 
   const handleProductSelect = (index: number, productId: string) => {
     setValue(`lines.${index}.variant_id`, null);

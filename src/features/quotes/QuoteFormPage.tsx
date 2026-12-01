@@ -203,7 +203,7 @@ export function QuoteFormPage() {
   }, [settings, isEditing, isDirty, defaultTaxRate, reset, getValues]);
 
 
-  const [lastResetQuoteId, setLastResetQuoteId] = useState<string | null>(null);
+  const lastResetQuoteIdRef = useRef<string | null>(null);
 
   // Seeded from an effect, not from the render itself.
   //
@@ -214,8 +214,8 @@ export function QuoteFormPage() {
   // cache — coming back from its own page, or a reload — because that is when
   // the data is there on the very first render.
   useEffect(() => {
-    if (!quote || !isEditing || quote.id === lastResetQuoteId) return;
-    setLastResetQuoteId(quote.id);
+    if (!quote || !isEditing || quote.id === lastResetQuoteIdRef.current) return;
+    lastResetQuoteIdRef.current = quote.id;
     reset({
       client_id: quote.client_id,
       issue_date: toDateInput(quote.issue_date),
@@ -249,7 +249,7 @@ export function QuoteFormPage() {
     });
     setNotesHtml(quote.notes_html || "");
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per document, never again on a refetch
-  }, [quote, isEditing, lastResetQuoteId]);
+  }, [quote, isEditing]);
 
   // Same engine the server persists with, plus the margin — see
   // src/hooks/useDocumentTotals.ts.

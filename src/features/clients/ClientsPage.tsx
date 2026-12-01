@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { useSearchParams } from "next/navigation";
 import { useTranslation } from "react-i18next";
 import { Plus, Pencil, Trash2, Search, Eye, Users, Upload, Download, FileText } from "lucide-react";
 import {
@@ -59,7 +60,10 @@ export function ClientsPage() {
   const canCreate = useAuthStore((s) => s.hasPermission("clients", "create"));
   const canEdit = useAuthStore((s) => s.hasPermission("clients", "edit"));
   const canDelete = useAuthStore((s) => s.hasPermission("clients", "delete"));
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  // "?new=1" (the dashboard's "New client" shortcut) opens the form at once.
+  const searchParams = useSearchParams();
+  const openedFromShortcut = searchParams.get("new") === "1";
+  const [isModalOpen, setIsModalOpen] = useState(() => openedFromShortcut && canCreate && !isDemoMode);
   const [selectedClient, setSelectedClient] = useState<Client | undefined>();
   const [viewingClient, setViewingClient] = useState<Client | null>(null);
   const [statementClient, setStatementClient] = useState<Client | null>(null);
@@ -146,16 +150,16 @@ export function ClientsPage() {
     setIsModalOpen(true);
   };
 
-  // "?new=1" (the dashboard's "New client" shortcut) opens the form at once.
-  // Read once and dropped from the address, so a reload does not reopen it.
+  // The shortcut is dropped from the address once read, so a reload does not
+  // reopen the form; in the demo it shows the subscribe prompt instead.
   useEffect(() => {
+    if (!openedFromShortcut) return;
     const params = new URLSearchParams(window.location.search);
-    if (params.get("new") !== "1") return;
     params.delete("new");
     const query = params.toString();
     window.history.replaceState(window.history.state, "", window.location.pathname + (query ? `?${query}` : ""));
-    if (canCreate) handleOpenModal();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (canCreate && isDemoMode) showSubscribePrompt();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on mount
   }, []);
 
   const handleCloseModal = () => {

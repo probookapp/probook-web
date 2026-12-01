@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import QRCode from "qrcode";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
   ShieldCheck,
@@ -24,6 +25,8 @@ interface SessionInfo {
   created_at: string;
   is_current: boolean;
 }
+
+const SESSIONS_KEY = ["auth-sessions"];
 
 function QrCanvas({ uri }: { uri: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -62,25 +65,17 @@ export function SecuritySection({ totpEnabled: initialTotpEnabled }: { totpEnabl
   const [isDisabling, setIsDisabling] = useState(false);
 
   // Sessions state
-  const [sessions, setSessions] = useState<SessionInfo[]>([]);
-  const [isLoadingSessions, setIsLoadingSessions] = useState(false);
+  // Always refetched on opening: a session revoked elsewhere must not linger.
+  const queryClient = useQueryClient();
+  const { data: sessions = [], isLoading: isLoadingSessions } = useQuery({
+    queryKey: SESSIONS_KEY,
+    queryFn: () => authApi.getSessions(),
+    staleTime: 0,
+    gcTime: 0,
+  });
+  const setSessions = (update: (prev: SessionInfo[]) => SessionInfo[]) =>
+    queryClient.setQueryData<SessionInfo[]>(SESSIONS_KEY, (prev) => update(prev ?? []));
   const [isRevokingAll, setIsRevokingAll] = useState(false);
-
-  useEffect(() => {
-    loadSessions();
-  }, []);
-
-  const loadSessions = async () => {
-    setIsLoadingSessions(true);
-    try {
-      const data = await authApi.getSessions();
-      setSessions(data);
-    } catch {
-      // Silently fail
-    } finally {
-      setIsLoadingSessions(false);
-    }
-  };
 
   const handleSetup2FA = async () => {
     setIsSettingUp(true);
