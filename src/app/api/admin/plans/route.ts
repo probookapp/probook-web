@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { invalidatePublicPlans } from "@/lib/public-plans";
 import { prisma } from "@/lib/db";
 import { toSnakeCase } from "@/lib/api-utils";
 import {
@@ -84,6 +85,7 @@ export const POST = withSuperAdmin(async (req, ctx) => {
     include: { features: { include: { feature: true } }, prices: true, quotas: true },
   });
 
+  invalidatePublicPlans();
   await logAuditEvent({
     actorType: "platform_admin",
     actorId: ctx.adminId,

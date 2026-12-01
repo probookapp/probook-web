@@ -42,10 +42,17 @@ export interface PlansResponse {
 
 export type { BillingCycle };
 
-/** The public catalogue, shared by the landing page and the pricing page. */
-export function usePublicPlans() {
+/**
+ * The public catalogue, shared by the landing page and the pricing page.
+ *
+ * `initialPlans` is the catalogue the server rendered the page with, so the
+ * offers are in the HTML itself — for visitors before the scripts run, and for
+ * crawlers and link previews that never run them.
+ */
+export function usePublicPlans(initialPlans?: PlansResponse | null) {
   return useQuery<PlansResponse>({
     queryKey: ["public-plans"],
+    initialData: initialPlans ?? undefined,
     queryFn: async () => {
       const res = await fetch("/api/subscription/plans");
       if (!res.ok) return { plans: [], detected_currency: null, detected_country: null };

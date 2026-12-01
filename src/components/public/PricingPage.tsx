@@ -6,12 +6,12 @@ import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import { PublicLayout } from "./PublicLayout";
 import { trackMetaEvent } from "@/components/analytics/MetaPixel";
-import { PlanCards, usePublicPlans, type BillingCycle } from "./PlanCards";
+import { PlanCards, usePublicPlans, type BillingCycle, type PlansResponse } from "./PlanCards";
 import { yearlyMonthsFree } from "@/lib/price-tag";
 import { OfferComposer } from "@/components/shared/OfferComposer";
 
 
-export function PricingPage() {
+export function PricingPage({ initialPlans }: { initialPlans?: PlansResponse | null }) {
   const { t } = useTranslation(["pages", "common"]);
   const tc = (key: string, opts?: Record<string, unknown>) =>
     t(key, { ns: "common", ...opts });
@@ -27,7 +27,7 @@ export function PricingPage() {
     trackMetaEvent("ViewContent", { content_name: "pricing" });
   }, []);
 
-  const { data: plansData, isLoading } = usePublicPlans();
+  const { data: plansData, isLoading } = usePublicPlans(initialPlans);
 
   const plans = plansData?.plans;
   const monthsFree = yearlyMonthsFree(plans);

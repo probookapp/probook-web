@@ -7,7 +7,7 @@ import { Navbar } from "@/components/public/Navbar";
 import { Footer } from "@/components/public/Footer";
 import { WhatsAppCta } from "@/components/landing/WhatsAppCta";
 import { MetaPixel } from "@/components/analytics/MetaPixel";
-import { PlanCards, usePublicPlans } from "@/components/public/PlanCards";
+import { PlanCards, usePublicPlans, type PlansResponse } from "@/components/public/PlanCards";
 import {
   Receipt,
   Users,
@@ -37,11 +37,11 @@ const featureKeys = [
 ] as const;
 
 
-export function LandingPage() {
+export function LandingPage({ initialPlans }: { initialPlans?: PlansResponse | null }) {
   const { t, ready } = useTranslation("common");
   const locale = useLocale();
 
-  const { data: plansData, isLoading: plansLoading } = usePublicPlans();
+  const { data: plansData, isLoading: plansLoading } = usePublicPlans(initialPlans);
   const plans = plansData?.plans;
 
   const isRtl = locale === "ar";
