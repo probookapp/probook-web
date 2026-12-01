@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, Check, Globe } from "lucide-react";
-import { useLocale, usePathname } from "@/lib/navigation";
+import { useLocale, switchLocale, isValidLocale } from "@/lib/navigation";
 import { Logo } from "@/components/shared/Logo";
 
 const LANGUAGES = [
@@ -29,13 +29,9 @@ interface AuthShellProps {
 export function AuthShell({ children, subtitle }: AuthShellProps) {
   const { t } = useTranslation("auth");
   const locale = useLocale();
-  const pathname = usePathname();
 
   const switchLanguage = (next: string) => {
-    if (next === locale) return;
-    // A full load, as on the public pages: the metadata is rendered per
-    // language on the server.
-    window.location.href = pathname.replace(`/${locale}`, `/${next}`) + window.location.search;
+    if (next !== locale && isValidLocale(next)) switchLocale(next);
   };
 
   return (

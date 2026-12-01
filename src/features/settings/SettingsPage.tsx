@@ -2,7 +2,7 @@ import { useForm, useWatch, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useTranslation } from "react-i18next";
-import { useLocale, usePathname } from "@/lib/navigation";
+import { useLocale, switchLocale, isValidLocale } from "@/lib/navigation";
 import { Save, Image, Trash2, Sun, Moon, Monitor, Globe, Upload, Users, ShoppingCart, AlertTriangle, Printer, LayoutDashboard } from "lucide-react";
 import { toast } from "@/stores/useToastStore";
 import { useAuthStore } from "@/stores/useAuthStore";
@@ -132,7 +132,6 @@ export function SettingsPage() {
   const { theme, setTheme } = useTheme();
   const { currentUser } = useAuthStore();
   const locale = useLocale();
-  const pathname = usePathname();
 
   const handleLanguageChange = async (newLang: string) => {
     if (!isDemoMode) {
@@ -142,11 +141,8 @@ export function SettingsPage() {
     const resolvedLang = newLang === 'system'
       ? (typeof navigator !== 'undefined' ? navigator.language.split('-')[0] : 'en')
       : newLang;
-    const validLang = ['fr', 'en', 'ar'].includes(resolvedLang) ? resolvedLang : 'en';
-    const newPath = pathname.replace(`/${locale}`, `/${validLang}`);
-    // Full reload so the new locale's server components + i18n resources load.
-    // eslint-disable-next-line react-hooks/immutability
-    window.location.href = newPath;
+    // Reloaded even when the locale stays: "system" may resolve to it.
+    switchLocale(isValidLocale(resolvedLang) ? resolvedLang : 'en');
   };
 
   const handleThemeChange = async (newTheme: AppTheme) => {

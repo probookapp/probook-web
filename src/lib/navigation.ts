@@ -40,6 +40,49 @@ export function useRouter() {
   };
 }
 
+const LOCALE_SWITCH_SCROLL_KEY = 'probook:locale-switch-scroll';
+
+/**
+ * Show the page being read in another language: the same path, query and
+ * anchor under the new locale, and the same scroll position once it loads.
+ *
+ * A full load on purpose: pages are rendered per language on the server, and
+ * i18n, <html lang> and the metadata are set from the URL on load, so a
+ * client-side push would keep part of the old language.
+ */
+export function switchLocale(next: Locale) {
+  const { pathname, search, hash } = window.location;
+  const segments = pathname.split('/');
+  if (isValidLocale(segments[1])) segments[1] = next;
+  else segments.splice(1, 0, next);
+  const path = pathname === '/' ? `/${next}` : segments.join('/');
+  try {
+    sessionStorage.setItem(LOCALE_SWITCH_SCROLL_KEY, JSON.stringify({ path, y: window.scrollY }));
+  } catch {
+    // Storage blocked: the page opens at the top, nothing worse.
+  }
+  window.location.assign(path + search + hash);
+}
+
+/**
+ * Put the reader back where they were before switching language. Called once
+ * on load; does nothing unless this load is the one switchLocale started.
+ */
+export function restoreLocaleSwitchScroll() {
+  let saved: { path?: string; y?: number } | null = null;
+  try {
+    const raw = sessionStorage.getItem(LOCALE_SWITCH_SCROLL_KEY);
+    sessionStorage.removeItem(LOCALE_SWITCH_SCROLL_KEY);
+    saved = raw ? JSON.parse(raw) : null;
+  } catch {
+    return;
+  }
+  const y = saved?.y;
+  if (saved?.path !== window.location.pathname || typeof y !== 'number' || y <= 0) return;
+  // After the first layout, so the page is tall enough to scroll that far.
+  requestAnimationFrame(() => window.scrollTo({ top: y, behavior: 'instant' }));
+}
+
 /**
  * Prefix a path with the locale, unless it already has one.
  */

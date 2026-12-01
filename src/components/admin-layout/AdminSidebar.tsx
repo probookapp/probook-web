@@ -1,6 +1,6 @@
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter, usePathname, useLocale } from "@/lib/navigation";
+import { useRouter, usePathname, useLocale, switchLocale, isValidLocale } from "@/lib/navigation";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { clearAllUserData } from "@/lib/session-cleanup";
@@ -215,10 +215,7 @@ export function AdminSidebar({ onClose }: AdminSidebarProps) {
             value={locale}
             onChange={(e) => {
               const newLocale = e.target.value;
-              if (newLocale !== locale) {
-                const newPath = pathname.replace(`/${locale}`, `/${newLocale}`);
-                window.location.href = newPath;
-              }
+              if (newLocale !== locale && isValidLocale(newLocale)) switchLocale(newLocale);
             }}
             className="flex-1 bg-gray-800 text-gray-300 text-xs rounded-lg px-2.5 py-1.5 border border-gray-700 hover:border-gray-600 focus:outline-none focus:border-primary-500 cursor-pointer"
             aria-label={t("sidebar.changeLanguage")}

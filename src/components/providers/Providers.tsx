@@ -4,6 +4,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { useEffect, useState } from "react";
 import { initSyncManager } from "@/lib/offline-sync-manager";
+import { restoreLocaleSwitchScroll } from "@/lib/navigation";
 // Loaded here for its popstate listener, which must be added before the App
 // Router's own — see src/hooks/useUnsavedChangesGuard.ts.
 import "@/hooks/useUnsavedChangesGuard";
@@ -61,6 +62,11 @@ export function Providers({ children, locale, theme }: ProvidersProps) {
   useEffect(() => {
     initSyncManager(queryClient);
   }, [queryClient]);
+
+  // Back to where the reader was, when this load is a change of language.
+  useEffect(() => {
+    restoreLocaleSwitchScroll();
+  }, []);
 
   return (
     <PersistQueryClientProvider

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
-import { useLocale } from "@/lib/navigation";
+import { useLocale, switchLocale } from "@/lib/navigation";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "@/components/providers/ThemeContext";
 import { Globe, ChevronDown, Sun, Moon, Menu, X } from "lucide-react";
@@ -95,13 +95,8 @@ export function Navbar({ actions }: NavbarProps) {
                     key={l.code}
                     onClick={() => {
                       setLangOpen(false);
-                      if (l.code !== locale) {
-                        // A full load on purpose: the public pages are rendered
-                        // per language on the server, so a client-side push would
-                        // keep the old language's HTML until the next refresh.
-                        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-                        window.location.href = `/${l.code}`;
-                      }
+                      // The same page in the other language, at the same place.
+                      if (l.code !== locale) switchLocale(l.code);
                     }}
                     className={`w-full text-start px-3 py-2.5 lg:py-2 text-sm transition-colors ${
                       l.code === locale
