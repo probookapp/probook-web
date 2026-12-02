@@ -689,7 +689,14 @@ export const createPlanSchema = z.object({
   feature_ids: z.array(z.string()).optional(),
 });
 
-export const updatePlanSchema = createPlanSchema.partial();
+// Zod 4 keeps a field's .default() under .partial(): an update that leaves the
+// field out would get the default written back. Each defaulted field is made
+// plainly optional here, so an update only ever touches what it sends.
+export const updatePlanSchema = createPlanSchema.partial().extend({
+  currency: z.string().optional(),
+  trial_days: z.coerce.number().int().min(0).optional(),
+  sort_order: z.coerce.number().int().optional(),
+});
 
 // ─── Admin: Coupons ─────────────────────────────────────────────────────────
 
@@ -713,7 +720,11 @@ const couponPercentMsg = {
 };
 
 export const createCouponSchema = couponFields.refine(couponPercentWithinBounds, couponPercentMsg);
-export const updateCouponSchema = couponFields.partial().refine(couponPercentWithinBounds, couponPercentMsg);
+// Same zod 4 trap as updatePlanSchema: no default may fill a field left out.
+export const updateCouponSchema = couponFields
+  .partial()
+  .extend({ currency: z.string().optional(), is_active: z.boolean().optional() })
+  .refine(couponPercentWithinBounds, couponPercentMsg);
 
 // ─── Admin: Feature Flags ───────────────────────────────────────────────────
 
@@ -731,7 +742,11 @@ export const createFeatureSchema = z.object({
   plan_ids: z.array(z.string()).optional(),
 });
 
-export const updateFeatureSchema = createFeatureSchema.partial();
+// Same zod 4 trap as updatePlanSchema: a PUT carrying only plan_ids used to
+// reset is_global to true and open a restricted module to every client.
+export const updateFeatureSchema = createFeatureSchema.partial().extend({
+  is_global: z.boolean().optional(),
+});
 
 /**
  * A currency the catalogue can be published in.
@@ -763,7 +778,11 @@ export const createAnnouncementSchema = z.object({
   expires_at: optionalString,
 });
 
-export const updateAnnouncementSchema = createAnnouncementSchema.partial();
+// Same zod 4 trap as updatePlanSchema: an edit leaving target_type out used to
+// send a tenant-targeted announcement to everyone.
+export const updateAnnouncementSchema = createAnnouncementSchema.partial().extend({
+  target_type: z.enum(["all", "plan", "tenant"]).optional(),
+});
 
 // ─── Admin: Tenants ─────────────────────────────────────────────────────────
 

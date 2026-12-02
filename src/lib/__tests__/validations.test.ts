@@ -483,3 +483,23 @@ describe("invoiceFromDeliveryNotesSchema", () => {
   it("rejects empty array", () =>
     expectInvalid(invoiceFromDeliveryNotesSchema, { delivery_note_ids: [] }));
 });
+
+describe("update schemas", () => {
+  // Zod 4 keeps .default() under .partial(), so an update schema built that way
+  // writes defaults over fields the request never sent: a feature PUT carrying
+  // only plan_ids reopened a restricted module to every client in production.
+  it("never fill in a field the request left out", async () => {
+    const all = await import("../validations");
+    const checked: string[] = [];
+    for (const [name, schema] of Object.entries(all)) {
+      if (!/^update\w*Schema$/.test(name)) continue;
+      const parsed = (schema as { safeParse: (v: unknown) => { success: boolean; data?: unknown } }).safeParse({});
+      if (!parsed.success) continue; // has required fields: not a partial update
+      checked.push(name);
+      expect(parsed.data, name).toEqual({});
+    }
+    expect(checked).toEqual(
+      expect.arrayContaining(["updatePlanSchema", "updateCouponSchema", "updateFeatureSchema", "updateAnnouncementSchema"])
+    );
+  });
+});
