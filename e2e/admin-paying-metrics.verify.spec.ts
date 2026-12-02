@@ -215,3 +215,18 @@ test("GUI: the dashboard shows new figures right after a change, never the old o
   // Read at once: the first figure painted must already be the new one.
   expect(Number(await payingCard().innerText())).toBe(before + 1);
 });
+
+test("GUI: the plans page states the signup trial, the system page has no uptime", async ({ page }) => {
+  await signUp(page);
+  await setupPlatformAdmin(page);
+  await page.goto("/fr/admin/plans");
+  await expect(page.getByText(/Essai gratuit : 10 jours à l'inscription/)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Jours d'essai")).toHaveCount(0);
+  await page.screenshot({ path: "test-results/verify-admin-plans-trial.png" });
+
+  await page.goto("/fr/admin/system");
+  await expect(page.getByText("Connexion à la base de données")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Temps de fonctionnement")).toHaveCount(0);
+  await expect(page.getByText("Instance démarrée depuis")).toHaveCount(0);
+  await page.screenshot({ path: "test-results/verify-admin-system.png" });
+});

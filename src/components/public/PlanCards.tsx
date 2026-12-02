@@ -19,7 +19,6 @@ export interface PublicPlan {
   currency: string;
   /** The catalogue's own currency, before per-visitor resolution. */
   base_currency?: string;
-  trial_days: number;
   sort_order: number;
   features?: {
     feature?: {
@@ -141,11 +140,6 @@ export function PlanCards({
               currency={plan.currency}
               billingCycle={billingCycle}
             />
-            {plan.trial_days > 0 && (
-              <p className="mt-2 text-xs font-medium text-primary-600 dark:text-primary-400">
-                {tc("landing.pricing.trialDays", { days: plan.trial_days })}
-              </p>
-            )}
             <OfferContents plan={plan} previous={idx > 0 ? plans[idx - 1] : null} />
             <Link
               href={`/${locale}/signup`}
@@ -155,9 +149,7 @@ export function PlanCards({
                   : "bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-900 dark:text-white"
               }`}
             >
-              {plan.trial_days > 0
-                ? tc("landing.pricing.startTrial")
-                : tc("landing.pricing.getStarted")}
+              {tc("landing.pricing.getStarted")}
             </Link>
           </div>
         );

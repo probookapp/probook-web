@@ -21,6 +21,7 @@ import { exportToCsv } from "@/lib/csv-export";
 import { useSuperAdminOnly } from "@/features/admin/hooks/useSuperAdmin";
 import { useAdminLabels } from "@/features/admin/hooks/useAdminLabels";
 import { CurrencyRates } from "./CurrencyRates";
+import { SIGNUP_TRIAL_DAYS } from "@/lib/trial";
 import { CURRENCY_CODES, REFERENCE_CURRENCY } from "@/lib/currencies";
 
 type Plan = Record<string, unknown>;
@@ -51,7 +52,6 @@ interface PlanFormState {
   description: string;
   description_fr: string;
   description_ar: string;
-  trial_days: string;
   sort_order: string;
   prices: PriceEntry[];
   quotas: QuotaEntry[];
@@ -66,7 +66,6 @@ const emptyForm: PlanFormState = {
   description: "",
   description_fr: "",
   description_ar: "",
-  trial_days: "0",
   sort_order: "0",
   prices: [{ currency: REFERENCE_CURRENCY, monthly_price: "", yearly_price: "" }],
   quotas: [],
@@ -142,7 +141,6 @@ export function PlansPage() {
       description: String(plan.description || ""),
       description_fr: getTr(plan.description_translations, "fr"),
       description_ar: getTr(plan.description_translations, "ar"),
-      trial_days: String(plan.trial_days ?? "0"),
       sort_order: String(plan.sort_order ?? "0"),
       prices,
       quotas,
@@ -193,7 +191,6 @@ export function PlansPage() {
       monthly_price: Math.round(parseFloat(defaultPrice?.monthly_price || "0") * 100),
       yearly_price: Math.round(parseFloat(defaultPrice?.yearly_price || "0") * 100),
       currency: defaultPrice?.currency || REFERENCE_CURRENCY,
-      trial_days: parseInt(formData.trial_days || "0", 10),
       sort_order: parseInt(formData.sort_order || "0", 10),
       prices,
       quotas,
@@ -217,14 +214,19 @@ export function PlansPage() {
   // Archive == deactivate: the plan stays in the database because live
   // subscriptions and past invoices still point at it, it just stops being
   // offered. Restoring is the same call the other way.
+  // Resolves false when the API refused: the admin error toast already says why.
   const handleSetActive = async (plan: Plan, isActive: boolean) => {
-    await updatePlan.mutateAsync({ id: plan.id, is_active: isActive });
+    try {
+      await updatePlan.mutateAsync({ id: plan.id, is_active: isActive });
+      return true;
+    } catch {
+      return false;
+    }
   };
 
   const handleArchive = async () => {
     if (!archivingPlan) return;
-    await handleSetActive(archivingPlan, false);
-    setArchivingPlan(null);
+    if (await handleSetActive(archivingPlan, false)) setArchivingPlan(null);
   };
 
   const addPriceRow = () => {
@@ -354,6 +356,13 @@ export function PlansPage() {
         </div>
       </div>
 
+      {/* Offers carry no trial of their own: there is one, at signup. Said
+          here because a per-offer "trial days" field used to sit on every card
+          and was never applied. */}
+      <p className="text-sm text-gray-500 dark:text-gray-400">
+        {t("plans.signupTrial", { days: SIGNUP_TRIAL_DAYS })}
+      </p>
+
       {/* Sits with the offers because it is part of pricing them: one rate per
           currency is all that stands between this grid and selling abroad. */}
       <CurrencyRates />
@@ -423,12 +432,6 @@ export function PlansPage() {
                       </div>
                     </>
                   )}
-                  <div className="flex justify-between text-sm">
-                    <span className="text-gray-500 dark:text-gray-400">{t("plans.trialDays")}</span>
-                    <span className="font-medium text-gray-900 dark:text-gray-100">
-                      {String(plan.trial_days ?? "0")}
-                    </span>
-                  </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-500 dark:text-gray-400">{t("plans.features")}</span>
                     <span className="font-medium text-gray-900 dark:text-gray-100">
@@ -745,14 +748,6 @@ export function PlansPage() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input
-              name="plan-trial-days"
-              label={t("plans.form.trialDays")}
-              type="number"
-              min="0"
-              value={formData.trial_days}
-              onChange={(e) => setFormData((prev) => ({ ...prev, trial_days: e.target.value }))}
-            />
             <Input
               name="plan-sort-order"
               label={t("plans.form.sortOrder")}

@@ -339,7 +339,6 @@
     "slug": "Slug",
     "monthly": "Monthly",
     "yearly": "Yearly",
-    "trialDays": "Trial Days",
     "features": "Features",
     "edit": "Edit",
     "activate": "Activate",
@@ -372,7 +371,6 @@
       "currency": "Currency",
       "pricing": "Pricing",
       "addCurrency": "Add Currency",
-      "trialDays": "Trial Days",
       "sortOrder": "Sort Order",
       "features": "Included features",
       "featuresHelp": "Tenants on this plan get these features. Per-tenant overrides can still force one on or off.",
@@ -384,7 +382,8 @@
     "archivePlan": "Archive plan",
     "archiveConfirm": "Archive \"{{name}}\"? It stops being offered to tenants. Existing subscriptions and invoices are untouched, and you can restore it at any time.",
     "searchPlaceholder": "Search plans...",
-    "exportCsv": "Export CSV"
+    "exportCsv": "Export CSV",
+    "signupTrial": "Free trial: {{days}} days at signup, with every feature of the top offer. Offers carry no trial of their own."
   },
   "coupons": {
     "title": "Coupons",
@@ -672,7 +671,6 @@
     "db_connection": "Database Connection",
     "connected": "Connected",
     "disconnected": "Disconnected",
-    "uptime": "Instance up for",
     "tenants": "Total Tenants",
     "users": "Total Users",
     "invoices": "Subscription invoices",
@@ -739,7 +737,6 @@
     "saveWithYearly": "Save more",
     "perYear": "/ year",
     "perMonth": "/ month",
-    "trialDays": "{{days}}-day free trial",
     "haveCoupon": "Have a coupon code?",
     "couponPlaceholder": "Enter coupon code",
     "apply": "Apply",

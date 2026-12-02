@@ -432,9 +432,7 @@
       "perYear": "/yr",
       "popular": "Popular",
       "getStarted": "Get started",
-      "startTrial": "Start free trial",
       "contactSales": "Contact sales",
-      "trialDays": "{{days}}-day free trial",
       "loading": "Loading plans...",
       "noPlans": "No plans available at the moment.",
       "seeDetails": "Compare the offers and build your own"

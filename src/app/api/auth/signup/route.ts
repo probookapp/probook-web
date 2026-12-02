@@ -10,10 +10,10 @@ import { isUsernameTaken, freeSignupUsername } from "@/lib/usernames";
 import { DEFAULT_FISCAL_PROFILE, getFiscalProfile } from "@/lib/fiscal-profiles";
 import { rateLimitDurable } from "@/lib/rate-limit";
 import { serializeUserInfo } from "@/lib/user-info";
+import { SIGNUP_TRIAL_DAYS } from "@/lib/trial";
 
 // New signups get a free trial with full (non-demo) access, after which they
 // must subscribe (or contact us). Kept in sync with the admin default.
-const SIGNUP_TRIAL_DAYS = 10;
 
 export async function POST(req: NextRequest) {
   try {

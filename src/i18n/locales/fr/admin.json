@@ -339,7 +339,6 @@
     "slug": "Identifiant",
     "monthly": "Mensuel",
     "yearly": "Annuel",
-    "trialDays": "Jours d'essai",
     "features": "Fonctionnalités",
     "edit": "Modifier",
     "activate": "Activer",
@@ -372,7 +371,6 @@
       "currency": "Devise",
       "pricing": "Tarification",
       "addCurrency": "Ajouter une devise",
-      "trialDays": "Jours d'essai",
       "sortOrder": "Ordre d'affichage",
       "features": "Fonctionnalités incluses",
       "featuresHelp": "Les locataires de ce forfait obtiennent ces fonctionnalités. Les remplacements par locataire peuvent toujours en forcer une.",
@@ -384,7 +382,8 @@
     "archivePlan": "Archiver le forfait",
     "archiveConfirm": "Archiver « {{name}} » ? Il ne sera plus proposé aux locataires. Les abonnements et factures existants ne changent pas, et vous pouvez le restaurer à tout moment.",
     "searchPlaceholder": "Rechercher des forfaits...",
-    "exportCsv": "Exporter CSV"
+    "exportCsv": "Exporter CSV",
+    "signupTrial": "Essai gratuit : {{days}} jours à l'inscription, avec toutes les fonctions de l'offre la plus complète. Les offres n'ont pas d'essai propre."
   },
   "coupons": {
     "title": "Coupons",
@@ -672,7 +671,6 @@
     "db_connection": "Connexion à la base de données",
     "connected": "Connectée",
     "disconnected": "Déconnectée",
-    "uptime": "Instance démarrée depuis",
     "tenants": "Total des locataires",
     "users": "Total des utilisateurs",
     "invoices": "Factures d'abonnement",
@@ -739,7 +737,6 @@
     "saveWithYearly": "Économisez plus",
     "perYear": "/ an",
     "perMonth": "/ mois",
-    "trialDays": "{{days}} jours d'essai gratuit",
     "haveCoupon": "Vous avez un code promo ?",
     "couponPlaceholder": "Saisir le code promo",
     "apply": "Appliquer",

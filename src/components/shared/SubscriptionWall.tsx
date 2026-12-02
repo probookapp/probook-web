@@ -44,7 +44,6 @@ interface Plan {
   currency: string;
   /** The catalogue's own currency, before per-visitor resolution. */
   base_currency?: string;
-  trial_days: number;
   is_active: boolean;
   features: PlanFeatureItem[];
   prices?: PlanPrice[];
@@ -513,12 +512,6 @@ export function SubscriptionWall({ subscriptionStatus, onRequestSuccess }: { sub
                         billingCycle={billingCycle}
                         figureClassName="text-3xl"
                       />
-
-                      {plan.trial_days > 0 && (
-                        <p className="mt-2 text-sm text-primary-600 dark:text-primary-400">
-                          {t("subscriptionWall.trialDays", { days: plan.trial_days })}
-                        </p>
-                      )}
 
                       <OfferContents plan={plan} previous={idx > 0 ? plans[idx - 1] : null} />
                     </CardContent>
