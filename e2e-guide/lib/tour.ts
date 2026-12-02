@@ -229,18 +229,37 @@ export class Tour {
   async nav(route: string) {
     const link = this.page.locator(`aside a[href="/${LOCALE}${route}"]`).first();
 
-    // The off-canvas sidebar is translated out of frame, not hidden, so
-    // isVisible() answers yes while the click lands nowhere. Position is the
-    // honest signal; the hamburger that opens it is the first button of the
-    // mobile header, which only exists below the large breakpoint.
-    const box = await link.boundingBox().catch(() => null);
-    if (!box || box.x < 0) {
-      const hamburger = this.page.locator("main button").first();
-      if (await hamburger.isVisible().catch(() => false)) await this.click(hamburger);
-    }
+    const go = async () => {
+      // The off-canvas sidebar is translated out of frame, not hidden, so
+      // isVisible() answers yes while the click lands nowhere. Position is the
+      // honest signal; the hamburger that opens it is the first button of the
+      // mobile header, which only exists below the large breakpoint.
+      const box = await link.boundingBox().catch(() => null);
+      if (!box || box.x < 0) {
+        const hamburger = this.page.locator("main button").first();
+        if (await hamburger.isVisible().catch(() => false)) await this.click(hamburger);
+      }
+      await this.click(link);
+      await this.settle();
+    };
 
-    await this.click(link);
-    await this.settle();
+    await go();
+
+    // A menu click landing just after the page's own router.push (a document
+    // saved, then its page opened) is sometimes dropped by the dev server's
+    // router: nothing is requested and the old page stays. Arriving is what the
+    // step means, so the click is repeated until the address is the route's.
+    const escaped = route.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const target = new RegExp(`/${LOCALE}${escaped}(?:[?#]|$)`);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const arrived = await this.page
+        .waitForURL(target, { timeout: 5_000 })
+        .then(() => true)
+        .catch(() => false);
+      if (arrived) return;
+      await go();
+    }
+    await this.page.waitForURL(target, { timeout: 15_000 });
   }
 
   // ─── interaction ───

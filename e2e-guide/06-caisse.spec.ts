@@ -157,7 +157,16 @@ test("Chapitre 6 — Vendre au comptoir avec la caisse", async ({ page }) => {
   const confirmClose = closeDialog.getByRole("button", { name: t("pos:closeSession") }).last();
   // The button stays disabled until the session summary has loaded.
   await expect(confirmClose).toBeEnabled({ timeout: 20_000 });
+  // Wait for the close to land before leaving the till: navigating away while
+  // the request is in flight aborts it, the session stays open, and the office
+  // side below finds no shortage to settle.
+  const closed = page.waitForResponse(
+    (r) => r.url().includes("/api/pos/sessions/close") && r.request().method() === "POST",
+    { timeout: 30_000 }
+  );
   await tour.click(confirmClose);
+  expect((await closed).ok()).toBe(true);
+  await expect(closeDialog).toBeHidden({ timeout: 15_000 });
 
   await tour.say("Session clôturée. Le rapport reste consultable dans les rapports.");
 
