@@ -2,7 +2,7 @@ name: ci
 
 on:
   push:
-    branches: [master]
+    branches: [main]
   pull_request:
   # The full e2e run, @sweep tests included (see the e2e job): weekly, and on
   # demand from the Actions tab.
