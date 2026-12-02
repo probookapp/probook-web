@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, Input, Modal, ModalFooter } from "@/components/ui";
+import { Button, DateInput, Input, Modal, ModalFooter } from "@/components/ui";
 import { formatDateISO } from "@/lib/utils";
 import { toast } from "@/stores/useToastStore";
 import { getApiErrorMessage } from "@/lib/api-adapter";
@@ -45,9 +45,9 @@ export function CashJournalOpeningModal({
     <Modal isOpen={open} onClose={onClose} title={t("reports:cashJournal.openingTitle")} size="md">
       <div className="space-y-4">
         <p className="text-sm text-(--color-text-secondary)">{t("reports:cashJournal.openingHint")}</p>
-        <Input
+        <DateInput
           label={t("reports:cashJournal.openingDate")}
-          type="date"
+          name="cash-journal-opening-date"
           value={start}
           onChange={(e) => setStart(e.target.value)}
         />

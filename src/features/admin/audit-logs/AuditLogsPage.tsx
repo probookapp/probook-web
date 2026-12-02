@@ -17,7 +17,7 @@ import {
   TableRow,
   TableHead,
   TableCell,
-  Input,
+  DateInput,
   Select,
   PageHeader,
   ColumnPicker,
@@ -190,17 +190,15 @@ export function AuditLogsPage() {
                   })),
                 ]}
               />
-              <Input
+              <DateInput
                 name="audit-from"
-                type="date"
                 value={fromDate}
                 onChange={(e) => applyFilter(setFromDate)(e.target.value)}
                 className="w-full sm:w-40"
                 aria-label={t("auditLogs.from")}
               />
-              <Input
+              <DateInput
                 name="audit-to"
-                type="date"
                 value={toDate}
                 onChange={(e) => applyFilter(setToDate)(e.target.value)}
                 className="w-full sm:w-40"

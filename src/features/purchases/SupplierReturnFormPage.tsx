@@ -9,6 +9,7 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  DateInput,
   FormActionBar,
   Input,
   SearchableSelect,
@@ -266,10 +267,9 @@ export function SupplierReturnFormPage() {
                 }}
                 placeholder={t("fields.selectSupplier")}
               />
-              <Input
+              <DateInput
                 label={t("returns.date") + " *"}
                 name="return-date"
-                type="date"
                 value={returnDate}
                 onChange={(e) => { touch(); setReturnDate(e.target.value); }}
                 required

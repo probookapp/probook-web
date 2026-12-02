@@ -12,6 +12,7 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  DateInput,
   Input,
   Select,
   SearchableSelect,
@@ -422,17 +423,35 @@ export function QuoteFormPage() {
                   />
                 )}
               />
-              <Input
-                label={t("quotes:fields.issueDate") + " *"}
-                type="date"
-                {...register("issue_date")}
-                error={errors.issue_date?.message}
+              <Controller
+                name="issue_date"
+                control={control}
+                render={({ field }) => (
+                  <DateInput
+                    label={t("quotes:fields.issueDate") + " *"}
+                    name={field.name}
+                    ref={field.ref}
+                    value={field.value ?? ""}
+                    onChange={(e) => field.onChange(e.target.value)}
+                    onBlur={field.onBlur}
+                    error={errors.issue_date?.message}
+                  />
+                )}
               />
-              <Input
-                label={t("quotes:fields.validityDate") + " *"}
-                type="date"
-                {...register("validity_date")}
-                error={errors.validity_date?.message}
+              <Controller
+                name="validity_date"
+                control={control}
+                render={({ field }) => (
+                  <DateInput
+                    label={t("quotes:fields.validityDate") + " *"}
+                    name={field.name}
+                    ref={field.ref}
+                    value={field.value ?? ""}
+                    onChange={(e) => field.onChange(e.target.value)}
+                    onBlur={field.onBlur}
+                    error={errors.validity_date?.message}
+                  />
+                )}
               />
               {isEditing && (
                 <Select

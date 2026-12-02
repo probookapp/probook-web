@@ -60,8 +60,7 @@ test("Chapitre 5 — Facturer, encaisser, corriger", async ({ page }) => {
   await tour.click(tour.button(t("invoices:creditNotes.create")));
 
   const creditNote = tour.dialog();
-  // The modal's inputs are [date, reason] — neither carries a name attribute.
-  await tour.type(creditNote.locator("input").nth(1), LABELS.returned);
+  await tour.type(creditNote.locator('input[name="credit-note-reason"]'), LABELS.returned);
   await tour.say("On indique la quantité à rembourser, ligne par ligne.");
   await tour.set(creditNote.locator('input[type="number"]').first(), "1");
   await tour.say("Et on choisit de réintégrer l'article en stock.");

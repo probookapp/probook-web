@@ -12,6 +12,7 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  DateInput,
   Input,
   Select,
   SearchableSelect,
@@ -491,17 +492,35 @@ export function InvoiceFormPage() {
                   />
                 )}
               />
-              <Input
-                label={t("invoices:fields.issueDate") + " *"}
-                type="date"
-                {...register("issue_date")}
-                error={errors.issue_date?.message}
+              <Controller
+                name="issue_date"
+                control={control}
+                render={({ field }) => (
+                  <DateInput
+                    label={t("invoices:fields.issueDate") + " *"}
+                    name={field.name}
+                    ref={field.ref}
+                    value={field.value ?? ""}
+                    onChange={(e) => field.onChange(e.target.value)}
+                    onBlur={field.onBlur}
+                    error={errors.issue_date?.message}
+                  />
+                )}
               />
-              <Input
-                label={t("invoices:fields.dueDate") + " *"}
-                type="date"
-                {...register("due_date")}
-                error={errors.due_date?.message}
+              <Controller
+                name="due_date"
+                control={control}
+                render={({ field }) => (
+                  <DateInput
+                    label={t("invoices:fields.dueDate") + " *"}
+                    name={field.name}
+                    ref={field.ref}
+                    value={field.value ?? ""}
+                    onChange={(e) => field.onChange(e.target.value)}
+                    onBlur={field.onBlur}
+                    error={errors.due_date?.message}
+                  />
+                )}
               />
               <Select
                 label={t("invoices:fields.paymentMethod")}

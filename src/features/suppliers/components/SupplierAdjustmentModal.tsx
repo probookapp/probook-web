@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, Input, Modal, ModalFooter, Select, Textarea } from "@/components/ui";
+import { Button, DateInput, Input, Modal, ModalFooter, Select, Textarea } from "@/components/ui";
 import { formatDateISO } from "@/lib/utils";
 import { useCreateSupplierAdjustment } from "../hooks/useSupplierAccount";
 
@@ -86,10 +86,9 @@ export function SupplierAdjustmentModal({ open, onClose, supplierId }: SupplierA
             required
             autoComplete="off"
           />
-          <Input
+          <DateInput
             label={t("adjustment.date")}
             name="adjustment-date"
-            type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
             required

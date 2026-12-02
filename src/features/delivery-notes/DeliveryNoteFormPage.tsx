@@ -14,6 +14,7 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  DateInput,
   Input,
   Textarea,
   Select,
@@ -300,17 +301,35 @@ export function DeliveryNoteFormPage() {
               )}
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Input
-                label={`${t("delivery:fields.issueDate")} *`}
-                type="date"
-                {...register("issue_date")}
-                error={errors.issue_date?.message}
+              <Controller
+                name="issue_date"
+                control={control}
+                render={({ field }) => (
+                  <DateInput
+                    label={`${t("delivery:fields.issueDate")} *`}
+                    name={field.name}
+                    ref={field.ref}
+                    value={field.value ?? ""}
+                    onChange={(e) => field.onChange(e.target.value)}
+                    onBlur={field.onBlur}
+                    error={errors.issue_date?.message}
+                  />
+                )}
               />
-              <Input
-                label={t("delivery:fields.deliveryDate")}
-                type="date"
-                {...register("delivery_date")}
-                error={errors.delivery_date?.message}
+              <Controller
+                name="delivery_date"
+                control={control}
+                render={({ field }) => (
+                  <DateInput
+                    label={t("delivery:fields.deliveryDate")}
+                    name={field.name}
+                    ref={field.ref}
+                    value={field.value ?? ""}
+                    onChange={(e) => field.onChange(e.target.value)}
+                    onBlur={field.onBlur}
+                    error={errors.delivery_date?.message}
+                  />
+                )}
               />
             </div>
             <Textarea

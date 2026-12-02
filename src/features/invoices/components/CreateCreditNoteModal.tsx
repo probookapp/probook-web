@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Modal, ModalFooter, Button, Input, FitAmount } from "@/components/ui";
+import { Modal, ModalFooter, Button, DateInput, Input, FitAmount } from "@/components/ui";
 import { formatCurrency, formatDateISO } from "@/lib/utils";
 import { toast } from "@/stores/useToastStore";
 import { useDemoMode } from "@/components/providers/DemoModeProvider";
@@ -148,14 +148,15 @@ export function CreateCreditNoteModal({ invoice, isOpen, onClose }: CreateCredit
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Input
+          <DateInput
             label={t("invoices:fields.issueDate")}
-            type="date"
+            name="credit-note-date"
             value={issueDate}
             onChange={(e) => setIssueDate(e.target.value)}
           />
           <Input
             label={t("invoices:creditNotes.reason")}
+            name="credit-note-reason"
             placeholder={t("invoices:creditNotes.reasonPlaceholder")}
             value={reason}
             onChange={(e) => setReason(e.target.value)}

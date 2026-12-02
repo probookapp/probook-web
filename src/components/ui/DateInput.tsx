@@ -8,7 +8,11 @@ export interface DateInputProps extends Omit<InputHTMLAttributes<HTMLInputElemen
   label?: string;
   error?: string;
   value?: string; // ISO format: YYYY-MM-DD
-  onChange?: (e: { target: { value: string } }) => void;
+  /** Called with the ISO date (YYYY-MM-DD), or "" when the field is cleared. */
+  onChange?: (e: { target: { value: string; name?: string } }) => void;
+  /** ISO bounds, applied to the calendar picker. */
+  min?: string;
+  max?: string;
 }
 
 // Format date based on locale
@@ -60,7 +64,7 @@ function getPlaceholder(locale: string): string {
 }
 
 const DateInput = forwardRef<HTMLInputElement, DateInputProps>(
-  ({ className, label, error, id, name, value, onChange, disabled, ...props }, ref) => {
+  ({ className, label, error, id, name, value, onChange, onBlur, disabled, min, max, ...props }, ref) => {
     const { t, i18n } = useTranslation("common");
     const locale = i18n.language;
     const hiddenDateRef = useRef<HTMLInputElement>(null);
@@ -71,42 +75,59 @@ const DateInput = forwardRef<HTMLInputElement, DateInputProps>(
     // Local state for the text display
     const [displayValue, setDisplayValue] = useState(() => formatDateDisplay(value || "", locale));
 
-    // Update display when value prop changes
-    if (value && formatDateDisplay(value, locale) !== displayValue) {
-      setDisplayValue(formatDateDisplay(value, locale));
+    // Re-sync the display only when the value (or the language) changes from
+    // outside: comparing against the display itself reset every keystroke of a
+    // half-typed date, and a form reset to "" never cleared the field.
+    const syncKey = `${value || ""}|${locale}`;
+    const [syncedKey, setSyncedKey] = useState(syncKey);
+    if (syncKey !== syncedKey) {
+      setSyncedKey(syncKey);
+      setDisplayValue(formatDateDisplay(value || "", locale));
     }
+
+    const emit = (isoValue: string) => onChange?.({ target: { value: isoValue, name } });
 
     const handleTextChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       const newDisplayValue = e.target.value;
       setDisplayValue(newDisplayValue);
 
+      // An emptied field clears the date (optional dates must be removable).
+      if (!newDisplayValue.trim()) {
+        if (value) emit("");
+        return;
+      }
+
       // Try to parse and emit ISO format
-      const isoValue = parseToISO(newDisplayValue, locale);
+      const isoValue = parseToISO(newDisplayValue.trim(), locale);
       // Validate it's a proper date
       const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
       if (dateRegex.test(isoValue)) {
         const date = new Date(isoValue);
         if (!isNaN(date.getTime())) {
-          onChange?.({ target: { value: isoValue } });
+          emit(isoValue);
         }
       }
     };
 
-    const handleBlur = () => {
-      // On blur, reformat the display value if we have a valid ISO value
-      if (value) {
-        setDisplayValue(formatDateDisplay(value, locale));
-      }
+    const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
+      // On blur, show the date actually held: a half-typed or invalid entry
+      // falls back to it instead of lingering as text the form ignores.
+      setDisplayValue(formatDateDisplay(value || "", locale));
+      onBlur?.(e);
     };
 
     const handleCalendarClick = () => {
-      hiddenDateRef.current?.showPicker();
+      try {
+        hiddenDateRef.current?.showPicker();
+      } catch {
+        // showPicker is missing or refused in some browsers: typing still works.
+      }
     };
 
     const handleNativeDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       const isoValue = e.target.value;
       setDisplayValue(formatDateDisplay(isoValue, locale));
-      onChange?.({ target: { value: isoValue } });
+      emit(isoValue);
     };
 
     return (
@@ -154,6 +175,8 @@ const DateInput = forwardRef<HTMLInputElement, DateInputProps>(
             name={name ? `${name}-picker` : undefined}
             type="date"
             value={value || ""}
+            min={min}
+            max={max}
             onChange={handleNativeDateChange}
             className="sr-only"
             tabIndex={-1}

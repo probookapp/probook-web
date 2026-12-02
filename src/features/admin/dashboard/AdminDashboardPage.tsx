@@ -19,7 +19,7 @@ import {
   Percent,
   BadgeCheck,
 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle, Badge, Input, Button, FitAmount } from "@/components/ui";
+import { Card, CardContent, CardHeader, CardTitle, Badge, DateInput, Button, FitAmount } from "@/components/ui";
 import {
   useAdminOverview,
   useAdminSignups,
@@ -549,9 +549,8 @@ export function AdminDashboardPage() {
         {/* The field sits in its own box: Input fills its parent, so two
             bare fields each took a whole row. */}
         <div className="w-full sm:w-44">
-        <Input
+        <DateInput
           name="analytics-start-date"
-          type="date"
           label={t("dashboard.from")}
           value={startDate}
           onChange={(e) => {
@@ -563,9 +562,8 @@ export function AdminDashboardPage() {
         {/* The field sits in its own box: Input fills its parent, so two
             bare fields each took a whole row. */}
         <div className="w-full sm:w-44">
-        <Input
+        <DateInput
           name="analytics-end-date"
-          type="date"
           label={t("dashboard.to")}
           value={endDate}
           onChange={(e) => {

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Button,
+  DateInput,
   Input,
   Modal,
   ModalFooter,
@@ -117,9 +118,9 @@ export function SupplierPaymentModal({
             required
             autoComplete="off"
           />
-          <Input
+          <DateInput
             label={t("credits.paymentDate")}
-            type="date"
+            name="supplier-payment-date"
             value={paymentDate}
             onChange={(e) => setPaymentDate(e.target.value)}
             required

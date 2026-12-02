@@ -225,7 +225,9 @@ test.describe("Cheque mentions at the counter", () => {
     // over: the cashier can read all three off the paper in front of them.
     await expect(confirm).toBeDisabled();
 
-    await chequeDate.fill("2026-08-20");
+    // The field reads the app language (dd/mm/yyyy in French), not the browser.
+    await chequeDate.fill("20/08/2026");
+    await expect(chequeDate).toHaveValue("20/08/2026");
     await chequeNumber.fill("1234567");
     await expect(confirm).toBeDisabled();
 

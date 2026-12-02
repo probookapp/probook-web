@@ -1,8 +1,8 @@
-import { useForm, useWatch, type Resolver } from "react-hook-form";
+import { Controller, useForm, useWatch, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useTranslation } from "react-i18next";
-import { Button, Input, Select, ModalFooter, useModalDirty } from "@/components/ui";
+import { Button, DateInput, Input, Select, ModalFooter, useModalDirty } from "@/components/ui";
 import { formatDateISO } from "@/lib/utils";
 import { stampDutyApplies } from "@/lib/stamp-duty";
 import { isCheque } from "@/lib/cheque-mentions";
@@ -117,11 +117,20 @@ export function PaymentForm({
           {...register("amount")}
           error={errors.amount?.message}
         />
-        <Input
-          label={t("payments.date")}
-          type="date"
-          {...register("payment_date")}
-          error={errors.payment_date?.message}
+        <Controller
+          name="payment_date"
+          control={control}
+          render={({ field }) => (
+            <DateInput
+              label={t("payments.date")}
+              name={field.name}
+              ref={field.ref}
+              value={field.value ?? ""}
+              onChange={(e) => field.onChange(e.target.value)}
+              onBlur={field.onBlur}
+              error={errors.payment_date?.message}
+            />
+          )}
         />
       </div>
 
@@ -144,11 +153,20 @@ export function PaymentForm({
       {showChequeMentions && (
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input
-              label={t("payments.chequeDate")}
-              type="date"
-              {...register("cheque_date")}
-              error={errors.cheque_date?.message}
+            <Controller
+              name="cheque_date"
+              control={control}
+              render={({ field }) => (
+                <DateInput
+                  label={t("payments.chequeDate")}
+                  name={field.name}
+                  ref={field.ref}
+                  value={field.value ?? ""}
+                  onChange={(e) => field.onChange(e.target.value)}
+                  onBlur={field.onBlur}
+                  error={errors.cheque_date?.message}
+                />
+              )}
             />
             <Input
               label={t("payments.chequeNumber")}

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { X, Banknote, CreditCard, FileCheck, Landmark, UserRound } from "lucide-react";
-import { FitAmount, Modal, ModalFooter, useModalDirty } from "@/components/ui";
+import { DateInput, FitAmount, Modal, ModalFooter, useModalDirty } from "@/components/ui";
 import { formatCurrency } from "@/lib/utils";
 import { computeStampDuty, stampDutyApplies } from "@/lib/stamp-duty";
 import { missingChequeMentions } from "@/lib/cheque-mentions";
@@ -415,13 +415,11 @@ function PaymentForm({
               <label htmlFor="pos-cheque-date" className="block text-sm font-medium mb-1">
                 {t("chequeDate")}
               </label>
-              <input
+              <DateInput
                 id="pos-cheque-date"
                 name="pos-cheque-date"
-                type="date"
                 value={chequeDate}
                 onChange={(e) => setChequeDate(e.target.value)}
-                className="w-full min-w-0 px-3 py-2 border border-(--color-border-input) rounded-lg bg-(--color-bg-input) focus:outline-none focus:ring-2 focus:ring-primary-500"
               />
             </div>
             <div className="min-w-0">

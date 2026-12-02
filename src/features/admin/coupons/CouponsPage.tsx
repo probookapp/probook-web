@@ -11,6 +11,7 @@ import {
   CardContent,
   Modal,
   Input,
+  DateInput,
   Badge,
   Select,
   Table,
@@ -517,10 +518,9 @@ export function CouponsPage() {
               onChange={(e) => updateField("max_uses", e.target.value)}
               placeholder={t("coupons.unlimitedPlaceholder")}
             />
-            <Input
+            <DateInput
               name="coupon-expires-at"
               label={t("coupons.expiresLabel")}
-              type="date"
               value={formData.expires_at}
               onChange={(e) => updateField("expires_at", e.target.value)}
             />

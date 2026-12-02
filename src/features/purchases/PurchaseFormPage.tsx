@@ -10,6 +10,7 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  DateInput,
   Input,
   Textarea,
   Select,
@@ -376,14 +377,22 @@ export function PurchaseFormPage() {
                 )}
               />
 
-              <Input
-                label={t("fields.orderDate") + " *"}
-                type="date"
-                autoComplete="off"
-                {...register("order_date", {
-                  required: t("validation.dateRequired"),
-                })}
-                error={errors.order_date?.message}
+              <Controller
+                name="order_date"
+                control={control}
+                rules={{ required: t("validation.dateRequired") }}
+                render={({ field }) => (
+                  <DateInput
+                    label={t("fields.orderDate") + " *"}
+                    name={field.name}
+                    ref={field.ref}
+                    value={field.value ?? ""}
+                    onChange={(e) => field.onChange(e.target.value)}
+                    onBlur={field.onBlur}
+                    autoComplete="off"
+                    error={errors.order_date?.message}
+                  />
+                )}
               />
 
               {showLocationPicker && (

@@ -1,12 +1,12 @@
 import { useMemo } from "react";
-import { useForm, type Resolver } from "react-hook-form";
+import { Controller, useForm, type Resolver } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Button, Input, Select, Textarea, ModalFooter, useModalDirty } from "@/components/ui";
+import { Button, DateInput, Input, Select, Textarea, ModalFooter, useModalDirty } from "@/components/ui";
 import { EXPENSE_PAYMENT_METHODS, paymentMethodLabelKey } from "@/lib/payment-methods";
 import { createExpenseSchema, type ExpenseFormData } from "../schemas/expenseSchema";
-import { formatDateISO } from "@/lib/utils";
+import { formatDateISO, toDateInput } from "@/lib/utils";
 import { expenseCategoryApi } from "@/lib/api";
 import { EXPENSE_CATEGORY_SUGGESTIONS } from "@/lib/expense-categories";
 import { useDemoMode } from "@/components/providers/DemoModeProvider";
@@ -27,6 +27,7 @@ export function ExpenseForm({ expense, onSubmit, onCancel, isLoading }: ExpenseF
   const expenseSchema = createExpenseSchema(t);
   const {
     register,
+    control,
     handleSubmit,
     formState: { errors, isDirty },
   } = useForm<ExpenseFormData>({
@@ -34,7 +35,8 @@ export function ExpenseForm({ expense, onSubmit, onCancel, isLoading }: ExpenseF
     defaultValues: {
       name: expense?.name ?? "",
       amount: expense?.amount ?? 0,
-      date: expense?.date ?? formatDateISO(new Date()),
+      // The API sends a full timestamp; the date field holds YYYY-MM-DD.
+      date: toDateInput(expense?.date) || formatDateISO(new Date()),
       notes: expense?.notes ?? "",
       category_name: expense?.category?.name ?? "",
       // A new expense is paid in cash unless said otherwise — the common case
@@ -88,12 +90,21 @@ export function ExpenseForm({ expense, onSubmit, onCancel, isLoading }: ExpenseF
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Input
-          label={t("fields.dateRequired")}
-          type="date"
-          autoComplete="off"
-          {...register("date")}
-          error={errors.date?.message}
+        <Controller
+          name="date"
+          control={control}
+          render={({ field }) => (
+            <DateInput
+              label={t("fields.dateRequired")}
+              name={field.name}
+              ref={field.ref}
+              value={field.value ?? ""}
+              onChange={(e) => field.onChange(e.target.value)}
+              onBlur={field.onBlur}
+              autoComplete="off"
+              error={errors.date?.message}
+            />
+          )}
         />
         {/* A datalist rather than a select: picking a known heading and typing a
             new one are the same gesture, and a new one is created on save. */}
