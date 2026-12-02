@@ -109,9 +109,10 @@ test.describe("Admin audit logs (UI)", () => {
 
     // The filtered result shows this tenant's activity. The action renders in
     // both the mobile card and desktop table (only one visible per viewport),
-    // so scope to the visible match to avoid selecting the hidden copy.
+    // so scope to the visible match to avoid selecting the hidden copy. The
+    // action reads as words now, not as its "tenant.update" key.
     await expect(
-      page.getByText("tenant.update").filter({ visible: true }).first()
+      page.getByText("Tenant updated", { exact: true }).filter({ visible: true }).first()
     ).toBeVisible();
   });
 });
