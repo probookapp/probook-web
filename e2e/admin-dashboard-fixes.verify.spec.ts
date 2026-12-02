@@ -281,7 +281,7 @@ test("GUI: a failed admin write surfaces as a toast", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Plans" })).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: "New plan" }).click();
   const dialog = page.getByRole("dialog");
-  // Reusing an existing slug is rejected by the database constraint.
+  // Reusing an existing slug is refused.
   await dialog.locator('input[name="plan-slug"]').fill(String(plan.slug));
   await dialog.locator('input[name="plan-name"]').fill("Duplicate");
   await dialog.locator('input[name="price-monthly-0"]').fill("100");
@@ -298,6 +298,7 @@ test("GUI: a failed admin write surfaces as a toast", async ({ page }) => {
   // aria-hidden, so the toast is in the DOM but off the accessibility tree.
   // Before this batch the failure produced nothing at all.
   await expect(page.locator("[role=alert]").first()).toBeVisible({ timeout: 15_000 });
-  await expect(page.locator("[role=alert]").first()).toContainText(/error|Erreur/i);
+  // The reason itself, not a generic server error: a taken identifier is a 409.
+  await expect(page.locator("[role=alert]").first()).toContainText(/already exists/i);
   await page.screenshot({ path: "test-results/verify-admin-error-toast.png", fullPage: false });
 });

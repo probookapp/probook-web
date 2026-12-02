@@ -200,11 +200,16 @@ export function PlansPage() {
       feature_ids: formData.feature_ids,
     };
 
-    if (editingPlan) {
-      input.id = editingPlan.id;
-      await updatePlan.mutateAsync(input);
-    } else {
-      await createPlan.mutateAsync(input);
+    try {
+      if (editingPlan) {
+        input.id = editingPlan.id;
+        await updatePlan.mutateAsync(input);
+      } else {
+        await createPlan.mutateAsync(input);
+      }
+    } catch {
+      // The admin error toast already says why; the form stays open to fix it.
+      return;
     }
     handleClose();
   };
