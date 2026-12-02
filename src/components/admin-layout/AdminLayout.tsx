@@ -4,6 +4,7 @@ import { Menu } from "lucide-react";
 import { AdminSidebar } from "./AdminSidebar";
 import { ToastContainer } from "@/components/ui";
 import { useAdminMutationErrors } from "./useAdminMutationErrors";
+import { useAdminMutationSync } from "./useAdminMutationSync";
 import { TablePreferencesScope } from "@/hooks/useTableColumns";
 
 interface AdminLayoutProps {
@@ -16,6 +17,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
 
   // Failed writes become toasts for the whole admin surface.
   useAdminMutationErrors();
+  useAdminMutationSync();
 
   return (
     <div className="flex h-screen bg-gray-100 dark:bg-gray-900">
