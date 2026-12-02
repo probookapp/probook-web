@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Plus, Pencil, Globe, Trash2, Download } from "lucide-react";
+import { Plus, Pencil, Globe, Trash2, Download, Lock, Settings2 } from "lucide-react";
+import { ALL_FEATURE_KEYS } from "@/lib/feature-keys";
 import { exportToCsv } from "@/lib/csv-export";
 import {
   Button,
@@ -12,6 +13,7 @@ import {
   Input,
   Badge,
   Textarea,
+  Select,
   Table,
   TableHeader,
   TableBody,
@@ -37,6 +39,40 @@ import { ListSearch, matchesQuery } from "@/features/admin/components/ListSearch
 
 type Feature = Record<string, unknown>;
 type Translations = Record<string, string>;
+
+/**
+ * Who a row lets in, as the gate in `src/lib/feature-gate.ts` decides it.
+ *
+ * - everyone: open to all clients — the offers it is linked to are ignored.
+ * - plans: only the offers linked to it (plus trials and per-client exceptions).
+ * - nobody: restricted with no offer linked, so no paying client has it.
+ * - inert: a row the code never reads; it restricts nothing.
+ * - unset: a module the code gates that has no row yet, so it is open to all.
+ */
+type Access = "everyone" | "plans" | "nobody" | "inert" | "unset";
+
+const ACCESS_BADGE: Record<Access, "success" | "default" | "danger" | "warning"> = {
+  everyone: "success",
+  plans: "default",
+  nobody: "danger",
+  inert: "warning",
+  unset: "success",
+};
+
+const planCount = (f: Feature) => ((f.plan_features || []) as unknown[]).length;
+
+function accessOf(f: Feature): Access {
+  if (f.missing) return "unset";
+  if (!f.controls_access) return "inert";
+  if (f.is_global) return "everyone";
+  return planCount(f) > 0 ? "plans" : "nobody";
+}
+
+/** Gated modules first, in the order the code lists them; strays last. */
+function moduleOrder(f: Feature): number {
+  const i = (ALL_FEATURE_KEYS as readonly string[]).indexOf(String(f.key));
+  return i < 0 ? ALL_FEATURE_KEYS.length : i;
+}
 
 interface FeatureFormState {
   key: string;
@@ -113,9 +149,26 @@ export function FeaturesPage() {
     setDeletingFeature(null);
   };
 
-  const handleOpenCreate = () => {
+  // Creating a row is configuring a module the code already gates; a free key
+  // made rows that restrict nothing (the old "quotes" one). It starts open to
+  // all: restricting it before an offer carries it would cut every client off.
+  const handleOpenCreate = (key?: string) => {
+    const k = key ?? unconfiguredKeys[0] ?? "";
+    const textIn = (lng: string, kind: "name" | "desc") => {
+      const id = `features.${kind}_${k}`;
+      return i18n.exists(id, { ns: "admin", lng }) ? i18n.getFixedT(lng, "admin")(id) : "";
+    };
     setEditingFeature(null);
-    setFormData(emptyForm);
+    setFormData({
+      ...emptyForm,
+      key: k,
+      name: textIn("en", "name") || k,
+      name_fr: textIn("fr", "name"),
+      name_ar: textIn("ar", "name"),
+      description: textIn("en", "desc"),
+      description_fr: textIn("fr", "desc"),
+      description_ar: textIn("ar", "desc"),
+    });
     setIsModalOpen(true);
   };
 
@@ -185,7 +238,13 @@ export function FeaturesPage() {
     handleClose();
   };
 
+  // Restricting a module no offer carries would refuse it to every paying
+  // client; it has to be linked to an offer on the Plans page first.
+  const toggleBlocked = (feature: Feature) =>
+    Boolean(feature.is_global) && planCount(feature) === 0;
+
   const handleToggleGlobal = async (feature: Feature) => {
+    if (toggleBlocked(feature)) return;
     try {
       await updateFeature.mutateAsync({
         id: feature.id,
@@ -203,8 +262,28 @@ export function FeaturesPage() {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
-  const allFeatures = (features || []) as Feature[];
+  // Every module the code gates gets a row, even one nobody configured yet: a
+  // module missing from this page used to be open to all without the page
+  // saying so.
+  const dbFeatures = (features || []) as Feature[];
+  const configured = new Set(dbFeatures.map((f) => String(f.key)));
+  const unconfiguredKeys = ALL_FEATURE_KEYS.filter((k) => !configured.has(k));
+  const allFeatures = [
+    ...dbFeatures,
+    ...unconfiguredKeys.map((key): Feature => ({
+      id: `unset:${key}`,
+      key,
+      name: "",
+      missing: true,
+      controls_access: true,
+      is_global: true,
+      plan_features: [],
+    })),
+  ].sort((a, b) => moduleOrder(a) - moduleOrder(b));
   const featureList = allFeatures.filter((f) => matchesQuery(search, f.key, f.name, featureText(f, "name")));
+
+  const accessLabel = (f: Feature) => t(`features.access_${accessOf(f)}`);
+  const accessHint = (f: Feature) => t(`features.access_${accessOf(f)}_hint`);
 
   const columns = useTableColumns<Feature>(
     "admin-features",
@@ -216,7 +295,7 @@ export function FeaturesPage() {
         label: t("features.description"),
         isEmpty: (f) => !featureText(f, "desc"),
       },
-      { key: "global", label: t("features.global") },
+      { key: "global", label: t("features.access") },
       {
         key: "plans",
         label: t("features.plans"),
@@ -240,7 +319,32 @@ export function FeaturesPage() {
    * switch also sits in the table's "Global" column; the card has no such
    * column, and the menu keeps it reachable when that column is hidden.
    */
-  const featureActions = (feature: Feature): RowAction[] => [
+  const featureActions = (feature: Feature): RowAction[] => {
+    const access = accessOf(feature);
+    if (access === "unset") {
+      return [
+        {
+          key: "configure",
+          label: t("features.configure"),
+          icon: Settings2,
+          onSelect: () => handleOpenCreate(String(feature.key)),
+          primary: true,
+          disabled: !superOnly.allowed,
+          disabledReason: superOnly.icon.title,
+        },
+      ];
+    }
+    const remove: RowAction = {
+      key: "delete",
+      label: t("features.delete"),
+      icon: Trash2,
+      onSelect: () => setDeletingFeature(feature),
+      danger: true,
+      disabled: !superOnly.allowed,
+      disabledReason: superOnly.icon.title,
+    };
+    if (access === "inert") return [{ ...remove, primary: true }];
+    return [
     {
       key: "edit",
       label: t("common:buttons.edit"),
@@ -250,24 +354,69 @@ export function FeaturesPage() {
     },
     {
       key: "toggleGlobal",
-      label: feature.is_global
-        ? `${t("features.global")} → ${t("features.disabled")}`
-        : t("features.global_toggle"),
-      icon: Globe,
+      label: feature.is_global ? t("features.restrict") : t("features.open_to_all"),
+      icon: feature.is_global ? Lock : Globe,
       onSelect: () => handleToggleGlobal(feature),
-      disabled: !superOnly.allowed || updateFeature.isPending,
-      disabledReason: superOnly.icon.title,
+      disabled: !superOnly.allowed || updateFeature.isPending || toggleBlocked(feature),
+      disabledReason: toggleBlocked(feature) ? t("features.restrict_needs_plan") : superOnly.icon.title,
     },
-    {
-      key: "delete",
-      label: t("features.delete"),
-      icon: Trash2,
-      onSelect: () => setDeletingFeature(feature),
-      danger: true,
-      disabled: !superOnly.allowed,
-      disabledReason: superOnly.icon.title,
-    },
+    remove,
   ];
+  };
+
+  /** The access badge; a switch on rows where flipping it means something. */
+  const accessCell = (feature: Feature) => {
+    const access = accessOf(feature);
+    const badge = (
+      <Badge variant={ACCESS_BADGE[access]} className="inline-flex items-center gap-1.5">
+        {access === "plans" || access === "nobody" ? <Lock className="h-3 w-3" /> : <Globe className="h-3 w-3" />}
+        {accessLabel(feature)}
+      </Badge>
+    );
+    if (access === "inert" || access === "unset") {
+      return <span title={accessHint(feature)} className="cursor-help">{badge}</span>;
+    }
+    const blocked = toggleBlocked(feature);
+    return (
+      <button
+        type="button"
+        onClick={() => handleToggleGlobal(feature)}
+        disabled={!superOnly.allowed || updateFeature.isPending || blocked}
+        title={
+          !superOnly.allowed
+            ? superOnly.icon.title
+            : `${accessHint(feature)} ${blocked ? t("features.restrict_needs_plan") : feature.is_global ? t("features.click_restrict") : t("features.click_open")}`
+        }
+        className="rounded-full disabled:cursor-not-allowed"
+      >
+        {badge}
+      </button>
+    );
+  };
+
+  /** The offers a row is linked to — faded and struck while the row ignores them. */
+  const plansCell = (feature: Feature) => {
+    const planFeatures = (feature.plan_features || []) as Record<string, unknown>[];
+    if (planFeatures.length === 0) {
+      return <span className="text-gray-400 dark:text-gray-500">-</span>;
+    }
+    const ignored = accessOf(feature) === "everyone";
+    return (
+      <div
+        className={`flex flex-wrap items-center gap-1 ${ignored ? "opacity-50" : ""}`}
+        title={ignored ? t("features.plans_ignored") : undefined}
+      >
+        {planFeatures.map((pf) => {
+          const plan = pf.plan as Record<string, unknown> | undefined;
+          return (
+            <Badge key={String(pf.id)} variant="default" className={ignored ? "line-through" : ""}>
+              {plan?.name ? labels.planName(plan) : String(plan?.slug || "?")}
+            </Badge>
+          );
+        })}
+      </div>
+    );
+  };
 
   return (
     <div className="space-y-6">
@@ -297,7 +446,7 @@ export function FeaturesPage() {
                 [
                   { header: t("features.key"), accessor: (r) => String(r.key ?? "") },
                   { header: t("features.name"), accessor: (r) => featureText(r, "name") },
-                  { header: t("features.global"), accessor: (r) => (r.is_global ? t("common.yes") : t("common.no")) },
+                  { header: t("features.access"), accessor: (r) => accessLabel(r) },
                   {
                     header: t("features.plans"),
                     accessor: (r) =>
@@ -310,7 +459,14 @@ export function FeaturesPage() {
               ),
           },
         ]}
-        primaryAction={{ label: t("features.create"), icon: Plus, onClick: handleOpenCreate, ...superOnly.button }}
+        primaryAction={{
+          label: t("features.create"),
+          icon: Plus,
+          onClick: () => handleOpenCreate(),
+          ...(unconfiguredKeys.length === 0
+            ? { disabled: true, disabledReason: t("features.all_configured") }
+            : superOnly.button),
+        }}
       />
 
       <Card>
@@ -324,9 +480,7 @@ export function FeaturesPage() {
                   title={featureText(feature, "name")}
                   subtitle={<span className="font-mono text-xs">{String(feature.key || "")}</span>}
                   badges={
-                    <Badge variant={feature.is_global ? "success" : "default"}>
-                      {feature.is_global ? t("features.enabled") : t("features.disabled")}
-                    </Badge>
+                    <Badge variant={ACCESS_BADGE[accessOf(feature)]}>{accessLabel(feature)}</Badge>
                   }
                   fields={[
                     {
@@ -338,11 +492,12 @@ export function FeaturesPage() {
                                 const plan = pf.plan as Record<string, unknown> | undefined;
                                 return plan?.name ? labels.planName(plan) : String(plan?.slug || "?");
                               })
-                              .join(", ")
+                              .join(", ") +
+                            (accessOf(feature) === "everyone" ? ` (${t("features.plans_ignored")})` : "")
                           : "-",
                     },
                   ]}
-                  onActivate={() => handleOpenEdit(feature)}
+                  onActivate={feature.missing || !feature.controls_access ? undefined : () => handleOpenEdit(feature)}
                   actions={<RowActions actions={featureActions(feature)} />}
                 />
               );
@@ -355,16 +510,18 @@ export function FeaturesPage() {
                   <TableHead>{t("features.key")}</TableHead>
                   {columns.show("name") && <TableHead>{t("features.name")}</TableHead>}
                   {columns.show("description") && <TableHead className="hidden md:table-cell">{t("features.description")}</TableHead>}
-                  {columns.show("global") && <TableHead>{t("features.global")}</TableHead>}
+                  {columns.show("global") && <TableHead>{t("features.access")}</TableHead>}
                   {columns.show("plans") && <TableHead className="hidden lg:table-cell">{t("features.plans")}</TableHead>}
                   <TableHead className="w-px text-end">{t("features.actions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {featureList.map((feature) => {
-                  const planFeatures = (feature.plan_features || []) as Record<string, unknown>[];
                   return (
-                    <TableRow key={String(feature.id)} onActivate={() => handleOpenEdit(feature)}>
+                    <TableRow
+                      key={String(feature.id)}
+                      onActivate={feature.missing || !feature.controls_access ? undefined : () => handleOpenEdit(feature)}
+                    >
                       <TableCell className="font-mono text-xs text-gray-900 dark:text-gray-100">
                         {String(feature.key || "")}
                       </TableCell>
@@ -383,39 +540,9 @@ export function FeaturesPage() {
                         </span>
                       </TableCell>
                       )}
-                      {columns.show("global") && (
-                      <TableCell>
-                        <button
-                          {...superOnly.icon}
-                          onClick={() => handleToggleGlobal(feature)}
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
-                            feature.is_global
-                              ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
-                              : "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400"
-                          }`}
-                        >
-                          <Globe className="h-3 w-3" />
-                          {feature.is_global
-                            ? t("features.enabled")
-                            : t("features.disabled")}
-                        </button>
-                      </TableCell>
-                      )}
+                      {columns.show("global") && <TableCell>{accessCell(feature)}</TableCell>}
                       {columns.show("plans") && (
-                      <TableCell className="hidden lg:table-cell">
-                        <div className="flex flex-wrap gap-1">
-                          {planFeatures.length > 0
-                            ? planFeatures.map((pf) => {
-                                const plan = pf.plan as Record<string, unknown> | undefined;
-                                return (
-                                  <Badge key={String(pf.id)} variant="default">
-                                    {plan?.name ? labels.planName(plan) : String(plan?.slug || "?")}
-                                  </Badge>
-                                );
-                              })
-                            : <span className="text-gray-400 dark:text-gray-500">-</span>}
-                        </div>
-                      </TableCell>
+                      <TableCell className="hidden lg:table-cell">{plansCell(feature)}</TableCell>
                       )}
                       <TableCell>
                         <RowActions actions={featureActions(feature)} />
@@ -445,7 +572,12 @@ export function FeaturesPage() {
       >
         <div className="space-y-4">
           <p className="text-sm text-gray-600 dark:text-gray-400">
-            {t("features.delete_confirm", { name: deletingFeature ? featureText(deletingFeature, "name") || String(deletingFeature.key || "") : "" })}
+            {t(
+              deletingFeature && !deletingFeature.controls_access
+                ? "features.delete_confirm_inert"
+                : "features.delete_confirm",
+              { name: deletingFeature ? featureText(deletingFeature, "name") || String(deletingFeature.key || "") : "" }
+            )}
           </p>
           <div className="flex justify-end gap-3 pt-2">
             <Button variant="secondary" type="button" onClick={() => setDeletingFeature(null)}>
@@ -472,15 +604,18 @@ export function FeaturesPage() {
       >
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input
-              name="feature-key"
-              label={t("features.key")}
-              value={formData.key}
-              onChange={(e) => updateField("key", e.target.value)}
-              required
-              disabled={!!editingFeature}
-              placeholder="e.g., pos_module"
-            />
+            {editingFeature ? (
+              <Input name="feature-key" label={t("features.key")} value={formData.key} disabled readOnly />
+            ) : (
+              <Select
+                name="feature-key"
+                label={t("features.key")}
+                value={formData.key}
+                onChange={(e) => handleOpenCreate(e.target.value)}
+                options={unconfiguredKeys.map((k) => ({ value: k, label: k }))}
+                required
+              />
+            )}
             <Input
               name="feature-name"
               label={`${t("features.name")} (EN)`}
@@ -554,19 +689,30 @@ export function FeaturesPage() {
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={formData.is_global}
-                onChange={(e) => updateField("is_global", e.target.checked)}
-                className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
-              />
-              <span className="text-sm text-gray-700 dark:text-gray-300">
-                {t("features.global_toggle")}
-              </span>
-            </label>
-          </div>
+          {editingFeature ? (
+            <div>
+              <label className="flex items-center gap-2 cursor-pointer has-disabled:cursor-not-allowed">
+                <input
+                  type="checkbox"
+                  name="feature-open-to-all"
+                  checked={formData.is_global}
+                  disabled={formData.is_global && formData.plan_ids.length === 0}
+                  onChange={(e) => updateField("is_global", e.target.checked)}
+                  className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                />
+                <span className="text-sm text-gray-700 dark:text-gray-300">
+                  {t("features.global_toggle")}
+                </span>
+              </label>
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                {formData.is_global && formData.plan_ids.length === 0
+                  ? t("features.restrict_needs_plan")
+                  : t("features.global_toggle_help")}
+              </p>
+            </div>
+          ) : (
+            <p className="text-xs text-gray-500 dark:text-gray-400">{t("features.created_open")}</p>
+          )}
 
           <div className="flex justify-end gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
             <Button variant="secondary" type="button" onClick={handleClose}>

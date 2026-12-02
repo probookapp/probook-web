@@ -10,6 +10,7 @@ import {
 } from "@/lib/admin-api-utils";
 import { validateBody, isValidationError } from "@/lib/validate";
 import { createFeatureSchema } from "@/lib/validations";
+import { ALL_FEATURE_KEYS } from "@/lib/feature-keys";
 
 export const GET = withPlatformAdmin(async () => {
   const features = await prisma.featureFlag.findMany({
@@ -18,7 +19,15 @@ export const GET = withPlatformAdmin(async () => {
     },
     orderBy: { createdAt: "desc" },
   });
-  return NextResponse.json(toSnakeCase(features));
+  // `controls_access` says whether the gate reads this key at all. A row the
+  // code never consults (an old "quotes" flag, a typo) looks exactly like a
+  // real restriction on the admin page while restricting nothing.
+  return NextResponse.json(
+    (toSnakeCase(features) as unknown as Record<string, unknown>[]).map((f) => ({
+      ...f,
+      controls_access: (ALL_FEATURE_KEYS as readonly string[]).includes(String(f.key)),
+    }))
+  );
 });
 
 export const POST = withSuperAdmin(async (req, ctx) => {

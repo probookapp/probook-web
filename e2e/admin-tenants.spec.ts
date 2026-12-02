@@ -126,14 +126,13 @@ test.describe("Admin tenants: per-tenant feature overrides", () => {
     await setupPlatformAdmin(page);
     const tenant = await tenantByName(page, company);
 
-    // A feature flag to override.
-    const feature = await adminPost(page, "/api/admin/features", {
-      key: `override_feat_${Date.now()}`,
-      name: "Override Target Feature",
-      is_global: false,
-    });
-    expect(feature.status).toBe(201);
-    const featureId = feature.body.id as string;
+    // A module the gate reads: the tab hides rows the code ignores, since an
+    // exception on one of those would change nothing. Forcing it on for this
+    // fresh tenant takes nothing from anyone on the shared database.
+    const all = await adminGet(page, "/api/admin/features");
+    const gated = (all.body as unknown as AnyRecord[]).find((f) => f.controls_access === true);
+    test.skip(!gated, "no gated module configured in this database");
+    const featureId = String(gated!.id);
 
     await page.goto(`/en/admin/tenants/${tenant.id}`);
     await page.getByRole("button", { name: "Features" }).click();

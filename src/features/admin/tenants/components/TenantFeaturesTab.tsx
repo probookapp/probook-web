@@ -26,7 +26,9 @@ export function TenantFeaturesTab({ tenantId }: { tenantId: string }) {
   const { data: overridesData, isLoading: overridesLoading } = useTenantFeatures(tenantId);
   const updateTenantFeatures = useUpdateTenantFeatures();
 
-  const features = (featuresData || []) as Feature[];
+  // Only rows the gate reads: forcing a row the code ignores would look like an
+  // exception and change nothing.
+  const features = ((featuresData || []) as Feature[]).filter((f) => f.controls_access !== false);
 
   // Map featureId -> current override boolean (absent = inherit)
   const overrideMap = useMemo(() => {
