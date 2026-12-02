@@ -176,6 +176,15 @@ export const productVariantSchema = z.object({
   is_active: z.boolean().default(true),
 });
 
+// Zod 4 keeps defaults on fields left out, so the edit must not reuse the
+// create schema: a PUT without quantity would zero the stock, and one without
+// is_active (every edit from the variant manager) reactivated the variant.
+export const updateProductVariantSchema = productVariantSchema.extend({
+  quantity: z.coerce.number().int().min(0).optional(),
+  is_active: z.boolean().optional(),
+  attributes: z.record(z.string(), z.string()).optional(),
+});
+
 // ─── Packs ──────────────────────────────────────────────────────────────────
 
 const bundleComponentSchema = z.object({
@@ -424,7 +433,9 @@ export const updateInvoiceSchema = z.object({
   down_payment_amount: positiveNumber.default(0),
   discount_percent: percent.default(0),
   discount_amount: positiveNumber.default(0),
-  is_down_payment_invoice: z.boolean().default(false),
+  // No default: the invoice form never sends it, and a default here turned a
+  // down-payment invoice (Factur-X 386) back into a plain one on every edit.
+  is_down_payment_invoice: z.boolean().optional(),
   is_cash_sale: z.boolean().optional(),
   stamp_duty_exempt: z.boolean().optional(),
   // Mandatory mention in Algeria (decree 05-468 art. 3); empty means not stated.

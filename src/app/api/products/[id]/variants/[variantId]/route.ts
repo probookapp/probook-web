@@ -3,7 +3,7 @@ import { withAuth, toSnakeCase } from "@/lib/api-utils";
 import { prisma } from "@/lib/db";
 import { applyStockChange, getProductQuantities } from "@/lib/stock";
 import { validateBody, isValidationError } from "@/lib/validate";
-import { productVariantSchema } from "@/lib/validations";
+import { updateProductVariantSchema } from "@/lib/validations";
 import { requirePermission } from "@/lib/permissions-server";
 
 export const GET = withAuth(async (req, { tenantId, params }) => {
@@ -23,7 +23,7 @@ export const GET = withAuth(async (req, { tenantId, params }) => {
 export const PUT = withAuth(async (req, { tenantId, params, session }) => {
   const denied = await requirePermission(session, "products", "edit");
   if (denied) return denied;
-  const body = await validateBody(req, productVariantSchema);
+  const body = await validateBody(req, updateProductVariantSchema);
   if (isValidationError(body)) return body;
 
   const existing = await prisma.productVariant.findFirst({
@@ -80,12 +80,14 @@ export const PUT = withAuth(async (req, { tenantId, params, session }) => {
     return tx.productVariant.update({
       where: { id: params?.variantId },
       data: {
+        // Only what the request carries changes; a field it leaves out keeps
+        // its stored value rather than being erased.
         name: body.name,
-        sku: body.sku || null,
-        barcode: body.barcode || null,
-        attributes: (body.attributes || {}) as Record<string, string>,
-        priceOverride: body.price_override ?? null,
-        isActive: body.is_active ?? true,
+        sku: body.sku !== undefined ? body.sku || null : existing.sku,
+        barcode: body.barcode !== undefined ? body.barcode || null : existing.barcode,
+        ...(body.attributes !== undefined ? { attributes: body.attributes } : {}),
+        priceOverride: body.price_override !== undefined ? body.price_override : existing.priceOverride,
+        isActive: body.is_active ?? existing.isActive,
       },
     });
   });

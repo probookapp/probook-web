@@ -104,8 +104,11 @@ export const PUT = withAuth(async (req, { session, tenantId, params }) => {
       downPaymentAmount: body.down_payment_amount || 0,
       discountPercent: body.discount_percent || 0,
       discountAmount: body.discount_amount || 0,
-      isDownPaymentInvoice: body.is_down_payment_invoice || false,
-      parentQuoteId: body.parent_quote_id || null,
+      // Kept as stored unless the request carries them: the invoice form
+      // sends neither, and editing must not unlink the quote or the
+      // down-payment nature.
+      ...(body.is_down_payment_invoice !== undefined ? { isDownPaymentInvoice: body.is_down_payment_invoice } : {}),
+      ...(body.parent_quote_id !== undefined ? { parentQuoteId: body.parent_quote_id || null } : {}),
       // Nested deleteMany + create in the SAME atomic update: a failure can no
       // longer leave the invoice with its lines deleted (audit SALE-3).
       lines: {

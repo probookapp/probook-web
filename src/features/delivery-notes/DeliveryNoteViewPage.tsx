@@ -74,6 +74,9 @@ export function DeliveryNoteViewPage() {
         delivery_date: new Date().toISOString().split("T")[0],
         delivery_address: deliveryNote.delivery_address,
         notes: deliveryNote.notes,
+        // The formatted copies too: the update writes what it is sent, and
+        // leaving them out wiped the note's and the lines' formatting.
+        notes_html: deliveryNote.notes_html,
         status: "DELIVERED",
         lines: deliveryNote.lines.map((l) => ({
           product_id: l.product_id,
@@ -81,7 +84,9 @@ export function DeliveryNoteViewPage() {
           // out here is a field erased.
           variant_id: l.variant_id ?? null,
           description: l.description,
+          description_html: l.description_html,
           quantity: l.quantity,
+          position: l.position,
           unit: l.unit,
           is_bundle_header: l.is_bundle_header ?? false,
           bundle_key: l.bundle_key ?? null,
