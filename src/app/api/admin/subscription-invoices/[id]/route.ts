@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { toSnakeCase } from "@/lib/api-utils";
 import { withPlatformAdmin, withSuperAdmin, logAuditEvent, getClientIp } from "@/lib/admin-api-utils";
-import { SUBSCRIPTION_INVOICE_STATUSES } from "@/lib/subscription-invoices";
+import { SUBSCRIPTION_INVOICE_STATUSES, UNSETTLED_INVOICE_STATUSES } from "@/lib/subscription-invoices";
 
 const ALLOWED_STATUSES: readonly string[] = SUBSCRIPTION_INVOICE_STATUSES;
 
@@ -74,4 +74,41 @@ export const PUT = withSuperAdmin(async (req: NextRequest, ctx) => {
   });
 
   return NextResponse.json(toSnakeCase(updated));
+});
+
+// Delete an invoice that should never have been issued. Only one no money
+// moved on (unpaid, or void): a paid or refunded invoice is a record of a real
+// payment and stays.
+export const DELETE = withSuperAdmin(async (req: NextRequest, ctx) => {
+  const id = ctx.params?.id;
+  const existing = await prisma.subscriptionInvoice.findUnique({ where: { id } });
+  if (!existing) {
+    return NextResponse.json({ error: "Invoice not found" }, { status: 404 });
+  }
+  if (!(UNSETTLED_INVOICE_STATUSES as readonly string[]).includes(existing.status)) {
+    return NextResponse.json(
+      { error: "A paid or refunded invoice cannot be deleted" },
+      { status: 409 }
+    );
+  }
+
+  await prisma.subscriptionInvoice.delete({ where: { id } });
+
+  await logAuditEvent({
+    actorType: "platform_admin",
+    actorId: ctx.adminId,
+    action: "subscription_invoice.delete",
+    targetType: "subscription_invoice",
+    targetId: id,
+    tenantId: existing.tenantId,
+    metadata: {
+      invoiceNumber: existing.invoiceNumber,
+      amount: existing.amount,
+      currency: existing.currency,
+      status: existing.status,
+    },
+    ipAddress: getClientIp(req),
+  });
+
+  return new NextResponse(null, { status: 204 });
 });

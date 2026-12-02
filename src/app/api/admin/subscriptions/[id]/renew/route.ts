@@ -38,7 +38,8 @@ export const POST = withSuperAdmin(async (req: NextRequest, ctx) => {
       include: { plan: true, tenant: true },
     });
 
-    await tx.subscriptionInvoice.create({
+    // An offered subscription renews without an invoice.
+    if (subscription.priceAtPurchase > 0) await tx.subscriptionInvoice.create({
       data: {
         subscriptionId: id,
         invoiceNumber: generateSubInvoiceNumber(),

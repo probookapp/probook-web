@@ -252,8 +252,9 @@ export const POST = withSuperAdmin(async (req: NextRequest, ctx) => {
         data: { status: "active", trialEndsAt: null },
       });
 
-      // Create subscription invoice
-      await tx.subscriptionInvoice.create({
+      // Create subscription invoice — none when nothing is owed (a 100 %
+      // coupon brings the price to 0).
+      if (price > 0) await tx.subscriptionInvoice.create({
         data: {
           subscriptionId: subscription.id,
           invoiceNumber: generateSubInvoiceNumber(),

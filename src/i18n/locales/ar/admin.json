@@ -309,7 +309,8 @@
     "keepActive": "الإبقاء نشطًا",
     "cancelSubscription": "إلغاء الاشتراك",
     "exportCsv": "تصدير CSV",
-    "priceCompHint": "0 = اشتراك مجاني: لا يُحتسب في الإيرادات الشهرية ولا ضمن العملاء الدافعين."
+    "priceCompHint": "0 = اشتراك مجاني: لا يُحتسب في الإيرادات الشهرية ولا ضمن العملاء الدافعين.",
+    "compNoInvoice": "السعر 0 يسجّل اشتراكاً مجانياً: لا تُصدر أي فاتورة."
   },
   "subscriptionRequests": {
     "title": "طلبات الاشتراك",
@@ -599,7 +600,10 @@
       "bank_transfer": "تحويل بنكي",
       "online": "عبر الإنترنت"
     },
-    "exportCsv": "تصدير CSV"
+    "exportCsv": "تصدير CSV",
+    "delete": "حذف",
+    "deleteConfirm": "حذف الفاتورة {{invoiceNumber}}؟ لا يرتبط بها أي دفع، ولا يمكن التراجع عن هذا الإجراء.",
+    "paymentDate": "تاريخ الدفع"
   },
   "users": {
     "title": "المستخدمون",
@@ -897,6 +901,7 @@
     "tenant_feature_update": "تعديل تجاوزات الميزات",
     "user_reset_password": "إعادة تعيين كلمة المرور",
     "user_enable": "تفعيل مستخدم",
-    "user_disable": "تعطيل مستخدم"
+    "user_disable": "تعطيل مستخدم",
+    "subscription_invoice_delete": "حُذفت فاتورة اشتراك"
   }
 }

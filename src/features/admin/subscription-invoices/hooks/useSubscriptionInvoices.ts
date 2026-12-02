@@ -44,8 +44,8 @@ export function useMarkInvoicePaid() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, payment_method }: { id: string; payment_method: string }) =>
-      adminSubscriptionInvoicesApi.markPaid(id, { payment_method }),
+    mutationFn: ({ id, payment_method, paid_at }: { id: string; payment_method: string; paid_at?: string }) =>
+      adminSubscriptionInvoicesApi.markPaid(id, { payment_method, paid_at }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-subscription-invoices"] });
     },
@@ -57,6 +57,18 @@ export function useCreateSubscriptionInvoice() {
 
   return useMutation({
     mutationFn: (input: Record<string, unknown>) => adminSubscriptionInvoicesApi.create(input),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin-subscription-invoices"] });
+    },
+  });
+}
+
+/** Delete an invoice no money moved on (unpaid or void); the API refuses the rest. */
+export function useDeleteSubscriptionInvoice() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => adminSubscriptionInvoicesApi.remove(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-subscription-invoices"] });
     },

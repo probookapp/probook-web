@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { toSnakeCase, parseListPagination, nextCursorOf } from "@/lib/api-utils";
 import { withPlatformAdmin, withSuperAdmin, logAuditEvent, getClientIp } from "@/lib/admin-api-utils";
 import { REFERENCE_CURRENCY } from "@/lib/currencies";
-import { generateSubInvoiceNumber } from "@/lib/subscription-invoices";
+import { generateSubInvoiceNumber, resolvePaidAt } from "@/lib/subscription-invoices";
 
 export const GET = withPlatformAdmin(async (req) => {
   const { searchParams } = new URL(req.url);
@@ -68,6 +68,8 @@ export const POST = withSuperAdmin(async (req: NextRequest, ctx) => {
     status?: string;
     period_start?: string;
     period_end?: string;
+    paid_at?: string;
+    payment_method?: string;
   };
 
   if (!body.subscription_id || body.amount == null) {
@@ -80,6 +82,10 @@ export const POST = withSuperAdmin(async (req: NextRequest, ctx) => {
   }
 
   const status = body.status === "paid" ? "paid" : "unpaid";
+  const paidAt = status === "paid" ? resolvePaidAt(body.paid_at) : null;
+  if (status === "paid" && !paidAt) {
+    return NextResponse.json({ error: "Invalid payment date" }, { status: 400 });
+  }
   const created = await prisma.subscriptionInvoice.create({
     data: {
       subscriptionId: subscription.id,
@@ -88,7 +94,8 @@ export const POST = withSuperAdmin(async (req: NextRequest, ctx) => {
       amount: Math.round(body.amount),
       currency: body.currency || subscription.currency || REFERENCE_CURRENCY,
       status,
-      paidAt: status === "paid" ? new Date() : null,
+      paidAt,
+      paymentMethod: status === "paid" ? body.payment_method || null : null,
       periodStart: body.period_start ? new Date(body.period_start) : subscription.currentPeriodStart,
       periodEnd: body.period_end ? new Date(body.period_end) : subscription.currentPeriodEnd,
     },

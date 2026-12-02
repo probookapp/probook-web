@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { toSnakeCase } from "@/lib/api-utils";
 import { withPlatformAdmin, withSuperAdmin, logAuditEvent, getClientIp } from "@/lib/admin-api-utils";
-import { voidUnpaidInvoices } from "@/lib/subscription-invoices";
+import { voidUnpaidInvoices, deleteUnsettledInvoices } from "@/lib/subscription-invoices";
 
 const ALLOWED_STATUSES = ["pending", "active", "expired", "suspended", "cancelled"];
 const ALLOWED_CYCLES = ["monthly", "yearly"];
@@ -77,6 +77,9 @@ export const PUT = withSuperAdmin(async (req: NextRequest, ctx) => {
   const updated = await prisma.$transaction(async (tx) => {
     // Cancelled, nothing more is owed on it.
     if (body.status === "cancelled") await voidUnpaidInvoices(tx, { id });
+    // Made complimentary: it should never have been billed, so the invoices
+    // nobody paid go (a paid or refunded one stays, it is money that moved).
+    if (body.price_at_purchase === 0) await deleteUnsettledInvoices(tx, { id });
     const updatedSubscription = await tx.subscription.update({
       where: { id },
       data: {

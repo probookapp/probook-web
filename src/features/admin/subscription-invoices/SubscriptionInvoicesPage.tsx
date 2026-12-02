@@ -3,7 +3,7 @@
 import { useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { formatDate, getLocale } from "@/lib/utils";
-import { CheckCircle, Plus, Pencil, RotateCcw, Download } from "lucide-react";
+import { CheckCircle, Plus, Pencil, RotateCcw, Download, Trash2 } from "lucide-react";
 import { exportToCsv } from "@/lib/csv-export";
 import {
   Button,
@@ -11,6 +11,7 @@ import {
   CardContent,
   Modal,
   Input,
+  DateInput,
   Badge,
   Select,
   SearchableSelect,
@@ -32,6 +33,7 @@ import {
   useMarkInvoicePaid,
   useCreateSubscriptionInvoice,
   useUpdateSubscriptionInvoice,
+  useDeleteSubscriptionInvoice,
 } from "./hooks/useSubscriptionInvoices";
 import { useAdminSubscriptions } from "@/features/admin/subscriptions/hooks/useSubscriptions";
 import { useSuperAdminOnly } from "@/features/admin/hooks/useSuperAdmin";
@@ -60,7 +62,22 @@ const emptyCreate = {
   status: "unpaid",
   period_start: "",
   period_end: "",
+  paid_at: "",
+  payment_method: "cash",
 };
+
+/** Today as YYYY-MM-DD in local time: the default payment date. */
+function todayIso(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** An API timestamp as the YYYY-MM-DD a date field holds, or "". */
+function isoDay(value: unknown): string {
+  if (!value) return "";
+  const d = new Date(String(value));
+  return Number.isNaN(d.getTime()) ? "" : d.toISOString().slice(0, 10);
+}
 
 function formatAmount(amount: number, currency: string): string {
   return (
@@ -93,11 +110,13 @@ export function SubscriptionInvoicesPage() {
   useFilterFromUrl("status", ["unpaid", "paid", "refunded", "void"], setStatusFilter);
   const [markPaidModal, setMarkPaidModal] = useState<Invoice | null>(null);
   const [paymentMethod, setPaymentMethod] = useState("cash");
+  const [paidAt, setPaidAt] = useState("");
   const [createForm, setCreateForm] = useState(emptyCreate);
   const [createOpen, setCreateOpen] = useState(false);
   const [editInvoice, setEditInvoice] = useState<Invoice | null>(null);
   const [editForm, setEditForm] = useState({ amount: "", currency: REFERENCE_CURRENCY, status: "unpaid" });
   const [refundTarget, setRefundTarget] = useState<Invoice | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Invoice | null>(null);
 
   // Status is forwarded to the route's server-side filter.
   const filters = statusFilter ? { status: statusFilter } : undefined;
@@ -122,6 +141,27 @@ export function SubscriptionInvoicesPage() {
   const markPaid = useMarkInvoicePaid();
   const createInvoice = useCreateSubscriptionInvoice();
   const updateInvoice = useUpdateSubscriptionInvoice();
+  const deleteInvoice = useDeleteSubscriptionInvoice();
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    await deleteInvoice.mutateAsync(String(deleteTarget.id));
+    setDeleteTarget(null);
+  };
+
+  // Picking the subscription fills in the price it was sold at and its period,
+  // so recording a payment taken offline is a matter of confirming the date.
+  const handlePickSubscription = (value: string) => {
+    const sub = subscriptions.find((s) => String(s.id) === value);
+    setCreateForm((p) => ({
+      ...p,
+      subscription_id: value,
+      amount: sub?.price_at_purchase != null ? String(Number(sub.price_at_purchase) / 100) : p.amount,
+      currency: sub?.currency ? String(sub.currency) : p.currency,
+      period_start: isoDay(sub?.current_period_start) || p.period_start,
+      period_end: isoDay(sub?.current_period_end) || p.period_end,
+    }));
+  };
 
   const handleCreate = async () => {
     if (!createForm.subscription_id || !createForm.amount) return;
@@ -132,6 +172,9 @@ export function SubscriptionInvoicesPage() {
       status: createForm.status,
       period_start: createForm.period_start || undefined,
       period_end: createForm.period_end || undefined,
+      ...(createForm.status === "paid"
+        ? { paid_at: createForm.paid_at || todayIso(), payment_method: createForm.payment_method }
+        : {}),
     });
     setCreateOpen(false);
     setCreateForm(emptyCreate);
@@ -171,7 +214,7 @@ export function SubscriptionInvoicesPage() {
       // One summary toast: a per-row failure would otherwise raise the global
       // error toast once per invoice in the batch.
       const { ok, failed } = await runBulk(selection.selected, (id) =>
-        markPaid.mutateAsync({ id, payment_method: paymentMethod })
+        markPaid.mutateAsync({ id, payment_method: paymentMethod, paid_at: paidAt || undefined })
       );
       if (failed === 0) toast.success(t("bulk.done", { count: ok }));
       else toast.warning(t("bulk.partial", { ok, failed }));
@@ -185,6 +228,7 @@ export function SubscriptionInvoicesPage() {
   const handleOpenMarkPaid = (invoice: Invoice) => {
     setMarkPaidModal(invoice);
     setPaymentMethod("cash");
+    setPaidAt(todayIso());
   };
 
   const handleCloseMarkPaid = () => {
@@ -198,6 +242,7 @@ export function SubscriptionInvoicesPage() {
     await markPaid.mutateAsync({
       id: String(markPaidModal.id),
       payment_method: paymentMethod,
+      paid_at: paidAt || undefined,
     });
     handleCloseMarkPaid();
   };
@@ -266,6 +311,18 @@ export function SubscriptionInvoicesPage() {
         disabled: !superOnly.allowed,
         disabledReason: superOnly.icon.title,
         hidden: !isPaid,
+      },
+      {
+        // No money moved on it: an invoice that should never have been issued
+        // can go. Paid and refunded ones stay as the record of a payment.
+        key: "delete",
+        label: t("subscriptionInvoices.delete"),
+        icon: Trash2,
+        onSelect: () => setDeleteTarget(invoice),
+        danger: true,
+        disabled: !superOnly.allowed,
+        disabledReason: superOnly.icon.title,
+        hidden: invoice.status !== "unpaid" && invoice.status !== "void",
       },
     ];
   };
@@ -564,6 +621,13 @@ export function SubscriptionInvoicesPage() {
               { value: "bank_transfer", label: t("subscriptionInvoices.method.bank_transfer") },
             ]}
           />
+          <DateInput
+            name="paid-at"
+            label={t("subscriptionInvoices.paymentDate")}
+            value={paidAt}
+            max={todayIso()}
+            onChange={(e) => setPaidAt(e.target.value)}
+          />
 
           <div className="flex justify-end gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
             <Button
@@ -590,7 +654,7 @@ export function SubscriptionInvoicesPage() {
             label={t("subscriptionInvoices.subscription")}
             placeholder={t("subscriptionInvoices.selectSubscription")}
             value={createForm.subscription_id}
-            onChange={(value) => setCreateForm((p) => ({ ...p, subscription_id: value }))}
+            onChange={handlePickSubscription}
             options={subscriptions.map((s) => {
               const tn = (s.tenant as Record<string, unknown>)?.name || s.tenant_name || s.id;
               const pl = s.plan ? labels.planName(s.plan) : s.plan_name || "";
@@ -619,16 +683,14 @@ export function SubscriptionInvoicesPage() {
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <Input
+            <DateInput
               name="create-period-start"
-              type="date"
               label={t("subscriptionInvoices.periodStart")}
               value={createForm.period_start}
               onChange={(e) => setCreateForm((p) => ({ ...p, period_start: e.target.value }))}
             />
-            <Input
+            <DateInput
               name="create-period-end"
-              type="date"
               label={t("subscriptionInvoices.periodEnd")}
               value={createForm.period_end}
               onChange={(e) => setCreateForm((p) => ({ ...p, period_end: e.target.value }))}
@@ -644,6 +706,27 @@ export function SubscriptionInvoicesPage() {
               { value: "paid", label: t("subscriptionInvoices.paid") },
             ]}
           />
+          {createForm.status === "paid" && (
+            <div className="grid grid-cols-2 gap-3">
+              <Select
+                name="create-payment-method"
+                label={t("subscriptionInvoices.paymentMethodLabel")}
+                value={createForm.payment_method}
+                onChange={(e) => setCreateForm((p) => ({ ...p, payment_method: e.target.value }))}
+                options={[
+                  { value: "cash", label: t("subscriptionInvoices.method.cash") },
+                  { value: "bank_transfer", label: t("subscriptionInvoices.method.bank_transfer") },
+                ]}
+              />
+              <DateInput
+                name="create-paid-at"
+                label={t("subscriptionInvoices.paymentDate")}
+                value={createForm.paid_at || todayIso()}
+                max={todayIso()}
+                onChange={(e) => setCreateForm((p) => ({ ...p, paid_at: e.target.value }))}
+              />
+            </div>
+          )}
           <div className="flex justify-end gap-3 pt-2">
             <Button variant="secondary" onClick={() => setCreateOpen(false)}>
               {t("subscriptionInvoices.cancel")}
@@ -698,6 +781,22 @@ export function SubscriptionInvoicesPage() {
               {t("subscriptionInvoices.save")}
             </Button>
           </div>
+        </div>
+      </Modal>
+
+      {/* Delete Confirmation */}
+      <Modal isOpen={!!deleteTarget} onClose={() => setDeleteTarget(null)} title={t("subscriptionInvoices.delete")} size="sm">
+        <p className="text-gray-600 dark:text-gray-400 mb-6 wrap-anywhere">
+          {t("subscriptionInvoices.deleteConfirm", { invoiceNumber: String(deleteTarget?.invoice_number || "") })}
+        </p>
+        <div className="flex justify-end gap-3">
+          <Button variant="secondary" onClick={() => setDeleteTarget(null)}>
+            {t("subscriptionInvoices.cancel")}
+          </Button>
+          <Button
+  {...superOnly.button} variant="danger" onClick={handleDelete} isLoading={deleteInvoice.isPending}>
+            {t("subscriptionInvoices.delete")}
+          </Button>
         </div>
       </Modal>
 

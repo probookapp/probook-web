@@ -297,7 +297,8 @@
     "keepActive": "Maintenir actif",
     "cancelSubscription": "Annuler l'abonnement",
     "exportCsv": "Exporter CSV",
-    "priceCompHint": "0 = abonnement offert : il ne compte ni dans le MRR ni parmi les clients payants."
+    "priceCompHint": "0 = abonnement offert : il ne compte ni dans le MRR ni parmi les clients payants.",
+    "compNoInvoice": "Un prix à 0 enregistre un abonnement offert : aucune facture n'est émise."
   },
   "subscriptionRequests": {
     "title": "Demandes d'abonnement",
@@ -568,7 +569,7 @@
     "paymentMethodLabel": "Mode de paiement",
     "cancel": "Annuler",
     "confirmMarkPaid": "Confirmer le paiement",
-    "refunded": "Remboursé",
+    "refunded": "Remboursée",
     "refund": "Rembourser",
     "refundConfirm": "Marquer la facture {{invoiceNumber}} comme remboursée ?",
     "newInvoice": "Nouvelle facture",
@@ -587,7 +588,10 @@
       "bank_transfer": "Virement bancaire",
       "online": "En ligne"
     },
-    "exportCsv": "Exporter CSV"
+    "exportCsv": "Exporter CSV",
+    "delete": "Supprimer",
+    "deleteConfirm": "Supprimer la facture {{invoiceNumber}} ? Aucun paiement n'y est rattaché ; cette action est irréversible.",
+    "paymentDate": "Date de paiement"
   },
   "users": {
     "title": "Utilisateurs",
@@ -885,6 +889,7 @@
     "tenant_feature_update": "Remplacements de fonctionnalités modifiés",
     "user_reset_password": "Mot de passe réinitialisé",
     "user_enable": "Utilisateur activé",
-    "user_disable": "Utilisateur désactivé"
+    "user_disable": "Utilisateur désactivé",
+    "subscription_invoice_delete": "Facture d'abonnement supprimée"
   }
 }

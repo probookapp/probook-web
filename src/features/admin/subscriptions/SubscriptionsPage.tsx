@@ -19,6 +19,7 @@ import {
   TableHead,
   TableCell,
   Input,
+  DateInput,
   Badge,
   Select,
   SearchableSelect,
@@ -549,9 +550,9 @@ export function SubscriptionsPage() {
             value={createForm.price}
             onChange={(e) => setCreateForm((p) => ({ ...p, price: e.target.value }))}
           />
-          <Input
+          <p className="-mt-2 text-xs text-gray-500 dark:text-gray-400">{t("subscriptions.compNoInvoice")}</p>
+          <DateInput
             name="create-period-end"
-            type="date"
             label={t("subscriptions.periodEndOptional")}
             value={createForm.current_period_end}
             onChange={(e) => setCreateForm((p) => ({ ...p, current_period_end: e.target.value }))}
@@ -635,9 +636,8 @@ export function SubscriptionsPage() {
             onChange={(e) => setEditForm((p) => ({ ...p, price: e.target.value }))}
           />
           <p className="-mt-2 text-xs text-gray-500 dark:text-gray-400">{t("subscriptions.priceCompHint")}</p>
-          <Input
+          <DateInput
             name="edit-period-end"
-            type="date"
             label={t("subscriptions.periodEnd")}
             value={editForm.current_period_end}
             onChange={(e) => setEditForm((p) => ({ ...p, current_period_end: e.target.value }))}

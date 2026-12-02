@@ -6,10 +6,18 @@ import {
   logAuditEvent,
   getClientIp,
 } from "@/lib/admin-api-utils";
+import { resolvePaidAt } from "@/lib/subscription-invoices";
 
 export const POST = withSuperAdmin(async (req, ctx) => {
   const id = ctx.params?.id;
-  const body = await req.json().catch(() => ({})) as { payment_method?: string | null };
+  const body = await req.json().catch(() => ({})) as {
+    payment_method?: string | null;
+    paid_at?: string | null;
+  };
+  const paidAt = resolvePaidAt(body.paid_at);
+  if (!paidAt) {
+    return NextResponse.json({ error: "Invalid payment date" }, { status: 400 });
+  }
 
   const existing = await prisma.subscriptionInvoice.findUnique({
     where: { id },
@@ -29,7 +37,7 @@ export const POST = withSuperAdmin(async (req, ctx) => {
     data: {
       status: "paid",
       paymentMethod: body.payment_method || null,
-      paidAt: new Date(),
+      paidAt,
     },
     include: {
       subscription: {
@@ -51,6 +59,7 @@ export const POST = withSuperAdmin(async (req, ctx) => {
     metadata: {
       invoiceNumber: existing.invoiceNumber,
       paymentMethod: body.payment_method,
+      paidAt: paidAt.toISOString(),
     },
     ipAddress: getClientIp(req),
   });

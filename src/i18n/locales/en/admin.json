@@ -297,7 +297,8 @@
     "confirmCancellationMessage": "Are you sure you want to cancel this subscription? The tenant will lose access at the end of the current period.",
     "keepActive": "Keep Active",
     "cancelSubscription": "Cancel Subscription",
-    "priceCompHint": "0 = complimentary: it counts neither in MRR nor among paying customers."
+    "priceCompHint": "0 = complimentary: it counts neither in MRR nor among paying customers.",
+    "compNoInvoice": "A price of 0 records a complimentary subscription: no invoice is issued."
   },
   "subscriptionRequests": {
     "title": "Subscription Requests",
@@ -587,7 +588,10 @@
       "bank_transfer": "Bank Transfer",
       "online": "Online"
     },
-    "exportCsv": "Export CSV"
+    "exportCsv": "Export CSV",
+    "delete": "Delete",
+    "deleteConfirm": "Delete invoice {{invoiceNumber}}? No payment is attached to it; this cannot be undone.",
+    "paymentDate": "Payment date"
   },
   "users": {
     "title": "Users",
@@ -885,6 +889,7 @@
     "tenant_feature_update": "Feature overrides updated",
     "user_reset_password": "Password reset",
     "user_enable": "User enabled",
-    "user_disable": "User disabled"
+    "user_disable": "User disabled",
+    "subscription_invoice_delete": "Subscription invoice deleted"
   }
 }

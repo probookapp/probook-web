@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { signUp } from "./helpers";
-import { setupPlatformAdmin, adminGet, adminPost, adminPut, createTestPlan } from "./admin-helpers";
+import { setupPlatformAdmin, adminGet, adminPost, adminPut, adminDelete, createTestPlan } from "./admin-helpers";
 
 /**
  * The admin dashboard counts money only where money is: a complimentary grant
@@ -102,4 +102,116 @@ test("paying metrics: comps, unpaid invoices and cancellations", async ({ page }
   await page.goto("/fr/admin/subscription-invoices?status=void");
   await expect(page.getByText("Annulée").first()).toBeAttached({ timeout: 30_000 });
   await page.screenshot({ path: "test-results/verify-admin-void-invoices.png" });
+});
+
+test("complimentary subscriptions carry no invoice; never-owed invoices can be deleted", async ({ page }) => {
+  const creds = await signUp(page);
+  await setupPlatformAdmin(page);
+  const tenants = await adminGet(page, `/api/admin/tenants?search=${encodeURIComponent(creds.company)}`);
+  const tenant = (tenants.body as unknown as AnyRecord[]).find((t) => t.name === creds.company)!;
+  const planRes = await createTestPlan(page, {
+    slug: `comp-${Date.now()}`,
+    name: `Comp Plan ${Date.now()}`,
+    monthly_price: 100000,
+    yearly_price: 1200000,
+    currency: "DZD",
+  });
+  const plan = planRes.body as AnyRecord;
+  const invoicesOf = async () =>
+    ((await adminGet(page, "/api/admin/subscription-invoices")).body as unknown as AnyRecord[]).filter(
+      (i) => i.tenant_id === tenant.id
+    );
+
+  // Offered with the invoice box ticked: still no invoice.
+  const comp = await adminPost(page, "/api/admin/subscriptions", {
+    tenant_id: tenant.id,
+    plan_id: plan.id,
+    billing_cycle: "yearly",
+    price: 0,
+    create_invoice: true,
+  });
+  expect(comp.status).toBe(201);
+  expect(await invoicesOf()).toHaveLength(0);
+
+  // A billed subscription made complimentary loses its unpaid invoice.
+  const billed = await adminPost(page, "/api/admin/subscriptions", {
+    tenant_id: tenant.id,
+    plan_id: plan.id,
+    billing_cycle: "yearly",
+    create_invoice: true,
+  });
+  expect(await invoicesOf()).toHaveLength(1);
+  await adminPut(page, `/api/admin/subscriptions/${billed.body.id}`, { price_at_purchase: 0 });
+  expect(await invoicesOf()).toHaveLength(0);
+
+  // A paid invoice with a past payment date lands in that month; it cannot be
+  // deleted, while an unpaid one can.
+  await adminPut(page, `/api/admin/subscriptions/${billed.body.id}`, { price_at_purchase: 1200000 });
+  const future = await adminPost(page, "/api/admin/subscription-invoices", {
+    subscription_id: billed.body.id,
+    amount: 1200000,
+    status: "paid",
+    paid_at: "2999-01-01",
+  });
+  expect(future.status).toBe(400);
+  const paid = await adminPost(page, "/api/admin/subscription-invoices", {
+    subscription_id: billed.body.id,
+    amount: 1200000,
+    status: "paid",
+    paid_at: "2026-09-13",
+    payment_method: "bank_transfer",
+  });
+  expect(paid.status).toBe(201);
+  expect(String(paid.body.paid_at)).toContain("2026-09-13");
+  expect(paid.body.payment_method).toBe("bank_transfer");
+  const revenue = await adminGet(page, "/api/admin/analytics/revenue?startDate=2026-09-01&endDate=2026-09-30");
+  const september = (revenue.body as unknown as { month: string; revenue: Record<string, number> }[]).find(
+    (r) => r.month === "2026-09"
+  );
+  expect(september?.revenue.DZD ?? 0).toBeGreaterThanOrEqual(1200000);
+  expect((await adminDelete(page, `/api/admin/subscription-invoices/${paid.body.id}`)).status).toBe(409);
+
+  const unpaid = await adminPost(page, "/api/admin/subscription-invoices", {
+    subscription_id: billed.body.id,
+    amount: 1200000,
+  });
+  expect((await adminDelete(page, `/api/admin/subscription-invoices/${unpaid.body.id}`)).status).toBe(204);
+  expect((await invoicesOf()).map((i) => i.status)).toEqual(["paid"]);
+});
+
+test("GUI: the dashboard shows new figures right after a change, never the old ones", async ({ page }) => {
+  const creds = await signUp(page);
+  await setupPlatformAdmin(page);
+  const tenants = await adminGet(page, `/api/admin/tenants?search=${encodeURIComponent(creds.company)}`);
+  const tenant = (tenants.body as unknown as AnyRecord[]).find((t) => t.name === creds.company)!;
+  const planRes = await createTestPlan(page, {
+    slug: `live-${Date.now()}`,
+    name: `Live Plan ${Date.now()}`,
+    monthly_price: 100000,
+    yearly_price: 1200000,
+    currency: "DZD",
+  });
+  await adminPost(page, "/api/admin/subscriptions", {
+    tenant_id: tenant.id,
+    plan_id: (planRes.body as AnyRecord).id,
+    billing_cycle: "yearly",
+    price: 0,
+  });
+
+  const payingCard = () => page.locator("a", { hasText: "Clients payants" }).locator("p").nth(1);
+  await page.goto("/fr/admin");
+  await expect(payingCard()).toBeVisible({ timeout: 30_000 });
+  const before = Number(await payingCard().innerText());
+
+  // Price the comp from the subscriptions page, then go back through the menu
+  // (a client-side navigation, where the cached figures used to show first).
+  await page.getByRole("link", { name: "Abonnements", exact: true }).click();
+  await page.getByRole("row", { name: new RegExp(creds.company) }).click();
+  await page.locator('input[name="edit-price"]').fill("12000");
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.locator('input[name="edit-price"]')).toBeHidden();
+  await page.getByRole("link", { name: "Tableau de bord", exact: true }).click();
+  await expect(payingCard()).toBeVisible({ timeout: 30_000 });
+  // Read at once: the first figure painted must already be the new one.
+  expect(Number(await payingCard().innerText())).toBe(before + 1);
 });

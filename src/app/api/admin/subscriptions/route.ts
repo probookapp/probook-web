@@ -153,7 +153,9 @@ export const POST = withSuperAdmin(async (req: NextRequest, ctx) => {
       data: { status: "active", trialEndsAt: null },
     });
 
-    if (body.create_invoice) {
+    // An offered subscription (price 0) owes nothing: no invoice, even if
+    // the box was left ticked.
+    if (body.create_invoice && price > 0) {
       await tx.subscriptionInvoice.create({
         data: {
           subscriptionId: subscription.id,
@@ -184,7 +186,7 @@ export const POST = withSuperAdmin(async (req: NextRequest, ctx) => {
       price,
       currency: resolvedCurrency,
       periodEnd: periodEnd.toISOString(),
-      invoiceCreated: body.create_invoice,
+      invoiceCreated: body.create_invoice && price > 0,
       supersededSubscriptions: created.superseded,
     },
     ipAddress: getClientIp(req),

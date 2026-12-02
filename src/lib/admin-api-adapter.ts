@@ -329,6 +329,10 @@ const COMMAND_MAP: Record<string, EndpointDef> = {
     path: (a) => `/api/admin/subscription-invoices/${a.id}`,
     body: (a) => a.input,
   },
+  delete_subscription_invoice: {
+    method: "DELETE",
+    path: (a) => `/api/admin/subscription-invoices/${a.id}`,
+  },
   mark_subscription_invoice_paid: {
     method: "POST",
     path: (a) => `/api/admin/subscription-invoices/${a.id}/mark-paid`,

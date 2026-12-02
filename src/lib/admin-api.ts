@@ -155,6 +155,7 @@ export const adminSubscriptionInvoicesApi = {
     adminApiCall<unknown>("update_subscription_invoice", { id, input }),
   markPaid: (id: string, input: Record<string, unknown>) =>
     adminApiCall<unknown>("mark_subscription_invoice_paid", { id, input }),
+  remove: (id: string) => adminApiCall<unknown>("delete_subscription_invoice", { id }),
 };
 
 // Onboarding commands
