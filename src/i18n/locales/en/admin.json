@@ -568,7 +568,23 @@
     "to": "To",
     "range": "{{first}}–{{last}} of {{total}}",
     "previous": "Previous page",
-    "next": "Next page"
+    "next": "Next page",
+    "targetTypes": {
+      "all": "All",
+      "announcement": "Announcement",
+      "coupon": "Coupon",
+      "currency_rate": "Exchange rate",
+      "data_request": "Data request",
+      "feature_flag": "Module",
+      "plan": "Plan",
+      "platform_admin": "Administrator",
+      "referral_code": "Referral code",
+      "subscription": "Subscription",
+      "subscription_invoice": "Invoice",
+      "subscription_request": "Subscription request",
+      "tenant": "Tenant",
+      "user": "User"
+    }
   },
   "subscriptionInvoices": {
     "title": "Subscription Invoices",

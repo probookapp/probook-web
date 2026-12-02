@@ -568,7 +568,23 @@
     "to": "Au",
     "range": "{{first}}–{{last}} sur {{total}}",
     "previous": "Page précédente",
-    "next": "Page suivante"
+    "next": "Page suivante",
+    "targetTypes": {
+      "all": "Tous",
+      "announcement": "Annonce",
+      "coupon": "Coupon",
+      "currency_rate": "Taux de change",
+      "data_request": "Demande de données",
+      "feature_flag": "Module",
+      "plan": "Forfait",
+      "platform_admin": "Administrateur",
+      "referral_code": "Code de parrainage",
+      "subscription": "Abonnement",
+      "subscription_invoice": "Facture",
+      "subscription_request": "Demande d'abonnement",
+      "tenant": "Locataire",
+      "user": "Utilisateur"
+    }
   },
   "subscriptionInvoices": {
     "title": "Factures d'abonnement",

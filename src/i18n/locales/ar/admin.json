@@ -580,7 +580,23 @@
     "to": "إلى",
     "range": "{{first}}–{{last}} من {{total}}",
     "previous": "الصفحة السابقة",
-    "next": "الصفحة التالية"
+    "next": "الصفحة التالية",
+    "targetTypes": {
+      "all": "الكل",
+      "announcement": "إعلان",
+      "coupon": "قسيمة",
+      "currency_rate": "سعر الصرف",
+      "data_request": "طلب بيانات",
+      "feature_flag": "وحدة",
+      "plan": "عرض",
+      "platform_admin": "مسؤول",
+      "referral_code": "رمز إحالة",
+      "subscription": "اشتراك",
+      "subscription_invoice": "فاتورة",
+      "subscription_request": "طلب اشتراك",
+      "tenant": "مستأجر",
+      "user": "مستخدم"
+    }
   },
   "subscriptionInvoices": {
     "title": "فواتير الاشتراك",

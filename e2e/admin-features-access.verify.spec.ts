@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { signUp } from "./helpers";
-import { setupPlatformAdmin, adminGet, adminPost } from "./admin-helpers";
+import { setupPlatformAdmin, adminGet, adminPost, adminPut, adminDelete } from "./admin-helpers";
 
 /**
  * The Features page says who each module is open to, in words, and tells a
@@ -68,4 +68,29 @@ test("features page: a module open to all with no offer cannot be restricted", a
   await page.goto("/en/admin/features");
   const row = page.locator("tr", { has: page.locator("td", { hasText: new RegExp(`^${String(lonely!.key)}$`) }) });
   await expect(row.getByRole("button", { name: /All clients/ })).toBeDisabled({ timeout: 30_000 });
+});
+
+test("tenant record counts its users; the audit log names what was changed", async ({ page }) => {
+  const { company } = await signUp(page);
+  await setupPlatformAdmin(page);
+  const tenants = (await adminGet(page, `/api/admin/tenants?search=${encodeURIComponent(company)}`)).body as unknown as AnyRecord[];
+  const tenant = tenants.find((t) => t.name === company)!;
+  const detail = (await adminGet(page, `/api/admin/tenants/${tenant.id}`)).body as AnyRecord;
+  expect(detail.user_count).toBe(1);
+
+  const key = `audit_name_${Date.now()}`;
+  const made = await adminPost(page, "/api/admin/features", { key, name: "Audit name", is_global: true });
+  const id = String((made.body as AnyRecord).id);
+  await adminPut(page, `/api/admin/features/${id}`, { description: "x" });
+  const logs = (await adminGet(page, "/api/admin/audit-logs?limit=50")).body as AnyRecord;
+  const row = (logs.data as AnyRecord[]).find((l) => l.target_id === id && l.action === "feature.update");
+  expect(row?.target_name).toBe(key);
+  // The PUT above carried no is_global: the row stays as it was.
+  const list = (await adminGet(page, "/api/admin/features")).body as unknown as AnyRecord[];
+  expect(list.find((f) => f.id === id)?.is_global).toBe(true);
+
+  // Named on screen while the row exists (a deleted one falls back to its id).
+  await page.goto("/en/admin/audit-logs");
+  await expect(page.getByText(`Module : ${key}`).filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
+  await adminDelete(page, `/api/admin/features/${id}`);
 });

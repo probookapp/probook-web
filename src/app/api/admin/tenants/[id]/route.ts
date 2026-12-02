@@ -42,7 +42,9 @@ export const GET = withPlatformAdmin(async (_req, ctx) => {
   if (!tenant) {
     return NextResponse.json({ error: "Tenant not found" }, { status: 404 });
   }
-  return NextResponse.json(toSnakeCase(tenant));
+  // Named like the list's field: the detail page read user_count and found
+  // only the raw `_count`, so it always showed "-".
+  return NextResponse.json({ ...toSnakeCase(tenant), user_count: tenant._count.users });
 });
 
 export const PUT = withSuperAdmin(async (req, ctx) => {

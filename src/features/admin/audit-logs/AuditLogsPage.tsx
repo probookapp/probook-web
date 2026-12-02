@@ -55,17 +55,28 @@ function targetNameOf(log: AuditLog): string | null {
   return null;
 }
 
-/** "plan (724791b2...)", or "plan: Essential" when the event recorded a name. */
-function targetOf(log: AuditLog): string {
-  const type = String(log.target || log.target_type || "-");
-  const name = targetNameOf(log);
-  if (name) return `${type}: ${name}`;
+/**
+ * "Forfait : Essentiel". The server names the target when it still exists;
+ * otherwise the name the event recorded, and only then the short id.
+ */
+function targetOf(
+  log: AuditLog,
+  typeLabel: (type: string) => string,
+  localized: (base: unknown, translations: unknown) => string
+): string {
+  const raw = String(log.target || log.target_type || "");
+  const type = raw ? typeLabel(raw) : "-";
+  const name = log.target_name
+    ? localized(log.target_name, log.target_name_translations)
+    : targetNameOf(log);
+  if (name) return `${type} : ${name}`;
   return log.target_id ? `${type} (${String(log.target_id).slice(0, 8)}...)` : type;
 }
 
 export function AuditLogsPage() {
   const { t } = useTranslation("admin");
   const labels = useAdminLabels();
+  const typeLabel = (type: string) => t(`auditLogs.targetTypes.${type}`, { defaultValue: type });
   const [actionFilter, setActionFilter] = useState("");
   const [tenantId, setTenantId] = useState("");
   const [fromDate, setFromDate] = useState("");
@@ -143,7 +154,7 @@ export function AuditLogsPage() {
                   },
                   { header: t("auditLogs.actor"), accessor: (r) => String(r.actor_name ?? "") },
                   { header: t("auditLogs.action"), accessor: (r) => (r.action ? labels.auditAction(r.action) : "") },
-                  { header: t("auditLogs.target"), accessor: (r) => `${String(r.target_type ?? "")} ${String(r.target_id ?? "")}`.trim() },
+                  { header: t("auditLogs.target"), accessor: (r) => targetOf(r, typeLabel, labels.localized) },
                   { header: t("auditLogs.tenant"), accessor: (r) => String(r.tenant_name ?? "") },
                   { header: t("auditLogs.ip"), accessor: (r) => String(r.ip_address ?? "") },
                 ],
@@ -225,7 +236,7 @@ export function AuditLogsPage() {
                 fields={[
                   {
                     label: t("auditLogs.target"),
-                    value: targetOf(log),
+                    value: targetOf(log, typeLabel, labels.localized),
                   },
                   { label: t("auditLogs.tenant"), value: String(log.tenant_name || log.tenant || "-") },
                   {
@@ -270,7 +281,7 @@ export function AuditLogsPage() {
                       )}
                       {columns.show("target") && (
                         <TableCell className="text-gray-600 dark:text-gray-400">
-                          {targetOf(log)}
+                          {targetOf(log, typeLabel, labels.localized)}
                         </TableCell>
                       )}
                       {columns.show("tenant") && (
