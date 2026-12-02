@@ -5,7 +5,6 @@ import { formatDateTime } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import {
   Database,
-  Clock,
   Building2,
   Users,
   Receipt,
@@ -21,18 +20,6 @@ import { useAdminLabels } from "@/features/admin/hooks/useAdminLabels";
 type HealthData = Record<string, unknown>;
 type ErrorLog = Record<string, unknown>;
 
-function formatUptime(seconds: number): string {
-  const days = Math.floor(seconds / 86400);
-  const hours = Math.floor((seconds % 86400) / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-
-  const parts: string[] = [];
-  if (days > 0) parts.push(`${days}d`);
-  if (hours > 0) parts.push(`${hours}h`);
-  parts.push(`${minutes}m`);
-
-  return parts.join(" ");
-}
 
 function StatusCard({
   title,
@@ -99,7 +86,6 @@ export function SystemHealthPage() {
 
   const health = (data || {}) as HealthData;
   const dbConnected = Boolean(health.db_connected);
-  const uptime = Number(health.uptime || 0);
   const recentErrors = Number(health.recent_errors || 0);
   const rateLimitStore = String(health.rate_limit_store || "memory");
 
@@ -115,7 +101,9 @@ export function SystemHealthPage() {
       </div>
 
       {/* Status Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      {/* No uptime card: on serverless hosting it measured how long one
+          instance had been warm ("2m"), not the service. */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <StatusCard
           title={t("system.db_connection")}
           value={
@@ -131,11 +119,6 @@ export function SystemHealthPage() {
           value={t(`system.rate_limit_store_${rateLimitStore}`)}
           icon={Gauge}
           status={rateLimitStore === "redis" ? "success" : "danger"}
-        />
-        <StatusCard
-          title={t("system.uptime")}
-          value={formatUptime(uptime)}
-          icon={Clock}
         />
       </div>
 

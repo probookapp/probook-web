@@ -414,7 +414,8 @@ test.describe("Admin: analytics & system", () => {
     const health = await adminGet(page, "/api/admin/system/health");
     expect(health.status).toBe(200);
     expect(health.body.db_connected).toBe(true);
-    expect(typeof health.body.uptime).toBe("number");
+    // No uptime: on serverless hosting it measured one warm instance, not the service.
+    expect(health.body.uptime).toBeUndefined();
     expect(typeof health.body.total_tenants).toBe("number");
     // The test server has no Upstash: the page must say the limiter is local only.
     expect(health.body.rate_limit_store).toBe("memory");

@@ -52,6 +52,5 @@ export const GET = withPlatformAdmin(async () => {
     recent_errors: recentErrorLogs + failedAdminLogins,
     flagged_rate_limits: flaggedRateLimits,
     rate_limit_store: rateLimitStore,
-    uptime: process.uptime(),
   });
 });
