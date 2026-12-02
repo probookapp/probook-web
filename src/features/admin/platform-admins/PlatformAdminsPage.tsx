@@ -100,34 +100,43 @@ export function PlatformAdminsPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (editingAdmin) {
-      const input: Record<string, unknown> = {
-        id: editingAdmin.id,
-        username: formData.username,
-        display_name: formData.display_name,
-        email: formData.email,
-        role: formData.role,
-        is_active: formData.is_active,
-      };
-      if (formData.password) {
-        input.password = formData.password;
+    try {
+      if (editingAdmin) {
+        const input: Record<string, unknown> = {
+          id: editingAdmin.id,
+          username: formData.username,
+          display_name: formData.display_name,
+          email: formData.email,
+          role: formData.role,
+          is_active: formData.is_active,
+        };
+        if (formData.password) {
+          input.password = formData.password;
+        }
+        await updateAdmin.mutateAsync(input);
+      } else {
+        await createAdmin.mutateAsync({
+          username: formData.username,
+          display_name: formData.display_name,
+          email: formData.email,
+          password: formData.password,
+          role: formData.role,
+        });
       }
-      await updateAdmin.mutateAsync(input);
-    } else {
-      await createAdmin.mutateAsync({
-        username: formData.username,
-        display_name: formData.display_name,
-        email: formData.email,
-        password: formData.password,
-        role: formData.role,
-      });
+    } catch {
+      // The admin error toast already says why; the form stays open to fix it.
+      return;
     }
     handleClose();
   };
 
   const handleDelete = async () => {
     if (!deletingAdmin) return;
-    await deleteAdmin.mutateAsync(String(deletingAdmin.id));
+    try {
+      await deleteAdmin.mutateAsync(String(deletingAdmin.id));
+    } catch {
+      return;
+    }
     setDeletingAdmin(null);
   };
 

@@ -37,10 +37,10 @@ export function describeAdminError(error: unknown, t: TFunction): string {
 /**
  * Surface every failed admin mutation as an error toast.
  *
- * The admin pages call `mutateAsync` without a catch, so a rejected write — a
- * 403 for a non-super admin, an exhausted coupon, a duplicate slug, a dropped
- * connection — used to leave no trace on screen at all. Subscribing to the
- * mutation cache here rather than configuring the shared QueryClient keeps the
+ * The admin pages catch a rejected `mutateAsync` only to stay put, so a refused
+ * write — a 403 for a non-super admin, an exhausted coupon, a duplicate slug, a
+ * dropped connection — is explained here, once, rather than at every call site.
+ * Subscribing to the mutation cache rather than configuring the shared QueryClient keeps the
  * tenant app's offline-first mutations (which fail by design while offline and
  * are retried by the sync manager) untouched: this only runs while the admin
  * chrome is mounted.

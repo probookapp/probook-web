@@ -52,7 +52,12 @@ export function RateLimitsPage() {
 
   const handleClear = async () => {
     if (!clearing) return;
-    await clearFlags.mutateAsync(clearing.tenant_id);
+    try {
+      await clearFlags.mutateAsync(clearing.tenant_id);
+    } catch {
+      // The admin error toast already says why; the dialog stays open.
+      return;
+    }
     setClearing(null);
   };
 

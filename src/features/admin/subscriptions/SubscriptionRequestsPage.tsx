@@ -102,15 +102,24 @@ export function SubscriptionRequestsPage() {
   const rejectRequest = useRejectSubscriptionRequest();
 
   const handleApprove = async (id: string) => {
-    await approveRequest.mutateAsync(id);
+    try {
+      await approveRequest.mutateAsync(id);
+    } catch {
+      // The admin error toast already says why; the dialog stays open.
+      return;
+    }
     setApproveId(null);
   };
 
   const handleReject = async (id: string) => {
-    await rejectRequest.mutateAsync({
-      id,
-      input: { admin_notes: rejectNotes },
-    });
+    try {
+      await rejectRequest.mutateAsync({
+        id,
+        input: { admin_notes: rejectNotes },
+      });
+    } catch {
+      return;
+    }
     setRejectId(null);
     setRejectNotes("");
   };

@@ -58,7 +58,12 @@ export function ReferralsPage() {
 
   const handleCreate = async () => {
     if (!newTenantId) return;
-    await createCode.mutateAsync({ tenant_id: newTenantId, code: newCode.trim() || undefined });
+    try {
+      await createCode.mutateAsync({ tenant_id: newTenantId, code: newCode.trim() || undefined });
+    } catch {
+      // The admin error toast already says why; the form stays open to fix it.
+      return;
+    }
     setCreateOpen(false);
     setNewTenantId("");
     setNewCode("");

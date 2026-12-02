@@ -105,7 +105,11 @@ export function FeaturesPage() {
 
   const handleDelete = async () => {
     if (!deletingFeature) return;
-    await deleteFeature.mutateAsync(String(deletingFeature.id));
+    try {
+      await deleteFeature.mutateAsync(String(deletingFeature.id));
+    } catch {
+      return;
+    }
     setDeletingFeature(null);
   };
 
@@ -167,20 +171,29 @@ export function FeaturesPage() {
       plan_ids: formData.plan_ids,
     };
 
-    if (editingFeature) {
-      input.id = editingFeature.id;
-      await updateFeature.mutateAsync(input);
-    } else {
-      await createFeature.mutateAsync(input);
+    try {
+      if (editingFeature) {
+        input.id = editingFeature.id;
+        await updateFeature.mutateAsync(input);
+      } else {
+        await createFeature.mutateAsync(input);
+      }
+    } catch {
+      // The admin error toast already says why; the form stays open to fix it.
+      return;
     }
     handleClose();
   };
 
   const handleToggleGlobal = async (feature: Feature) => {
-    await updateFeature.mutateAsync({
-      id: feature.id,
-      is_global: !feature.is_global,
-    });
+    try {
+      await updateFeature.mutateAsync({
+        id: feature.id,
+        is_global: !feature.is_global,
+      });
+    } catch {
+      // Toasted already; the switch stays as it was.
+    }
   };
 
   const updateField = <K extends keyof FeatureFormState>(

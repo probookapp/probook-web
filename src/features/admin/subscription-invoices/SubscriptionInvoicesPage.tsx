@@ -145,7 +145,11 @@ export function SubscriptionInvoicesPage() {
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
-    await deleteInvoice.mutateAsync(String(deleteTarget.id));
+    try {
+      await deleteInvoice.mutateAsync(String(deleteTarget.id));
+    } catch {
+      return;
+    }
     setDeleteTarget(null);
   };
 
@@ -165,17 +169,22 @@ export function SubscriptionInvoicesPage() {
 
   const handleCreate = async () => {
     if (!createForm.subscription_id || !createForm.amount) return;
-    await createInvoice.mutateAsync({
-      subscription_id: createForm.subscription_id,
-      amount: Math.round(parseFloat(createForm.amount) * 100),
-      currency: createForm.currency,
-      status: createForm.status,
-      period_start: createForm.period_start || undefined,
-      period_end: createForm.period_end || undefined,
-      ...(createForm.status === "paid"
-        ? { paid_at: createForm.paid_at || todayIso(), payment_method: createForm.payment_method }
-        : {}),
-    });
+    try {
+      await createInvoice.mutateAsync({
+        subscription_id: createForm.subscription_id,
+        amount: Math.round(parseFloat(createForm.amount) * 100),
+        currency: createForm.currency,
+        status: createForm.status,
+        period_start: createForm.period_start || undefined,
+        period_end: createForm.period_end || undefined,
+        ...(createForm.status === "paid"
+          ? { paid_at: createForm.paid_at || todayIso(), payment_method: createForm.payment_method }
+          : {}),
+      });
+    } catch {
+      // The admin error toast already says why; the form stays open to fix it.
+      return;
+    }
     setCreateOpen(false);
     setCreateForm(emptyCreate);
   };
@@ -191,20 +200,28 @@ export function SubscriptionInvoicesPage() {
 
   const handleSaveEdit = async () => {
     if (!editInvoice) return;
-    await updateInvoice.mutateAsync({
-      id: String(editInvoice.id),
-      input: {
-        amount: Math.round(parseFloat(editForm.amount || "0") * 100),
-        currency: editForm.currency,
-        status: editForm.status,
-      },
-    });
+    try {
+      await updateInvoice.mutateAsync({
+        id: String(editInvoice.id),
+        input: {
+          amount: Math.round(parseFloat(editForm.amount || "0") * 100),
+          currency: editForm.currency,
+          status: editForm.status,
+        },
+      });
+    } catch {
+      return;
+    }
     setEditInvoice(null);
   };
 
   const handleRefund = async () => {
     if (!refundTarget) return;
-    await updateInvoice.mutateAsync({ id: String(refundTarget.id), input: { status: "refunded" } });
+    try {
+      await updateInvoice.mutateAsync({ id: String(refundTarget.id), input: { status: "refunded" } });
+    } catch {
+      return;
+    }
     setRefundTarget(null);
   };
 
@@ -239,11 +256,15 @@ export function SubscriptionInvoicesPage() {
   const handleSubmitMarkPaid = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!markPaidModal) return;
-    await markPaid.mutateAsync({
-      id: String(markPaidModal.id),
-      payment_method: paymentMethod,
-      paid_at: paidAt || undefined,
-    });
+    try {
+      await markPaid.mutateAsync({
+        id: String(markPaidModal.id),
+        payment_method: paymentMethod,
+        paid_at: paidAt || undefined,
+      });
+    } catch {
+      return;
+    }
     handleCloseMarkPaid();
   };
 

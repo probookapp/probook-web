@@ -67,7 +67,11 @@ export function AdminUsersPage() {
   const resetPassword = useResetUserPassword();
 
   const handleToggleActive = async (user: User) => {
-    await disableUser.mutateAsync(String(user.id));
+    try {
+      await disableUser.mutateAsync(String(user.id));
+    } catch {
+      // The admin error toast already says why; nothing else to undo.
+    }
   };
 
   const handleOpenResetPassword = (user: User) => {
@@ -78,10 +82,15 @@ export function AdminUsersPage() {
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!resetPasswordUser) return;
-    await resetPassword.mutateAsync({
-      id: String(resetPasswordUser.id),
-      input: { new_password: newPassword },
-    });
+    try {
+      await resetPassword.mutateAsync({
+        id: String(resetPasswordUser.id),
+        input: { new_password: newPassword },
+      });
+    } catch {
+      // The admin error toast already says why; the dialog stays open.
+      return;
+    }
     setResetPasswordUser(null);
     setNewPassword("");
   };

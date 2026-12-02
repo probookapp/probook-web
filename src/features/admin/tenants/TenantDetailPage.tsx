@@ -89,10 +89,15 @@ export function TenantDetailPage({ tenantId }: { tenantId: string }) {
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!resetUser) return;
-    await resetPassword.mutateAsync({
-      id: String(resetUser.id),
-      input: { new_password: newPassword },
-    });
+    try {
+      await resetPassword.mutateAsync({
+        id: String(resetUser.id),
+        input: { new_password: newPassword },
+      });
+    } catch {
+      // The admin error toast already says why; the dialog stays open.
+      return;
+    }
     setResetUser(null);
     setNewPassword("");
   };
@@ -102,12 +107,20 @@ export function TenantDetailPage({ tenantId }: { tenantId: string }) {
   const handleGrantTrial = async () => {
     const days = parseInt(trialDays, 10);
     if (!Number.isFinite(days) || days < 1) return;
-    await grantTrial.mutateAsync({ id: tenantId, days });
+    try {
+      await grantTrial.mutateAsync({ id: tenantId, days });
+    } catch {
+      return;
+    }
     setTrialModalOpen(false);
   };
 
   const handleEndTrial = async () => {
-    await endTrial.mutateAsync(tenantId);
+    try {
+      await endTrial.mutateAsync(tenantId);
+    } catch {
+      return;
+    }
     setEndTrialConfirmOpen(false);
   };
 
@@ -116,15 +129,23 @@ export function TenantDetailPage({ tenantId }: { tenantId: string }) {
 
   const handleToggleStatus = async () => {
     if (!tenant) return;
-    if (tenant.status === "suspended") {
-      await activateTenant.mutateAsync(tenantId);
-    } else {
-      await suspendTenant.mutateAsync(tenantId);
+    try {
+      if (tenant.status === "suspended") {
+        await activateTenant.mutateAsync(tenantId);
+      } else {
+        await suspendTenant.mutateAsync(tenantId);
+      }
+    } catch {
+      // Toasted already; nothing else to undo.
     }
   };
 
   const handleDelete = async () => {
-    await deleteTenant.mutateAsync(tenantId);
+    try {
+      await deleteTenant.mutateAsync(tenantId);
+    } catch {
+      return;
+    }
     router.push("/admin/tenants");
   };
 
@@ -452,7 +473,7 @@ export function TenantDetailPage({ tenantId }: { tenantId: string }) {
                         {...superOnly.button}
                         variant={user.is_active === false ? "primary" : "danger"}
                         size="sm"
-                        onClick={() => toggleUser.mutateAsync(String(user.id))}
+                        onClick={() => toggleUser.mutate(String(user.id))}
                         isLoading={toggleUser.isPending}
                       >
                         <Power className="h-4 w-4 me-1" />

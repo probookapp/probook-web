@@ -171,12 +171,21 @@ export function SubscriptionsPage() {
   const createListPrice = createListCentimes == null ? null : createListCentimes / 100;
 
   const handleRenew = async (id: string) => {
-    await renewSubscription.mutateAsync({ id, input: {} });
+    try {
+      await renewSubscription.mutateAsync({ id, input: {} });
+    } catch {
+      // The admin error toast already says why; the dialog stays open.
+      return;
+    }
     setRenewConfirmId(null);
   };
 
   const handleCancel = async (id: string) => {
-    await cancelSubscription.mutateAsync(id);
+    try {
+      await cancelSubscription.mutateAsync(id);
+    } catch {
+      return;
+    }
     setCancelConfirmId(null);
   };
 
@@ -195,19 +204,23 @@ export function SubscriptionsPage() {
 
   const handleSaveEdit = async () => {
     if (!editSub) return;
-    await updateSubscription.mutateAsync({
-      id: String(editSub.id),
-      input: {
-        plan_id: editForm.plan_id || undefined,
-        billing_cycle: editForm.billing_cycle,
-        status: editForm.status,
-        current_period_end: editForm.current_period_end || undefined,
-        // Currency units in the field, centimes on the row. 0 records a
-        // complimentary subscription, which stays out of MRR.
-        price_at_purchase:
-          editForm.price.trim() !== "" ? Math.round(Number(editForm.price) * 100) : undefined,
-      },
-    });
+    try {
+      await updateSubscription.mutateAsync({
+        id: String(editSub.id),
+        input: {
+          plan_id: editForm.plan_id || undefined,
+          billing_cycle: editForm.billing_cycle,
+          status: editForm.status,
+          current_period_end: editForm.current_period_end || undefined,
+          // Currency units in the field, centimes on the row. 0 records a
+          // complimentary subscription, which stays out of MRR.
+          price_at_purchase:
+            editForm.price.trim() !== "" ? Math.round(Number(editForm.price) * 100) : undefined,
+        },
+      });
+    } catch {
+      return;
+    }
     setEditSub(null);
   };
 

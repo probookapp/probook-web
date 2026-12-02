@@ -149,11 +149,16 @@ export function CouponsPage() {
       plan_ids: formData.plan_ids,
     };
 
-    if (editingCoupon) {
-      input.id = editingCoupon.id;
-      await updateCoupon.mutateAsync(input);
-    } else {
-      await createCoupon.mutateAsync(input);
+    try {
+      if (editingCoupon) {
+        input.id = editingCoupon.id;
+        await updateCoupon.mutateAsync(input);
+      } else {
+        await createCoupon.mutateAsync(input);
+      }
+    } catch {
+      // The admin error toast already says why; the form stays open to fix it.
+      return;
     }
     handleClose();
   };
@@ -163,7 +168,11 @@ export function CouponsPage() {
   // styled, translated by us, or tested reliably).
   const handleDelete = async () => {
     if (!deletingCoupon) return;
-    await deleteCoupon.mutateAsync(String(deletingCoupon.id));
+    try {
+      await deleteCoupon.mutateAsync(String(deletingCoupon.id));
+    } catch {
+      return;
+    }
     setDeletingCoupon(null);
   };
 

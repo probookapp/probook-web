@@ -82,7 +82,11 @@ export function DataRequestsPage() {
   const [confirmName, setConfirmName] = useState("");
 
   const handleSetStatus = async (id: string, status: string) => {
-    await updateDataRequest.mutateAsync({ id, input: { status } });
+    try {
+      await updateDataRequest.mutateAsync({ id, input: { status } });
+    } catch {
+      // The admin error toast already says why; nothing else to undo.
+    }
   };
 
   const deleteTargetTenantName = String(
@@ -91,10 +95,15 @@ export function DataRequestsPage() {
 
   const handleExecuteDeletion = async () => {
     if (!deleteTarget) return;
-    await executeDataRequest.mutateAsync({
-      id: String(deleteTarget.id),
-      confirmTenantName: confirmName.trim(),
-    });
+    try {
+      await executeDataRequest.mutateAsync({
+        id: String(deleteTarget.id),
+        confirmTenantName: confirmName.trim(),
+      });
+    } catch {
+      // The admin error toast already says why; the dialog stays open.
+      return;
+    }
     setDeleteTarget(null);
     setConfirmName("");
   };
@@ -111,7 +120,11 @@ export function DataRequestsPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await createDataRequest.mutateAsync(formData as unknown as Record<string, unknown>);
+    try {
+      await createDataRequest.mutateAsync(formData as unknown as Record<string, unknown>);
+    } catch {
+      return;
+    }
     handleClose();
   };
 

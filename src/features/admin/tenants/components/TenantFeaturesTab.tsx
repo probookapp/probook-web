@@ -61,7 +61,12 @@ export function TenantFeaturesTab({ tenantId }: { tenantId: string }) {
     }));
     if (toSend.length === 0) return;
 
-    await updateTenantFeatures.mutateAsync({ tenantId, input: { features: toSend } });
+    try {
+      await updateTenantFeatures.mutateAsync({ tenantId, input: { features: toSend } });
+    } catch {
+      // The admin error toast already says why; the pending choices are kept.
+      return;
+    }
     setPending({});
   };
 

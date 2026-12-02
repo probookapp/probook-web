@@ -124,17 +124,26 @@ export function AnnouncementsPage() {
       expires_at: formData.expires_at || null,
     };
 
-    if (editingAnnouncement) {
-      input.id = editingAnnouncement.id;
-      await updateAnnouncement.mutateAsync(input);
-    } else {
-      await createAnnouncement.mutateAsync(input);
+    try {
+      if (editingAnnouncement) {
+        input.id = editingAnnouncement.id;
+        await updateAnnouncement.mutateAsync(input);
+      } else {
+        await createAnnouncement.mutateAsync(input);
+      }
+    } catch {
+      // The admin error toast already says why; the form stays open to fix it.
+      return;
     }
     handleClose();
   };
 
   const handleDelete = async (id: string) => {
-    await deleteAnnouncement.mutateAsync(id);
+    try {
+      await deleteAnnouncement.mutateAsync(id);
+    } catch {
+      return;
+    }
     setDeleteConfirmId(null);
   };
 

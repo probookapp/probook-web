@@ -112,7 +112,12 @@ export function TenantsPage() {
   const impersonateTenant = useImpersonateTenant();
 
   const handleDelete = async (id: string) => {
-    await deleteTenant.mutateAsync(id);
+    try {
+      await deleteTenant.mutateAsync(id);
+    } catch {
+      // The admin error toast already says why; the dialog stays open.
+      return;
+    }
     setDeleteConfirmId(null);
   };
 
@@ -123,17 +128,25 @@ export function TenantsPage() {
 
   const handleSaveEdit = async () => {
     if (!editTenant) return;
-    await updateTenant.mutateAsync({
-      id: editTenant.id,
-      name: editForm.name,
-      slug: editForm.slug,
-    });
+    try {
+      await updateTenant.mutateAsync({
+        id: editTenant.id,
+        name: editForm.name,
+        slug: editForm.slug,
+      });
+    } catch {
+      return;
+    }
     setEditTenant(null);
   };
 
   const handleImpersonate = async () => {
     if (!impersonateTarget) return;
-    await impersonateTenant.mutateAsync(String(impersonateTarget.id));
+    try {
+      await impersonateTenant.mutateAsync(String(impersonateTarget.id));
+    } catch {
+      return;
+    }
     setImpersonateTarget(null);
     // Full navigation so the impersonation cookie is picked up by the tenant app,
     // and nothing cached by the admin session leaks into it.
@@ -143,10 +156,14 @@ export function TenantsPage() {
 
   const handleToggleStatus = async (tenant: Tenant) => {
     const id = String(tenant.id);
-    if (tenant.status === "suspended") {
-      await activateTenant.mutateAsync(id);
-    } else {
-      await suspendTenant.mutateAsync(id);
+    try {
+      if (tenant.status === "suspended") {
+        await activateTenant.mutateAsync(id);
+      } else {
+        await suspendTenant.mutateAsync(id);
+      }
+    } catch {
+      // Toasted already; nothing else to undo.
     }
   };
 
