@@ -485,21 +485,75 @@ describe("invoiceFromDeliveryNotesSchema", () => {
 });
 
 describe("update schemas", () => {
-  // Zod 4 keeps .default() under .partial(), so an update schema built that way
-  // writes defaults over fields the request never sent: a feature PUT carrying
-  // only plan_ids reopened a restricted module to every client in production.
-  it("never fill in a field the request left out", async () => {
+  // Zod 4 fills a field's .default() even when the request leaves it out (also
+  // under .partial() and .extend()), so an update route validating with a
+  // defaulted schema writes the default over the stored value: a feature PUT
+  // carrying only plan_ids reopened a restricted module to every client in
+  // production, and an invoice edit without shipping_cost zeroed the shipping.
+  //
+  // Every update schema, plus every other schema a PUT/PATCH route validates
+  // with, with the smallest body it accepts. A new update*Schema must be added
+  // here, or the coverage test below fails.
+  const MINIMAL_UPDATE_BODIES: Record<string, Record<string, unknown>> = {
+    // Documents and catalogue (src/app/api/*/[id]/route.ts)
+    updateInvoiceSchema: {},
+    updateQuoteSchema: {},
+    updateDeliveryNoteSchema: {},
+    updateProductSchema: {},
+    updateProductVariantSchema: { name: "Red" },
+    updateProductSupplierSchema: {},
+    updateProductSupplierPriceSchema: { purchase_price: 1 },
+    updatePurchaseOrderSchema: {},
+    updateTagSchema: {},
+    updateContactSchema: {},
+    updatePosPrinterSchema: {},
+    updatePosRegisterSchema: { name: "Till", is_active: true },
+    updatePaymentSchema: { amount: 1, payment_date: "2026-01-01", payment_method: "CASH" },
+    updateUserSchema: { username: "ali", display_name: "Ali", role: "employee", is_active: true },
+    // Admin
+    updatePlanSchema: {},
+    updateCouponSchema: {},
+    updateFeatureSchema: {},
+    updateAnnouncementSchema: {},
+    updateTenantSchema: { name: "Shop" },
+    updatePlatformAdminSchema: {},
+    updateTenantFeaturesSchema: { features: [] },
+    // PUT routes that validate with a schema not named update*
+    categorySchema: { name: "Food" },
+    clientSchema: { name: "Client" },
+    supplierSchema: { name: "Supplier" },
+    expenseSchema: { name: "Rent", amount: 1, date: "2026-01-01" },
+    expenseCategorySchema: { name: "Rent" },
+    reminderSchema: {
+      reminder_type: "email",
+      document_type: "invoice",
+      document_id: "inv-1",
+      scheduled_date: "2026-01-01",
+    },
+    settingsSchema: {},
+    appSettingsSchema: {},
+    productBundleSchema: { components: [] },
+  };
+
+  it("cover every exported update schema", async () => {
     const all = await import("../validations");
-    const checked: string[] = [];
-    for (const [name, schema] of Object.entries(all)) {
-      if (!/^update\w*Schema$/.test(name)) continue;
-      const parsed = (schema as { safeParse: (v: unknown) => { success: boolean; data?: unknown } }).safeParse({});
-      if (!parsed.success) continue; // has required fields: not a partial update
-      checked.push(name);
-      expect(parsed.data, name).toEqual({});
+    const names = Object.keys(all).filter((n) => /^updatew*Schema$/.test(n));
+    const missing = names.filter((n) => !(n in MINIMAL_UPDATE_BODIES));
+    expect(missing, "add these to MINIMAL_UPDATE_BODIES").toEqual([]);
+  });
+
+  it("never fill in a field the request left out", async () => {
+    const all = (await import("../validations")) as unknown as Record<
+      string,
+      { safeParse: (v: unknown) => { success: boolean; data?: unknown; error?: unknown } } | undefined
+    >;
+    for (const [name, input] of Object.entries(MINIMAL_UPDATE_BODIES)) {
+      const schema = all[name];
+      expect(schema, `${name} is not exported`).toBeDefined();
+      const parsed = schema!.safeParse(input);
+      expect(parsed.success, `${name} rejects its minimal body`).toBe(true);
+      const injected = Object.keys(parsed.data as object).filter((k) => !(k in input));
+      expect(injected, `${name} fills in fields the request left out`).toEqual([]);
     }
-    expect(checked).toEqual(
-      expect.arrayContaining(["updatePlanSchema", "updateCouponSchema", "updateFeatureSchema", "updateAnnouncementSchema"])
-    );
   });
 });

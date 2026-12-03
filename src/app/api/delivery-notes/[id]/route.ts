@@ -41,7 +41,6 @@ export const PUT = withAuth(async (req, { tenantId, params, session }) => {
   // Packs arrive as a header plus its components; see src/lib/bundles-server.ts.
   const bundleLines = await normalizeBundleLines(tenantId, body.lines ?? [], { priced: false });
   if (bundleLines instanceof NextResponse) return bundleLines;
-  const lines = bundleLines;
 
   // Tenant-scoped existence check BEFORE any write: without it the old code's
   // unscoped line deleteMany let any tenant wipe another tenant's delivery
@@ -51,33 +50,46 @@ export const PUT = withAuth(async (req, { tenantId, params, session }) => {
     select: { id: true },
   });
   if (!existing) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (
+    body.client_id !== undefined &&
+    !(await prisma.client.findFirst({ where: { tenantId, id: body.client_id }, select: { id: true } }))
+  ) {
+    return NextResponse.json({ error: "Client not found" }, { status: 400 });
+  }
 
+  // Only what the request carries is written: a field left out keeps its
+  // stored value, and an edit without lines keeps the lines.
   const note = await prisma.deliveryNote.update({
     where: { tenantId, id: params?.id },
     data: {
       clientId: body.client_id,
       status: body.status,
-      issueDate: new Date(body.issue_date),
-      deliveryDate: body.delivery_date ? new Date(body.delivery_date) : null,
-      deliveryAddress: body.delivery_address || null,
-      notes: body.notes || null,
-      notesHtml: body.notes_html || null,
+      issueDate: body.issue_date !== undefined ? new Date(body.issue_date) : undefined,
+      deliveryDate:
+        body.delivery_date !== undefined ? (body.delivery_date ? new Date(body.delivery_date) : null) : undefined,
+      deliveryAddress: body.delivery_address !== undefined ? body.delivery_address || null : undefined,
+      notes: body.notes !== undefined ? body.notes || null : undefined,
+      notesHtml: body.notes_html !== undefined ? body.notes_html || null : undefined,
       // Nested deleteMany + create in the SAME atomic update: a failure can no
       // longer leave the note with its lines deleted (audit SALE-3).
-      lines: {
-        deleteMany: {},
-        create: lines.map((line: DeliveryLineInput, idx: number) => ({
-          productId: line.product_id || null,
-          variantId: line.variant_id || null,
-          description: line.description,
-          descriptionHtml: line.description_html || null,
-          quantity: line.quantity,
-          unit: line.unit || "unit",
-          position: line.position ?? idx,
-          isBundleHeader: line.is_bundle_header || false,
-          bundleKey: line.bundle_key || null,
-        })),
-      },
+      ...(body.lines !== undefined
+        ? {
+            lines: {
+              deleteMany: {},
+              create: bundleLines.map((line: DeliveryLineInput, idx: number) => ({
+                productId: line.product_id || null,
+                variantId: line.variant_id || null,
+                description: line.description,
+                descriptionHtml: line.description_html || null,
+                quantity: line.quantity,
+                unit: line.unit || "unit",
+                position: line.position ?? idx,
+                isBundleHeader: line.is_bundle_header || false,
+                bundleKey: line.bundle_key || null,
+              })),
+            },
+          }
+        : {}),
     },
     include: { lines: { orderBy: { position: "asc" } }, client: true, ...TAGS_INCLUDE },
   });

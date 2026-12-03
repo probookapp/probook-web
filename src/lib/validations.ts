@@ -164,6 +164,18 @@ export const productSchema = z.object({
   has_variants: z.boolean().default(false),
 });
 
+// An edit writes only what it carries (zod 4 fills a .default() even under
+// .partial(), so each defaulted field is redeclared without one). quantity is
+// nullable: null, like absent, means "no stock adjustment" — a bare coerce
+// would read it as 0 and empty the shelf.
+export const updateProductSchema = productSchema.partial().extend({
+  unit: z.string().optional(),
+  is_service: z.boolean().optional(),
+  quantity: z.coerce.number().int().min(0).nullable().optional(),
+  purchase_price: positiveNumber.optional(),
+  has_variants: z.boolean().optional(),
+});
+
 // ─── Product Variants ──────────────────────────────────────────────────────
 
 export const productVariantSchema = z.object({
@@ -225,6 +237,9 @@ export const purchaseOrderSchema = z.object({
   notes: optionalString,
   lines: z.array(purchaseOrderLineSchema).min(1, "At least one line is required"),
 });
+
+// Absent fields keep their stored value; lines, when sent, are the full set.
+export const updatePurchaseOrderSchema = purchaseOrderSchema.partial();
 
 export const confirmPurchaseOrderSchema = z.object({
   paid_from_register: z.boolean(),
@@ -294,6 +309,11 @@ export const tagSchema = z.object({
   color: z.enum(TAG_COLORS).default("gray"),
 });
 
+// A rename must not repaint the tag grey, nor a recolour need the name.
+export const updateTagSchema = tagSchema.partial().extend({
+  color: z.enum(TAG_COLORS).optional(),
+});
+
 // ─── Suppliers ──────────────────────────────────────────────────────────────
 
 export const supplierSchema = z.object({
@@ -324,6 +344,10 @@ export const contactSchema = z.object({
   email: optionalEmail,
   phone: optionalString,
   is_primary: z.boolean().default(false),
+});
+
+export const updateContactSchema = contactSchema.partial().extend({
+  is_primary: z.boolean().optional(),
 });
 
 // ─── Expenses ───────────────────────────────────────────────────────────────
@@ -369,6 +393,18 @@ const documentLineSchema = z.object({
   discount_percent: percent.default(0),
   ...bundleLineFields,
 });
+
+// The money fields a quote or an invoice edit may carry. No defaults: an edit
+// that leaves one out (a "change the due date" action) keeps the stored value
+// instead of zeroing the shipping and the discounts.
+const documentMoneyUpdateFields = {
+  shipping_cost: positiveNumber.optional(),
+  shipping_tax_rate: z.coerce.number().min(0).max(100).optional(),
+  down_payment_percent: percent.optional(),
+  down_payment_amount: positiveNumber.optional(),
+  discount_percent: percent.optional(),
+  discount_amount: positiveNumber.optional(),
+};
 
 // ─── Invoices ───────────────────────────────────────────────────────────────
 
@@ -418,21 +454,18 @@ export const createInvoiceSchema = z.object({
   lines: z.array(documentLineSchema).min(1, "At least one line is required"),
 });
 
+// Every field may be left out and then keeps its stored value; lines, when
+// sent, are the invoice's full set (each new line takes the line defaults).
 export const updateInvoiceSchema = z.object({
-  client_id: requiredString("Client ID"),
+  client_id: requiredString("Client ID").optional(),
   // Accepted for backwards compatibility but ignored server-side: only DRAFT
   // invoices are editable and transitions happen via issue/mark-paid.
   status: invoiceStatusEnum.optional(),
-  issue_date: requiredString("Issue date"),
-  due_date: requiredString("Due date"),
+  issue_date: requiredString("Issue date").optional(),
+  due_date: requiredString("Due date").optional(),
   notes: optionalString,
   notes_html: optionalString,
-  shipping_cost: positiveNumber.default(0),
-  shipping_tax_rate: z.coerce.number().min(0).max(100).default(20),
-  down_payment_percent: percent.default(0),
-  down_payment_amount: positiveNumber.default(0),
-  discount_percent: percent.default(0),
-  discount_amount: positiveNumber.default(0),
+  ...documentMoneyUpdateFields,
   // No default: the invoice form never sends it, and a default here turned a
   // down-payment invoice (Factur-X 386) back into a plain one on every edit.
   is_down_payment_invoice: z.boolean().optional(),
@@ -446,7 +479,7 @@ export const updateInvoiceSchema = z.object({
   vat_exemption: z.enum(VAT_EXEMPTIONS).or(z.literal("")).nullable().optional(),
   vat_exemption_note: optionalString,
   parent_quote_id: optionalString,
-  lines: z.array(documentLineSchema).min(1, "At least one line is required"),
+  lines: z.array(documentLineSchema).min(1, "At least one line is required").optional(),
 });
 
 // ─── Quotes ─────────────────────────────────────────────────────────────────
@@ -471,8 +504,14 @@ export const createQuoteSchema = z.object({
   lines: z.array(documentLineSchema).min(1, "At least one line is required"),
 });
 
+// Same rule as updateInvoiceSchema: absent keeps the stored value.
 export const updateQuoteSchema = createQuoteSchema.extend({
-  status: quoteStatusEnum,
+  client_id: requiredString("Client ID").optional(),
+  status: quoteStatusEnum.optional(),
+  issue_date: requiredString("Issue date").optional(),
+  validity_date: requiredString("Validity date").optional(),
+  ...documentMoneyUpdateFields,
+  lines: z.array(documentLineSchema).min(1, "At least one line is required").optional(),
 });
 
 // ─── Payments ───────────────────────────────────────────────────────────────
@@ -527,8 +566,12 @@ export const createDeliveryNoteSchema = z.object({
   lines: z.array(deliveryNoteLineSchema).min(1, "At least one line is required"),
 });
 
+// Same rule as updateInvoiceSchema: absent keeps the stored value.
 export const updateDeliveryNoteSchema = createDeliveryNoteSchema.extend({
-  status: deliveryNoteStatusEnum,
+  client_id: requiredString("Client ID").optional(),
+  status: deliveryNoteStatusEnum.optional(),
+  issue_date: requiredString("Issue date").optional(),
+  lines: z.array(deliveryNoteLineSchema).min(1, "At least one line is required").optional(),
 });
 
 // ─── POS ────────────────────────────────────────────────────────────────────
@@ -982,10 +1025,11 @@ export const appSettingsSchema = z.object({
 
 // ─── Product Suppliers: Update ─────────────────────────────────────────────
 
+// An edit that leaves the price out keeps it rather than zeroing it.
 export const updateProductSupplierSchema = z.object({
-  product_id: requiredString("Product ID"),
-  supplier_id: requiredString("Supplier ID"),
-  purchase_price: positiveNumber.default(0),
+  product_id: requiredString("Product ID").optional(),
+  supplier_id: requiredString("Supplier ID").optional(),
+  purchase_price: positiveNumber.optional(),
 });
 
 export const updateProductSupplierPriceSchema = z.object({
@@ -1020,14 +1064,11 @@ export const posPrinterSchema = z.object({
   is_active: z.boolean().default(true),
 });
 
-export const updatePosPrinterSchema = z.object({
-  printer_name: requiredString("Printer name"),
-  connection_type: requiredString("Connection type"),
-  connection_address: requiredString("Connection address"),
-  register_id: optionalString,
-  paper_width: z.coerce.number().int().default(80),
-  is_default: z.boolean(),
-  is_active: z.boolean(),
+// Absent keeps the stored value: a toggle need not resend the whole printer.
+export const updatePosPrinterSchema = posPrinterSchema.partial().extend({
+  paper_width: z.coerce.number().int().optional(),
+  is_default: z.boolean().optional(),
+  is_active: z.boolean().optional(),
 });
 
 // ─── POS: Sessions ─────────────────────────────────────────────────────────

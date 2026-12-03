@@ -23,8 +23,10 @@ export const PUT = withAuth(async (req, { tenantId, params, session }) => {
     where: { tenantId, id: params?.id },
     data: {
       name: body.name,
-      description: body.description || null,
-      parentId: body.parent_id || null,
+      // A field the request leaves out keeps its stored value (undefined = no
+      // change); only one sent empty is cleared.
+      description: body.description !== undefined ? body.description || null : undefined,
+      parentId: body.parent_id !== undefined ? body.parent_id || null : undefined,
     },
   });
   return NextResponse.json(toSnakeCase(category));

@@ -34,7 +34,9 @@ export const PUT = withAuth(async (req, { tenantId, params, session }) => {
       name: body.name,
       amount: body.amount || 0,
       date: new Date(body.date),
-      notes: body.notes || null,
+      // A field the request leaves out keeps its stored value (undefined = no
+      // change); only one sent empty is cleared.
+      notes: body.notes !== undefined ? body.notes || null : undefined,
       // Left out by an older client: keep what was recorded. The author never
       // changes on an edit — who recorded it is a fact, not a field.
       ...(body.payment_method === undefined ? {} : { paymentMethod: body.payment_method }),

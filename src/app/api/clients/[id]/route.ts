@@ -22,21 +22,23 @@ export const PUT = withAuth(async (req, { tenantId, params, session }) => {
     where: { tenantId, id: params?.id },
     data: {
       name: body.name,
-      email: body.email || null,
-      phone: body.phone || null,
-      address: body.address || null,
-      city: body.city || null,
-      postalCode: body.postal_code || null,
-      country: body.country || null,
-      siret: body.siret || null,
-      vatNumber: body.vat_number || null,
-      nis: body.nis || null,
-      art: body.art || null,
+      // A field the request leaves out keeps its stored value (undefined = no
+      // change); only one sent empty is cleared.
+      email: body.email !== undefined ? body.email || null : undefined,
+      phone: body.phone !== undefined ? body.phone || null : undefined,
+      address: body.address !== undefined ? body.address || null : undefined,
+      city: body.city !== undefined ? body.city || null : undefined,
+      postalCode: body.postal_code !== undefined ? body.postal_code || null : undefined,
+      country: body.country !== undefined ? body.country || null : undefined,
+      siret: body.siret !== undefined ? body.siret || null : undefined,
+      vatNumber: body.vat_number !== undefined ? body.vat_number || null : undefined,
+      nis: body.nis !== undefined ? body.nis || null : undefined,
+      art: body.art !== undefined ? body.art || null : undefined,
       // Left alone when the caller does not send them (older offline clients).
       isConsumer: body.is_consumer ?? undefined,
       legalForm: body.legal_form !== undefined ? body.legal_form || null : undefined,
       activity: body.activity !== undefined ? body.activity || null : undefined,
-      notes: body.notes || null,
+      notes: body.notes !== undefined ? body.notes || null : undefined,
     },
   });
   return NextResponse.json(toSnakeCase(client));

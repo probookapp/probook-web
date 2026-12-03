@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { withAuth, toSnakeCase } from "@/lib/api-utils";
 import { prisma } from "@/lib/db";
-import { calculateDocumentTotals } from "@/lib/document-totals";
+import { calculateDocumentTotals, type TotalsLineInput } from "@/lib/document-totals";
 import { documentLineRows } from "@/lib/bundles";
 import { normalizeBundleLines } from "@/lib/bundles-server";
 import { resolveOperationNature } from "@/lib/operation-nature-server";
@@ -10,7 +10,31 @@ import { flattenTags, TAGS_INCLUDE } from "@/lib/document-tags";
 import { validateBody, isValidationError } from "@/lib/validate";
 import { rejectInvalidLineVariants } from "@/lib/document-line-variants";
 import { updateInvoiceSchema } from "@/lib/validations";
-import { DEFAULT_IS_CASH_SALE } from "@/lib/stamp-duty";
+
+// What the totals need from the lines already stored, for an edit that keeps them.
+async function storedTotalsLines(invoiceId: string): Promise<(TotalsLineInput & { product_id: string | null })[]> {
+  const rows = await prisma.invoiceLine.findMany({
+    where: { invoiceId },
+    select: {
+      productId: true,
+      quantity: true,
+      unitPrice: true,
+      taxRate: true,
+      discountPercent: true,
+      isSubtotalLine: true,
+      isBundleHeader: true,
+    },
+  });
+  return rows.map((l) => ({
+    product_id: l.productId,
+    quantity: l.quantity,
+    unit_price: Number(l.unitPrice),
+    tax_rate: l.taxRate,
+    discount_percent: l.discountPercent,
+    is_subtotal_line: l.isSubtotalLine,
+    is_bundle_header: l.isBundleHeader,
+  }));
+}
 
 
 export const GET = withAuth(async (req, { tenantId, session, params }) => {
@@ -46,7 +70,14 @@ export const PUT = withAuth(async (req, { session, tenantId, params }) => {
   // (audit SEC-3).
   const existing = await prisma.invoice.findFirst({
     where: { tenantId, id: params?.id },
-    select: { id: true, status: true },
+    select: {
+      id: true,
+      status: true,
+      shippingCost: true,
+      shippingTaxRate: true,
+      discountPercent: true,
+      discountAmount: true,
+    },
   });
   if (!existing) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
@@ -60,8 +91,26 @@ export const PUT = withAuth(async (req, { session, tenantId, params }) => {
     );
   }
 
-  const lines = bundleLines;
-  const operationNature = await resolveOperationNature(tenantId, body.operation_nature, bundleLines);
+  // Only what the request carries is written: a field left out keeps its
+  // stored value, and an edit without lines keeps the lines.
+  if (
+    body.client_id !== undefined &&
+    !(await prisma.client.findFirst({ where: { tenantId, id: body.client_id }, select: { id: true } }))
+  ) {
+    return NextResponse.json({ error: "Client not found" }, { status: 400 });
+  }
+  const sentLines = body.lines !== undefined ? bundleLines : null;
+  const lines = sentLines ?? (await storedTotalsLines(existing.id));
+  const shippingCost = body.shipping_cost ?? Number(existing.shippingCost);
+  const shippingTaxRate = body.shipping_tax_rate ?? existing.shippingTaxRate;
+  const discountPercent = body.discount_percent ?? existing.discountPercent;
+  const discountAmount = body.discount_amount ?? Number(existing.discountAmount);
+  // The nature is derived from the lines unless chosen; with neither sent, the
+  // stored one stands.
+  const operationNature =
+    body.operation_nature === undefined && !sentLines
+      ? undefined
+      : await resolveOperationNature(tenantId, body.operation_nature, lines);
   // Rounding follows the tenant's currency (millimes vs centimes).
   const settings = await prisma.companySettings.findFirst({
     where: { tenantId },
@@ -69,10 +118,10 @@ export const PUT = withAuth(async (req, { session, tenantId, params }) => {
   });
   const totals = calculateDocumentTotals({
     lines,
-    shippingCost: body.shipping_cost || 0,
-    shippingTaxRate: body.shipping_tax_rate ?? 20,
-    discountPercent: body.discount_percent || 0,
-    discountAmount: body.discount_amount || 0,
+    shippingCost,
+    shippingTaxRate,
+    discountPercent,
+    discountAmount,
     currency: settings?.currency,
   });
 
@@ -83,27 +132,27 @@ export const PUT = withAuth(async (req, { session, tenantId, params }) => {
     where: { tenantId, id: params?.id, status: "DRAFT" },
     data: {
       clientId: body.client_id,
-      issueDate: new Date(body.issue_date),
-      dueDate: new Date(body.due_date),
+      issueDate: body.issue_date !== undefined ? new Date(body.issue_date) : undefined,
+      dueDate: body.due_date !== undefined ? new Date(body.due_date) : undefined,
       subtotal: totals.subtotal,
       taxAmount: totals.taxAmount,
       total: totals.total,
-      isCashSale: body.is_cash_sale ?? DEFAULT_IS_CASH_SALE,
-      stampDutyExempt: body.stamp_duty_exempt ?? false,
+      isCashSale: body.is_cash_sale,
+      stampDutyExempt: body.stamp_duty_exempt,
       stampDuty: 0,
       paymentMethod: body.payment_method !== undefined ? body.payment_method || null : undefined,
       deliveryAddress: body.delivery_address !== undefined ? body.delivery_address || null : undefined,
       operationNature,
       vatExemption: body.vat_exemption !== undefined ? body.vat_exemption || null : undefined,
       vatExemptionNote: body.vat_exemption_note !== undefined ? body.vat_exemption_note || null : undefined,
-      notes: body.notes || null,
-      notesHtml: body.notes_html || null,
-      shippingCost: body.shipping_cost || 0,
-      shippingTaxRate: body.shipping_tax_rate ?? 20,
-      downPaymentPercent: body.down_payment_percent || 0,
-      downPaymentAmount: body.down_payment_amount || 0,
-      discountPercent: body.discount_percent || 0,
-      discountAmount: body.discount_amount || 0,
+      notes: body.notes !== undefined ? body.notes || null : undefined,
+      notesHtml: body.notes_html !== undefined ? body.notes_html || null : undefined,
+      shippingCost,
+      shippingTaxRate,
+      downPaymentPercent: body.down_payment_percent,
+      downPaymentAmount: body.down_payment_amount,
+      discountPercent,
+      discountAmount,
       // Kept as stored unless the request carries them: the invoice form
       // sends neither, and editing must not unlink the quote or the
       // down-payment nature.
@@ -111,10 +160,9 @@ export const PUT = withAuth(async (req, { session, tenantId, params }) => {
       ...(body.parent_quote_id !== undefined ? { parentQuoteId: body.parent_quote_id || null } : {}),
       // Nested deleteMany + create in the SAME atomic update: a failure can no
       // longer leave the invoice with its lines deleted (audit SALE-3).
-      lines: {
-        deleteMany: {},
-        create: documentLineRows(lines, settings?.currency),
-      },
+      ...(sentLines
+        ? { lines: { deleteMany: {}, create: documentLineRows(sentLines, settings?.currency) } }
+        : {}),
     },
     include: { lines: { orderBy: { position: "asc" } }, client: true, payments: true, ...TAGS_INCLUDE },
   });

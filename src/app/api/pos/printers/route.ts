@@ -19,6 +19,12 @@ export const POST = withAuth(async (req, { tenantId, session }) => {
   const body = await validateBody(req, posPrinterSchema);
   if (isValidationError(body)) return body;
   const registerId = body.register_id || null;
+  // A register from another business would attach this printer across the
+  // tenant boundary.
+  if (registerId && !(await prisma.posRegister.findFirst({ where: { tenantId, id: registerId }, select: { id: true } }))) {
+    return NextResponse.json({ error: "Register not found" }, { status: 400 });
+  }
+
   const config = await prisma.$transaction(async (tx) => {
     // At most one default printer per register (null register = the tenant-wide scope).
     if (body.is_default) {

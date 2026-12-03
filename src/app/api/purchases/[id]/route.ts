@@ -3,7 +3,7 @@ import { withAuth, toSnakeCase } from "@/lib/api-utils";
 import { prisma } from "@/lib/db";
 import { validateBody, isValidationError } from "@/lib/validate";
 import { rejectUnstockableProducts } from "@/lib/bundles-server";
-import { purchaseOrderSchema } from "@/lib/validations";
+import { updatePurchaseOrderSchema } from "@/lib/validations";
 import { requirePermission } from "@/lib/permissions-server";
 import { refreshOrderPaymentStatus } from "@/lib/supplier-account";
 
@@ -43,15 +43,31 @@ export const PUT = withAuth(async (req, { tenantId, params, session }) => {
     return NextResponse.json({ error: "Only PENDING orders can be updated" }, { status: 400 });
   }
 
-  const body = await validateBody(req, purchaseOrderSchema);
+  // Only what the request carries is written: a field left out keeps its
+  // stored value, and an edit without lines keeps the lines and their totals.
+  const body = await validateBody(req, updatePurchaseOrderSchema);
   if (isValidationError(body)) return body;
 
-  const lines = body.lines || [];
-  const unstockable = await rejectUnstockableProducts(tenantId, lines.map((l) => l.product_id));
-  if (unstockable) return unstockable;
+  // The supplier and the location sent must be this tenant's (audit TEN-1).
+  const [supplier, location] = await Promise.all([
+    body.supplier_id === undefined
+      ? true
+      : prisma.supplier.findFirst({ where: { tenantId, id: body.supplier_id }, select: { id: true } }),
+    !body.location_id
+      ? true
+      : prisma.location.findFirst({ where: { tenantId, id: body.location_id }, select: { id: true } }),
+  ]);
+  if (!supplier) return NextResponse.json({ error: "Supplier not found" }, { status: 400 });
+  if (!location) return NextResponse.json({ error: "Location not found" }, { status: 400 });
+
+  const lines = body.lines;
+  if (lines) {
+    const unstockable = await rejectUnstockableProducts(tenantId, lines.map((l) => l.product_id));
+    if (unstockable) return unstockable;
+  }
   let subtotal = 0;
   let taxAmount = 0;
-  for (const line of lines) {
+  for (const line of lines ?? []) {
     const lineSubtotal = line.quantity * line.unit_price;
     const lineTax = lineSubtotal * (line.tax_rate || 0) / 100;
     subtotal += lineSubtotal;
@@ -59,36 +75,41 @@ export const PUT = withAuth(async (req, { tenantId, params, session }) => {
   }
   const total = subtotal + taxAmount;
 
-  await prisma.purchaseOrderLine.deleteMany({ where: { orderId: params?.id } });
-
   const order = await prisma.purchaseOrder.update({
-    where: { tenantId, id: params?.id },
+    where: { tenantId, id: existing.id },
     data: {
       supplierId: body.supplier_id,
-      orderDate: body.order_date ? new Date(body.order_date) : existing.orderDate,
-      locationId: body.location_id || null,
-      subtotal,
-      taxAmount,
-      total,
-      notes: body.notes || null,
-      lines: {
-        create: lines.map((l: LineInput) => {
-          const lineSubtotal = l.quantity * l.unit_price;
-          const lineTax = lineSubtotal * (l.tax_rate || 0) / 100;
-          return {
-            productId: l.product_id,
-            variantId: l.variant_id || null,
-            quantity: l.quantity,
-            unitPrice: l.unit_price,
-            previousPrice: l.previous_price ?? null,
-            useAveragePrice: l.use_average_price || false,
-            taxRate: l.tax_rate || 0,
-            subtotal: lineSubtotal,
-            taxAmount: lineTax,
-            total: lineSubtotal + lineTax,
-          };
-        }),
-      },
+      orderDate: body.order_date ? new Date(body.order_date) : undefined,
+      locationId: body.location_id !== undefined ? body.location_id || null : undefined,
+      notes: body.notes !== undefined ? body.notes || null : undefined,
+      ...(lines
+        ? {
+            subtotal,
+            taxAmount,
+            total,
+            // Nested deleteMany + create in the same atomic update: a failure
+            // can no longer leave the order without its lines.
+            lines: {
+              deleteMany: {},
+              create: lines.map((l: LineInput) => {
+                const lineSubtotal = l.quantity * l.unit_price;
+                const lineTax = lineSubtotal * (l.tax_rate || 0) / 100;
+                return {
+                  productId: l.product_id,
+                  variantId: l.variant_id || null,
+                  quantity: l.quantity,
+                  unitPrice: l.unit_price,
+                  previousPrice: l.previous_price ?? null,
+                  useAveragePrice: l.use_average_price || false,
+                  taxRate: l.tax_rate || 0,
+                  subtotal: lineSubtotal,
+                  taxAmount: lineTax,
+                  total: lineSubtotal + lineTax,
+                };
+              }),
+            },
+          }
+        : {}),
     },
     include: { lines: true },
   });

@@ -83,6 +83,17 @@ export const POST = withAuth(async (req, { tenantId, session }) => {
   const body = await validateBody(req, purchaseOrderSchema);
   if (isValidationError(body)) return body;
 
+  // The supplier and the receiving location must be this business's own:
+  // ids from another tenant would link its records across the boundary.
+  const [supplier, location] = await Promise.all([
+    prisma.supplier.findFirst({ where: { tenantId, id: body.supplier_id }, select: { id: true } }),
+    body.location_id
+      ? prisma.location.findFirst({ where: { tenantId, id: body.location_id }, select: { id: true } })
+      : Promise.resolve({ id: null }),
+  ]);
+  if (!supplier) return NextResponse.json({ error: "Supplier not found" }, { status: 400 });
+  if (!location) return NextResponse.json({ error: "Location not found" }, { status: 400 });
+
   const lines = body.lines || [];
   const unstockable = await rejectUnstockableProducts(tenantId, lines.map((l) => l.product_id));
   if (unstockable) return unstockable;

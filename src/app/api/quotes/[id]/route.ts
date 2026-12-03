@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { withAuth, toSnakeCase } from "@/lib/api-utils";
 import { prisma } from "@/lib/db";
-import { calculateDocumentTotals } from "@/lib/document-totals";
+import { calculateDocumentTotals, type TotalsLineInput } from "@/lib/document-totals";
 import { documentLineRows } from "@/lib/bundles";
 import { normalizeBundleLines } from "@/lib/bundles-server";
 import { validateBody, isValidationError } from "@/lib/validate";
@@ -12,6 +12,28 @@ import { flattenTags, TAGS_INCLUDE } from "@/lib/document-tags";
 import { ownTagIds } from "@/lib/document-tags-server";
 import { CONVERTED_INVOICE_INCLUDE } from "@/lib/quote-conversion";
 
+// What the totals need from the lines already stored, for an edit that keeps them.
+async function storedTotalsLines(quoteId: string): Promise<TotalsLineInput[]> {
+  const rows = await prisma.quoteLine.findMany({
+    where: { quoteId },
+    select: {
+      quantity: true,
+      unitPrice: true,
+      taxRate: true,
+      discountPercent: true,
+      isSubtotalLine: true,
+      isBundleHeader: true,
+    },
+  });
+  return rows.map((l) => ({
+    quantity: l.quantity,
+    unit_price: Number(l.unitPrice),
+    tax_rate: l.taxRate,
+    discount_percent: l.discountPercent,
+    is_subtotal_line: l.isSubtotalLine,
+    is_bundle_header: l.isBundleHeader,
+  }));
+}
 
 export const GET = withAuth(async (req, { tenantId, session, params }) => {
   const denied = await requirePermission(session, "quotes", "view");
@@ -40,29 +62,42 @@ export const PUT = withAuth(async (req, { tenantId, params, session }) => {
   // Packs arrive as a header plus its components; see src/lib/bundles-server.ts.
   const bundleLines = await normalizeBundleLines(tenantId, body.lines ?? [], { priced: true });
   if (bundleLines instanceof NextResponse) return bundleLines;
-  const lines = bundleLines;
-  // Rounding follows the tenant's currency (millimes vs centimes).
-  const settings = await prisma.companySettings.findFirst({
-    where: { tenantId },
-    select: { currency: true },
-  });
-  const totals = calculateDocumentTotals({
-    lines,
-    shippingCost: body.shipping_cost || 0,
-    shippingTaxRate: body.shipping_tax_rate ?? 20,
-    discountPercent: body.discount_percent || 0,
-    discountAmount: body.discount_amount || 0,
-    currency: settings?.currency,
-  });
 
   // Tenant-scoped existence check BEFORE any write: without it the old code's
   // unscoped line deleteMany let any tenant wipe another tenant's quote lines
   // (audit SEC-3).
   const existing = await prisma.quote.findFirst({
     where: { tenantId, id: params?.id },
-    select: { id: true },
+    select: { id: true, shippingCost: true, shippingTaxRate: true, discountPercent: true, discountAmount: true },
   });
   if (!existing) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (
+    body.client_id !== undefined &&
+    !(await prisma.client.findFirst({ where: { tenantId, id: body.client_id }, select: { id: true } }))
+  ) {
+    return NextResponse.json({ error: "Client not found" }, { status: 400 });
+  }
+
+  // Only what the request carries is written: a field left out keeps its
+  // stored value, and an edit without lines keeps the lines.
+  const sentLines = body.lines !== undefined ? bundleLines : null;
+  const shippingCost = body.shipping_cost ?? Number(existing.shippingCost);
+  const shippingTaxRate = body.shipping_tax_rate ?? existing.shippingTaxRate;
+  const discountPercent = body.discount_percent ?? existing.discountPercent;
+  const discountAmount = body.discount_amount ?? Number(existing.discountAmount);
+  // Rounding follows the tenant's currency (millimes vs centimes).
+  const settings = await prisma.companySettings.findFirst({
+    where: { tenantId },
+    select: { currency: true },
+  });
+  const totals = calculateDocumentTotals({
+    lines: sentLines ?? (await storedTotalsLines(existing.id)),
+    shippingCost,
+    shippingTaxRate,
+    discountPercent,
+    discountAmount,
+    currency: settings?.currency,
+  });
 
   // Absent means "leave the labels alone" (an older client, an offline replay
   // written before tags existed); an empty array means "remove them all".
@@ -74,28 +109,27 @@ export const PUT = withAuth(async (req, { tenantId, params, session }) => {
     data: {
       clientId: body.client_id,
       status: body.status,
-      issueDate: new Date(body.issue_date),
-      validityDate: new Date(body.validity_date),
+      issueDate: body.issue_date !== undefined ? new Date(body.issue_date) : undefined,
+      validityDate: body.validity_date !== undefined ? new Date(body.validity_date) : undefined,
       subtotal: totals.subtotal,
       taxAmount: totals.taxAmount,
       total: totals.total,
-      notes: body.notes || null,
-      notesHtml: body.notes_html || null,
-      shippingCost: body.shipping_cost || 0,
-      shippingTaxRate: body.shipping_tax_rate ?? 20,
-      downPaymentPercent: body.down_payment_percent || 0,
-      downPaymentAmount: body.down_payment_amount || 0,
-      discountPercent: body.discount_percent || 0,
-      discountAmount: body.discount_amount || 0,
+      notes: body.notes !== undefined ? body.notes || null : undefined,
+      notesHtml: body.notes_html !== undefined ? body.notes_html || null : undefined,
+      shippingCost,
+      shippingTaxRate,
+      downPaymentPercent: body.down_payment_percent,
+      downPaymentAmount: body.down_payment_amount,
+      discountPercent,
+      discountAmount,
       ...(tagIds === null
         ? {}
         : { tags: { deleteMany: {}, create: tagIds.map((tagId) => ({ tagId })) } }),
       // Nested deleteMany + create in the SAME atomic update: a failure can no
       // longer leave the quote with its lines deleted (audit SALE-3).
-      lines: {
-        deleteMany: {},
-        create: documentLineRows(lines, settings?.currency),
-      },
+      ...(sentLines
+        ? { lines: { deleteMany: {}, create: documentLineRows(sentLines, settings?.currency) } }
+        : {}),
     },
     include: { lines: { orderBy: { position: "asc" } }, client: true, ...TAGS_INCLUDE },
   });

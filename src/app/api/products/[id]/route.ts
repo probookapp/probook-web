@@ -3,9 +3,12 @@ import { withAuth, toSnakeCase } from "@/lib/api-utils";
 import { prisma } from "@/lib/db";
 import { applyStockChange, getProductQuantities } from "@/lib/stock";
 import { validateBody, isValidationError } from "@/lib/validate";
-import { productSchema } from "@/lib/validations";
+import { updateProductSchema } from "@/lib/validations";
 import { requirePermission } from "@/lib/permissions-server";
 import { withBundleDetails } from "@/lib/bundles-server";
+
+// A field the request left out stays as stored (undefined); one sent empty is cleared.
+const orNull = (v: string | null | undefined) => (v === undefined ? undefined : v || null);
 
 export const GET = withAuth(async (req, { tenantId, params }) => {
   const product = await prisma.product.findFirst({
@@ -31,19 +34,12 @@ export const GET = withAuth(async (req, { tenantId, params }) => {
 export const PUT = withAuth(async (req, { tenantId, params, session }) => {
   const denied = await requirePermission(session, "products", "edit");
   if (denied) return denied;
-  // productSchema defaults an omitted quantity to 0, so an "omitted vs explicit
-  // 0" check must look at the raw body before validation fills the default —
-  // otherwise an update that never mentions quantity wipes stock to zero.
-  const rawBody = (await req
-    .clone()
-    .json()
-    .catch(() => null)) as Record<string, unknown> | null;
-  const hasQuantity =
-    !!rawBody && rawBody.quantity !== undefined && rawBody.quantity !== null;
-  const body = await validateBody(req, productSchema);
+  // Only what the request carries is written: a field left out keeps its
+  // stored value (updateProductSchema has no defaults to fill it in).
+  const body = await validateBody(req, updateProductSchema);
   if (isValidationError(body)) return body;
+  const hasQuantity = body.quantity !== undefined && body.quantity !== null;
   const productId = params?.id as string;
-  const prices = body.prices || [];
 
   const existing = await prisma.product.findFirst({
     where: { tenantId, id: productId },
@@ -59,11 +55,14 @@ export const PUT = withAuth(async (req, { tenantId, params, session }) => {
   // A pack has no shelf of its own: the count shown for it is what its
   // components make up, never something to adjust.
   const quantityDelta =
-    hasQuantity && !existing.isBundle ? body.quantity - (baseline.get(productId) ?? 0) : 0;
+    hasQuantity && !existing.isBundle ? (body.quantity ?? 0) - (baseline.get(productId) ?? 0) : 0;
 
   const product = await prisma.$transaction(async (tx) => {
-    // Delete existing prices and recreate atomically
-    await tx.productPrice.deleteMany({ where: { productId, tenantId } });
+    // Sent prices are the full list: delete the stored ones and recreate
+    // atomically. No prices in the request leaves them alone.
+    if (body.prices !== undefined) {
+      await tx.productPrice.deleteMany({ where: { productId, tenantId } });
+    }
 
     // Record a manual adjustment for a direct quantity edit. applyStockChange sets
     // the new balance, so quantity is intentionally omitted from the update below.
@@ -83,19 +82,19 @@ export const PUT = withAuth(async (req, { tenantId, params, session }) => {
       where: { tenantId, id: productId },
       data: {
         designation: body.designation,
-        description: body.description || null,
-        descriptionHtml: body.description_html || null,
+        description: orNull(body.description),
+        descriptionHtml: orNull(body.description_html),
         unitPrice: body.unit_price,
-        taxRate: body.tax_rate ?? 20.0,
-        unit: body.unit || "unit",
-        reference: body.reference || null,
-        barcode: body.barcode || null,
-        isService: existing.isBundle ? false : body.is_service || false,
-        categoryId: body.category_id || null,
-        purchasePrice: body.purchase_price ?? 0,
-        hasVariants: body.has_variants || false,
-        prices: prices.length > 0 ? {
-          create: prices.map((p: { label: string; price: number }) => ({
+        taxRate: body.tax_rate,
+        unit: body.unit !== undefined ? body.unit || "unit" : undefined,
+        reference: orNull(body.reference),
+        barcode: orNull(body.barcode),
+        isService: existing.isBundle ? false : body.is_service,
+        categoryId: orNull(body.category_id),
+        purchasePrice: body.purchase_price,
+        hasVariants: body.has_variants,
+        prices: body.prices?.length ? {
+          create: body.prices.map((p: { label: string; price: number }) => ({
             tenantId,
             label: p.label,
             price: p.price,

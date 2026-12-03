@@ -3,13 +3,14 @@ import { withAuth, toSnakeCase } from "@/lib/api-utils";
 import { prisma } from "@/lib/db";
 import { Prisma } from "@/generated/prisma/client";
 import { validateBody, isValidationError } from "@/lib/validate";
-import { tagSchema } from "@/lib/validations";
+import { updateTagSchema } from "@/lib/validations";
 import { requirePermission } from "@/lib/permissions-server";
 
 export const PUT = withAuth(async (req, { tenantId, params, session }) => {
   const denied = await requirePermission(session, "quotes", "edit");
   if (denied) return denied;
-  const body = await validateBody(req, tagSchema);
+  // A rename keeps the colour and a recolour the name: only what is sent changes.
+  const body = await validateBody(req, updateTagSchema);
   if (isValidationError(body)) return body;
 
   // Scoped find before the update: `update` on a composite where would
@@ -17,13 +18,15 @@ export const PUT = withAuth(async (req, { tenantId, params, session }) => {
   const tag = await prisma.tag.findFirst({ where: { tenantId, id: params?.id } });
   if (!tag) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  const clash = await prisma.tag.findFirst({
-    where: {
-      tenantId,
-      id: { not: tag.id },
-      name: { equals: body.name, mode: "insensitive" },
-    },
-  });
+  const clash =
+    body.name !== undefined &&
+    (await prisma.tag.findFirst({
+      where: {
+        tenantId,
+        id: { not: tag.id },
+        name: { equals: body.name, mode: "insensitive" },
+      },
+    }));
   if (clash) {
     return NextResponse.json({ error: "A tag with that name already exists" }, { status: 409 });
   }

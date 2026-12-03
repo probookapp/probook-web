@@ -22,10 +22,12 @@ export const PUT = withAuth(async (req, { tenantId, params, session }) => {
     where: { tenantId, id: params?.id },
     data: {
       name: body.name,
-      email: body.email || null,
-      phone: body.phone || null,
-      address: body.address || null,
-      notes: body.notes || null,
+      // A field the request leaves out keeps its stored value (undefined = no
+      // change); only one sent empty is cleared.
+      email: body.email !== undefined ? body.email || null : undefined,
+      phone: body.phone !== undefined ? body.phone || null : undefined,
+      address: body.address !== undefined ? body.address || null : undefined,
+      notes: body.notes !== undefined ? body.notes || null : undefined,
       ...(body.opening_balance !== undefined ? { openingBalance: body.opening_balance } : {}),
     },
   });
