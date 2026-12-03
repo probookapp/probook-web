@@ -5,7 +5,20 @@ import { toSnakeCase, withAuth } from "@/lib/api-utils";
 import { validateBody, isValidationError } from "@/lib/validate";
 import { subscriptionRequestSchema } from "@/lib/validations";
 import { checkSeatCeiling, checkSeatCount, seatCeilingError } from "@/lib/plan-downgrade";
-import { priceComposition, createComposedPlan } from "@/lib/alacarte-server";
+import { priceComposition, createComposedPlan, readRate } from "@/lib/alacarte-server";
+import { couponValueIn, type CouponTerms } from "@/lib/plan-pricing";
+
+const COUPON_TAKEN = "COUPON_TAKEN";
+
+function couponInvalid() {
+  return NextResponse.json({ error: "This coupon code is not valid", code: "COUPON_INVALID" }, { status: 400 });
+}
+
+/** A fixed amount must be expressible in the billing currency to mean anything. */
+async function couponFits(coupon: CouponTerms, billingCurrency: string) {
+  if (coupon.discountType === "percentage") return true;
+  return couponValueIn(coupon, billingCurrency, await readRate(billingCurrency)) !== null;
+}
 
 export const POST = withAuth(async (req: NextRequest, ctx) => {
   // Only tenant admins can submit subscription requests
@@ -70,6 +83,26 @@ export const POST = withAuth(async (req: NextRequest, ctx) => {
     );
   }
 
+  // A code that cannot apply is refused now, while the customer is on the
+  // screen: stored as typed, it used to be dropped silently at approval and
+  // the request billed at full price with nobody told. Checked before a
+  // composed offer is minted, so a refusal leaves nothing behind.
+  const couponCode = coupon_code ? normalizeCouponCode(coupon_code) : null;
+  const coupon = couponCode
+    ? await prisma.coupon.findUnique({ where: { code: couponCode }, include: { planRestrictions: true } })
+    : null;
+  if (couponCode) {
+    const usable =
+      coupon &&
+      coupon.isActive &&
+      (!coupon.expiresAt || coupon.expiresAt > new Date()) &&
+      (coupon.maxUses === null || coupon.currentUses < coupon.maxUses) &&
+      // A composed offer is a plan of its own: no restriction can name it.
+      (coupon.planRestrictions.length === 0 ||
+        (!composition && coupon.planRestrictions.some((r) => r.planId === plan_id)));
+    if (!usable) return couponInvalid();
+  }
+
   let targetPlanId: string;
   // The currency the offer was quoted in, or the offer's own when the page did
   // not say — never a currency assumed on the customer's behalf.
@@ -82,6 +115,7 @@ export const POST = withAuth(async (req: NextRequest, ctx) => {
     if ("error" in priced) {
       return NextResponse.json(priced, { status: 400 });
     }
+    if (coupon && !(await couponFits(coupon, priced.currency))) return couponInvalid();
     const plan = await createComposedPlan(
       ctx.tenantId,
       composition,
@@ -104,34 +138,51 @@ export const POST = withAuth(async (req: NextRequest, ctx) => {
     }
     targetPlanId = plan.id;
     quotedCurrency = currency || plan.currency;
+    if (coupon && !(await couponFits(coupon, quotedCurrency))) return couponInvalid();
   }
 
-  // A code that cannot apply is refused now, while the customer is on the
-  // screen: stored as typed, it used to be dropped silently at approval and
-  // the request billed at full price with nobody told.
-  const couponCode = coupon_code ? normalizeCouponCode(coupon_code) : null;
-  if (couponCode) {
-    const coupon = await prisma.coupon.findUnique({ where: { code: couponCode } });
-    const usable =
-      coupon &&
-      coupon.isActive &&
-      (!coupon.expiresAt || coupon.expiresAt > new Date()) &&
-      (coupon.maxUses === null || coupon.currentUses < coupon.maxUses);
-    if (!usable) {
-      return NextResponse.json({ error: "This coupon code is not valid", code: "COUPON_INVALID" }, { status: 400 });
-    }
+  // The coupon's terms are frozen on the request and one use is reserved now:
+  // what the customer was promised on this screen is what the approval gives,
+  // even if the code expires or runs out in between. A rejection gives the use
+  // back.
+  let request;
+  try {
+    request = await prisma.$transaction(async (tx) => {
+      if (coupon) {
+        const reserved = await tx.coupon.updateMany({
+          where: {
+            id: coupon.id,
+            isActive: true,
+            ...(coupon.maxUses !== null ? { currentUses: { lt: coupon.maxUses } } : {}),
+          },
+          data: { currentUses: { increment: 1 } },
+        });
+        if (reserved.count === 0) throw new Error(COUPON_TAKEN);
+      }
+      return tx.subscriptionRequest.create({
+        data: {
+          tenantId: ctx.tenantId,
+          requestType: request_type,
+          targetPlanId,
+          billingCycle: billing_cycle,
+          currency: quotedCurrency,
+          couponCode,
+          ...(coupon
+            ? {
+                couponId: coupon.id,
+                couponDiscountType: coupon.discountType,
+                couponDiscountValue: coupon.discountValue,
+                couponCurrency: coupon.currency,
+              }
+            : {}),
+        },
+      });
+    });
+  } catch (error) {
+    // The last use went to someone else between the check and now.
+    if (error instanceof Error && error.message === COUPON_TAKEN) return couponInvalid();
+    throw error;
   }
-
-  const request = await prisma.subscriptionRequest.create({
-    data: {
-      tenantId: ctx.tenantId,
-      requestType: request_type,
-      targetPlanId,
-      billingCycle: billing_cycle,
-      currency: quotedCurrency,
-      couponCode,
-    },
-  });
 
   return NextResponse.json(toSnakeCase(request), { status: 201 });
 });

@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { signUp } from "./helpers";
 import { apiPost } from "./api-helpers";
-import { setupPlatformAdmin, adminGet, adminPost, adminPut, createTestPlan } from "./admin-helpers";
+import { setupPlatformAdmin, adminGet, adminPost, adminPut, adminDelete, createTestPlan } from "./admin-helpers";
 
 /**
  * A coupon, from the code typed on the subscription screen to the price billed.
@@ -80,6 +80,19 @@ async function subscribe(page: Page, planId: string, currency: string, couponCod
   );
   expect(approved.status).toBe(200);
   return approved.body.subscription as AnyRecord;
+}
+
+/** A request carrying a code that cannot apply to it is refused on the spot. */
+async function expectRefused(page: Page, planId: string, couponCode: string) {
+  const res = await apiPost(page, "/api/subscription/request", {
+    plan_id: planId,
+    billing_cycle: "yearly",
+    request_type: "new",
+    currency: "DZD",
+    coupon_code: couponCode,
+  });
+  expect(res.status).toBe(400);
+  expect(res.body.code).toBe("COUPON_INVALID");
 }
 
 test.describe("coupons", () => {
@@ -164,10 +177,9 @@ test.describe("coupons", () => {
     });
     expect(check.body.valid).toBe(false);
 
-    // And if the code is sent anyway, dirhams are not taken off dinars.
-    const subscription = await subscribe(page, planId, "DZD", code);
-    expect(subscription.price_at_purchase).toBe(1_000_000);
-    expect(subscription.discount_amount).toBe(0);
+    // And if the code is sent anyway, the request is refused: dirhams are
+    // not taken off dinars, and not dropped silently at approval either.
+    await expectRefused(page, planId, code);
   });
 
   test("a coupon kept to one offer says which, and is not taken off another", async ({ page }) => {
@@ -206,10 +218,9 @@ test.describe("coupons", () => {
     });
     expect(onIt.body).toMatchObject({ valid: true, discount_amount: 200_000 });
 
-    // Sent with the other offer anyway, it is not applied to it.
-    const subscription = await subscribe(page, otherPlanId, "DZD", code);
-    expect(subscription.discount_amount).toBe(0);
-    expect(subscription.price_at_purchase).toBe(1_000_000);
+    // Sent with the other offer anyway, the request is refused rather than
+    // billed at full price with the code quietly dropped.
+    await expectRefused(page, otherPlanId, code);
   });
 
   test("a percentage is taken off the chosen cycle's price", async ({ page }) => {
@@ -255,6 +266,58 @@ test.describe("coupons", () => {
     // Requested in lower case, billed with the discount.
     const subscription = await subscribe(page, planId, "DZD", code.toLowerCase());
     expect(Number(subscription.discount_amount)).toBe(100_000);
+  });
+
+  test("the discount is frozen at the request; a coupon switched off since is the admin's call", async ({ page }) => {
+    const planId = await setup(page);
+    const code = await createCoupon(page, { discount_type: "percentage", discount_value: 10, currency: "DZD", max_uses: 1 });
+    const couponOf = async () =>
+      ((await adminGet(page, "/api/admin/coupons")).body as unknown as AnyRecord[]).find((c) => c.code === code)!;
+    const request = async () => {
+      const res = await apiPost(page, "/api/subscription/request", {
+        plan_id: planId,
+        billing_cycle: "yearly",
+        request_type: "new",
+        currency: "DZD",
+        coupon_code: code,
+      });
+      expect(res.status, JSON.stringify(res.body).slice(0, 200)).toBe(201);
+      return String(res.body.id);
+    };
+
+    // The request reserves the only use: the code is spent for anyone else.
+    const first = await request();
+    expect((await couponOf()).current_uses).toBe(1);
+    // Rejected: the use goes back.
+    expect((await adminPost(page, `/api/admin/subscription-requests/${first}/reject`, {})).status).toBe(200);
+    expect((await couponOf()).current_uses).toBe(0);
+
+    // Requested at 10 %, then the coupon is changed to 50 %: the customer
+    // gets what the screen showed, not the new figure.
+    const second = await request();
+    const coupon = await couponOf();
+    expect((await adminPut(page, `/api/admin/coupons/${coupon.id}`, { discount_value: 50 })).status).toBe(200);
+    const approved = await adminPost(page, `/api/admin/subscription-requests/${second}/approve`);
+    expect(approved.status).toBe(200);
+    expect(Number((approved.body.subscription as AnyRecord).discount_amount)).toBe(100_000);
+    // Redeemed once, at the request, not again at approval.
+    expect((await couponOf()).current_uses).toBe(1);
+
+    // Switched off after a request: the approval stops and asks.
+    expect((await adminPut(page, `/api/admin/coupons/${coupon.id}`, { max_uses: 5 })).status).toBe(200);
+    const third = await request();
+    expect((await adminDelete(page, `/api/admin/coupons/${coupon.id}`)).status).toBe(204);
+    const asked = await adminPost(page, `/api/admin/subscription-requests/${third}/approve`);
+    expect(asked.status).toBe(409);
+    expect(asked.body).toMatchObject({ code: "COUPON_DISABLED", coupon_code: code });
+    // Billed without it: full price, and the reserved use goes back.
+    const dropped = await adminPost(page, `/api/admin/subscription-requests/${third}/approve`, { coupon_decision: "drop" });
+    expect(dropped.status).toBe(200);
+    expect(Number((dropped.body.subscription as AnyRecord).discount_amount)).toBe(0);
+    expect(Number((dropped.body.subscription as AnyRecord).price_at_purchase)).toBe(1_000_000);
+    expect((await couponOf()).current_uses).toBe(1);
+    // Approving twice is refused, not a second subscription.
+    expect((await adminPost(page, `/api/admin/subscription-requests/${third}/approve`, { coupon_decision: "apply" })).status).toBe(400);
   });
 
   test("a percentage coupon edited alone past 100 % is refused", async ({ page }) => {

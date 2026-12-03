@@ -93,7 +93,8 @@ export const adminSubscriptionRequestsApi = {
   getAll: () => adminApiCall<unknown[]>("get_admin_subscription_requests"),
   getPage: (p: { limit: number; cursor?: string; status?: string; search?: string }) =>
     adminApiCall<CursorPage<AdminRow>>("get_admin_subscription_requests", p),
-  approve: (id: string) => adminApiCall<unknown>("approve_subscription_request", { id }),
+  approve: (id: string, input?: { coupon_decision?: "apply" | "drop" }) =>
+    adminApiCall<unknown>("approve_subscription_request", { id, input }),
   reject: (id: string, input: Record<string, unknown>) =>
     adminApiCall<unknown>("reject_subscription_request", { id, input }),
 };

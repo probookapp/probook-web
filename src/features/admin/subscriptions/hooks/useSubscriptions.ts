@@ -159,7 +159,10 @@ export function useApproveSubscriptionRequest() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (id: string) => adminSubscriptionRequestsApi.approve(id),
+    mutationFn: (arg: string | { id: string; coupon_decision?: "apply" | "drop" }) =>
+      typeof arg === "string"
+        ? adminSubscriptionRequestsApi.approve(arg)
+        : adminSubscriptionRequestsApi.approve(arg.id, { coupon_decision: arg.coupon_decision }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-subscription-requests"] });
       queryClient.invalidateQueries({ queryKey: ["admin-subscriptions"] });

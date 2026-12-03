@@ -44,7 +44,11 @@ export const GET = withPlatformAdmin(async (req: NextRequest) => {
       : null;
     const requests = await prisma.subscriptionRequest.findMany({
       where,
-      include: { tenant: { select: { id: true, name: true, slug: true, status: true } } },
+      include: {
+        tenant: { select: { id: true, name: true, slug: true, status: true } },
+        // Whether the coupon is still on: the approval asks when it is not.
+        coupon: { select: { isActive: true, updatedAt: true } },
+      },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: page.limit,
       ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
@@ -59,7 +63,7 @@ export const GET = withPlatformAdmin(async (req: NextRequest) => {
 
   const requests = await prisma.subscriptionRequest.findMany({
     where,
-    include: { tenant: true },
+    include: { tenant: true, coupon: { select: { isActive: true, updatedAt: true } } },
     orderBy: { createdAt: "desc" },
   });
 

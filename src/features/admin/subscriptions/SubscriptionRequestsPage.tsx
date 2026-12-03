@@ -101,9 +101,9 @@ export function SubscriptionRequestsPage() {
   const approveRequest = useApproveSubscriptionRequest();
   const rejectRequest = useRejectSubscriptionRequest();
 
-  const handleApprove = async (id: string) => {
+  const handleApprove = async (id: string, couponDecision?: "apply" | "drop") => {
     try {
-      await approveRequest.mutateAsync(id);
+      await approveRequest.mutateAsync(couponDecision ? { id, coupon_decision: couponDecision } : id);
     } catch {
       // The admin error toast already says why; the dialog stays open.
       return;
@@ -180,6 +180,15 @@ export function SubscriptionRequestsPage() {
   }
 
   const requestList = (requests || []) as SubRequest[];
+  // The request being approved froze a coupon that has been switched off since:
+  // the dialog asks whether to honour it rather than deciding silently.
+  const disabledCoupon = (() => {
+    const req = approveId ? requestList.find((r) => String(r.id) === approveId) : undefined;
+    if (!req || req.coupon_discount_type == null) return null;
+    const coupon = req.coupon as { is_active?: boolean; updated_at?: string } | null | undefined;
+    if (coupon?.is_active) return null;
+    return { code: String(req.coupon_code ?? ""), date: coupon?.updated_at ?? null };
+  })();
   const pendingIds = requestList
     .filter((req) => req.status === "pending")
     .map((req) => String(req.id));
@@ -457,20 +466,52 @@ export function SubscriptionRequestsPage() {
         title={t("subscriptionRequests.approveTitle")}
         size="sm"
       >
-        <p className="text-gray-600 dark:text-gray-400 mb-6 wrap-anywhere">
-          {t("subscriptionRequests.approveMessage")}
-        </p>
-        <div className="flex justify-end gap-3">
+        {disabledCoupon ? (
+          <div
+            role="alert"
+            className="mb-6 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100 wrap-anywhere"
+          >
+            {t("subscriptionRequests.couponDisabled", {
+              code: disabledCoupon.code,
+              date: disabledCoupon.date ? formatDate(disabledCoupon.date) : "—",
+            })}
+          </div>
+        ) : (
+          <p className="text-gray-600 dark:text-gray-400 mb-6 wrap-anywhere">
+            {t("subscriptionRequests.approveMessage")}
+          </p>
+        )}
+        <div className="flex flex-wrap justify-end gap-3">
           <Button variant="secondary" onClick={() => setApproveId(null)}>
             {t("subscriptionRequests.cancel")}
           </Button>
-          <Button
-            {...superOnly.button}
-            onClick={() => approveId && handleApprove(approveId)}
-            isLoading={approveRequest.isPending}
-          >
-            {t("subscriptionRequests.approve")}
-          </Button>
+          {disabledCoupon ? (
+            <>
+              <Button
+                variant="secondary"
+                {...superOnly.button}
+                onClick={() => approveId && handleApprove(approveId, "drop")}
+                isLoading={approveRequest.isPending}
+              >
+                {t("subscriptionRequests.approveWithoutCoupon")}
+              </Button>
+              <Button
+                {...superOnly.button}
+                onClick={() => approveId && handleApprove(approveId, "apply")}
+                isLoading={approveRequest.isPending}
+              >
+                {t("subscriptionRequests.approveWithCoupon")}
+              </Button>
+            </>
+          ) : (
+            <Button
+              {...superOnly.button}
+              onClick={() => approveId && handleApprove(approveId)}
+              isLoading={approveRequest.isPending}
+            >
+              {t("subscriptionRequests.approve")}
+            </Button>
+          )}
         </div>
       </Modal>
 

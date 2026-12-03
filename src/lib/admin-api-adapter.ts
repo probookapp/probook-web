@@ -194,6 +194,7 @@ const COMMAND_MAP: Record<string, EndpointDef> = {
   approve_subscription_request: {
     method: "POST",
     path: (a) => `/api/admin/subscription-requests/${a.id}/approve`,
+    body: (a) => a.input ?? {},
   },
   reject_subscription_request: {
     method: "POST",

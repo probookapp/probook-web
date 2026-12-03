@@ -9,6 +9,7 @@ import { couponDiscount, resolvePlanPrice } from "@/lib/plan-pricing";
 import { generateSubInvoiceNumber, voidUnpaidInvoices } from "@/lib/subscription-invoices";
 
 const COUPON_EXHAUSTED = "COUPON_EXHAUSTED";
+const ALREADY_REVIEWED = "ALREADY_REVIEWED";
 
 export const POST = withSuperAdmin(async (req: NextRequest, ctx) => {
   const id = ctx.params?.id;
@@ -16,8 +17,13 @@ export const POST = withSuperAdmin(async (req: NextRequest, ctx) => {
     return NextResponse.json({ error: "Missing request ID" }, { status: 400 });
   }
 
-  const body = await req.json().catch(() => ({})) as { admin_notes?: string };
+  const body = await req.json().catch(() => ({})) as {
+    admin_notes?: string;
+    /** When the coupon was switched off since the request: honour it or not. */
+    coupon_decision?: "apply" | "drop";
+  };
   const adminNotes = body.admin_notes || null;
+  const couponDecision = body.coupon_decision === "apply" || body.coupon_decision === "drop" ? body.coupon_decision : null;
 
   const request = await prisma.subscriptionRequest.findUnique({
     where: { id },
@@ -67,6 +73,44 @@ export const POST = withSuperAdmin(async (req: NextRequest, ctx) => {
   let discountAmount = 0;
   let couponId: string | null = null;
 
+  // The request froze the coupon's terms and reserved a use when it was filed
+  // (requests from before that only carry the code: see below). Expiry or the
+  // use limit no longer matter here. The one thing that does is the admin
+  // having switched the coupon off since: that is a decision to confirm, not
+  // to guess.
+  const frozen = request.couponDiscountType !== null && request.couponDiscountValue !== null;
+  if (frozen) {
+    const current = request.couponId
+      ? await prisma.coupon.findUnique({ where: { id: request.couponId }, select: { isActive: true, updatedAt: true } })
+      : null;
+    if (!current?.isActive && !couponDecision) {
+      return NextResponse.json(
+        {
+          error: "The coupon on this request has been disabled since it was filed",
+          code: "COUPON_DISABLED",
+          coupon_code: request.couponCode,
+          disabled_at: current?.updatedAt ?? null,
+        },
+        { status: 409 }
+      );
+    }
+    if (couponDecision !== "drop") {
+      const discount = couponDiscount(
+        {
+          discountType: request.couponDiscountType!,
+          discountValue: request.couponDiscountValue!,
+          currency: request.couponCurrency ?? resolvedCurrency,
+        },
+        basePrice,
+        resolvedCurrency,
+        rate
+      );
+      discountAmount = discount ?? 0;
+      price = basePrice - discountAmount;
+      couponId = request.couponId;
+    }
+  }
+
   const now = new Date();
   const periodEnd = new Date(now);
   if (request.billingCycle === "monthly") {
@@ -78,9 +122,24 @@ export const POST = withSuperAdmin(async (req: NextRequest, ctx) => {
   let result;
   try {
     result = await prisma.$transaction(async (tx) => {
-      // Redeem the coupon atomically inside the transaction: the conditional
-      // updateMany guard prevents concurrent approvals from over-redeeming.
-      if (request.couponCode) {
+      // Claimed while still pending: two approvals at once (a double click, two
+      // admins) would otherwise both create a subscription and an invoice.
+      const claimed = await tx.subscriptionRequest.updateMany({
+        where: { id, status: "pending" },
+        data: { status: "approved" },
+      });
+      if (claimed.count === 0) throw new Error(ALREADY_REVIEWED);
+      // Billed without the coupon: the use reserved at request goes back.
+      if (frozen && couponDecision === "drop" && request.couponId) {
+        await tx.coupon.updateMany({
+          where: { id: request.couponId, currentUses: { gt: 0 } },
+          data: { currentUses: { decrement: 1 } },
+        });
+      }
+      // A request from before the terms were frozen: redeemed now, atomically
+      // — the conditional updateMany guard prevents concurrent approvals from
+      // over-redeeming.
+      if (!frozen && request.couponCode) {
         const coupon = await tx.coupon.findUnique({
           where: { code: normalizeCouponCode(request.couponCode) },
           include: {
@@ -274,6 +333,9 @@ export const POST = withSuperAdmin(async (req: NextRequest, ctx) => {
     if (error instanceof Error && error.message === COUPON_EXHAUSTED) {
       return NextResponse.json({ error: "Coupon exhausted" }, { status: 409 });
     }
+    if (error instanceof Error && error.message === ALREADY_REVIEWED) {
+      return NextResponse.json({ error: "Request has already been reviewed" }, { status: 400 });
+    }
     throw error;
   }
 
@@ -290,6 +352,7 @@ export const POST = withSuperAdmin(async (req: NextRequest, ctx) => {
       discountAmount,
       requestType: request.requestType,
       billingCycle: request.billingCycle,
+      ...(frozen ? { couponCode: request.couponCode, couponDecision: couponDecision ?? "apply" } : {}),
     },
     ipAddress: getClientIp(req),
   });

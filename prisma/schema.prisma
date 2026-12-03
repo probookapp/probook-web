@@ -99,22 +99,22 @@ model User {
   createdAt        DateTime @default(now()) @map("created_at")
   updatedAt        DateTime @updatedAt @map("updated_at")
 
-  tenant              Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  permissions         UserPermission[]
-  posSessions         PosSession[]
-  posTransactions     PosTransaction[]
-  posCashMovements    PosCashMovement[]
-  passwordResetTokens PasswordResetToken[]
-  emailVerifyTokens   EmailVerificationToken[]
-  loginAttempts       LoginAttempt[]
-  sessions            UserSession[]
-  totpSecret          TotpSecret?
-  backupCodes         BackupCode[]
-  expensesRecorded    Expense[]                @relation("ExpenseAuthor")
-  staffDebts          StaffDebt[]              @relation("StaffDebtOwer")
-  staffDebtsRecorded  StaffDebt[]              @relation("StaffDebtAuthor")
-  staffRepayments     StaffRepayment[]         @relation("StaffRepaymentPayer")
-  staffRepaymentsRecorded StaffRepayment[]     @relation("StaffRepaymentAuthor")
+  tenant                  Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  permissions             UserPermission[]
+  posSessions             PosSession[]
+  posTransactions         PosTransaction[]
+  posCashMovements        PosCashMovement[]
+  passwordResetTokens     PasswordResetToken[]
+  emailVerifyTokens       EmailVerificationToken[]
+  loginAttempts           LoginAttempt[]
+  sessions                UserSession[]
+  totpSecret              TotpSecret?
+  backupCodes             BackupCode[]
+  expensesRecorded        Expense[]                @relation("ExpenseAuthor")
+  staffDebts              StaffDebt[]              @relation("StaffDebtOwer")
+  staffDebtsRecorded      StaffDebt[]              @relation("StaffDebtAuthor")
+  staffRepayments         StaffRepayment[]         @relation("StaffRepaymentPayer")
+  staffRepaymentsRecorded StaffRepayment[]         @relation("StaffRepaymentAuthor")
 
   @@unique([tenantId, username])
   @@index([tenantId])
@@ -1178,11 +1178,11 @@ model PosSession {
   notes          String?
   createdAt      DateTime  @default(now()) @map("created_at")
 
-  tenant        Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  register      PosRegister       @relation(fields: [registerId], references: [id])
-  user          User              @relation(fields: [userId], references: [id])
-  transactions  PosTransaction[]
-  cashMovements PosCashMovement[]
+  tenant            Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  register          PosRegister       @relation(fields: [registerId], references: [id])
+  user              User              @relation(fields: [userId], references: [id])
+  transactions      PosTransaction[]
+  cashMovements     PosCashMovement[]
   /// What the shortage at closing became, when someone settled it: written off
   /// as an expense, or charged to an employee (src/lib/pos-shortage.ts).
   shortageExpense   Expense?
@@ -1660,20 +1660,28 @@ model Subscription {
 // ========== Subscription Requests ==========
 
 model SubscriptionRequest {
-  id           String    @id @default(uuid())
-  tenantId     String    @map("tenant_id")
-  requestType  String    @map("request_type") // "new" | "upgrade" | "downgrade" | "renewal"
-  targetPlanId String    @map("target_plan_id")
-  billingCycle String    @default("yearly") @map("billing_cycle")
-  currency     String
-  couponCode   String?   @map("coupon_code")
-  status       String    @default("pending") // "pending" | "approved" | "rejected"
-  adminNotes   String?   @map("admin_notes")
-  reviewedBy   String?   @map("reviewed_by")
-  reviewedAt   DateTime? @map("reviewed_at")
-  createdAt    DateTime  @default(now()) @map("created_at")
+  id                  String    @id @default(uuid())
+  tenantId            String    @map("tenant_id")
+  requestType         String    @map("request_type") // "new" | "upgrade" | "downgrade" | "renewal"
+  targetPlanId        String    @map("target_plan_id")
+  billingCycle        String    @default("yearly") @map("billing_cycle")
+  currency            String
+  couponCode          String?   @map("coupon_code")
+  // The coupon's terms as they stood when the customer asked: the discount is
+  // frozen then (and one use reserved), so a code that expires or runs out
+  // before the approval still gives what was promised.
+  couponId            String?   @map("coupon_id")
+  couponDiscountType  String?   @map("coupon_discount_type")
+  couponDiscountValue Int?      @map("coupon_discount_value")
+  couponCurrency      String?   @map("coupon_currency")
+  status              String    @default("pending") // "pending" | "approved" | "rejected"
+  adminNotes          String?   @map("admin_notes")
+  reviewedBy          String?   @map("reviewed_by")
+  reviewedAt          DateTime? @map("reviewed_at")
+  createdAt           DateTime  @default(now()) @map("created_at")
 
-  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenant Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  coupon Coupon? @relation(fields: [couponId], references: [id], onDelete: SetNull)
 
   @@index([tenantId])
   @@index([status])
@@ -1695,8 +1703,9 @@ model Coupon {
   createdAt     DateTime  @default(now()) @map("created_at")
   updatedAt     DateTime  @updatedAt @map("updated_at")
 
-  planRestrictions CouponPlan[]
-  subscriptions    Subscription[]
+  planRestrictions     CouponPlan[]
+  subscriptions        Subscription[]
+  subscriptionRequests SubscriptionRequest[]
 
   @@map("coupons")
 }
@@ -1737,7 +1746,7 @@ model SubscriptionInvoice {
   /// never from today's settings, so an issued invoice never changes.
   issuedData     Json?     @map("issued_data")
 
-  subscription Subscription        @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  subscription Subscription         @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
   creditNotes  PlatformCreditNote[]
 
   @@index([tenantId])
@@ -2144,18 +2153,18 @@ model PlatformInvoiceCounter {
 /// "default"; lib/referrals.ts). Off until switched on: a link shared while it
 /// is off still records the referral, without rewards.
 model ReferralProgram {
-  id                   String   @id @default("default")
-  isActive             Boolean  @default(false) @map("is_active")
+  id                    String   @id @default("default")
+  isActive              Boolean  @default(false) @map("is_active")
   /// Months added to the referrer's subscription (or trial) per referral.
-  referrerRewardMonths Int      @default(1) @map("referrer_reward_months")
+  referrerRewardMonths  Int      @default(1) @map("referrer_reward_months")
   /// Extra trial days for the business that signs up through a link.
-  refereeBonusDays     Int      @default(0) @map("referee_bonus_days")
+  refereeBonusDays      Int      @default(0) @map("referee_bonus_days")
   /// "signup": rewarded when the referred business signs up;
   /// "first_payment": when it pays its first invoice (recommended).
-  rewardTrigger        String   @default("first_payment") @map("reward_trigger")
+  rewardTrigger         String   @default("first_payment") @map("reward_trigger")
   /// Most rewards one referrer can earn; null for no limit.
-  maxRewardsPerReferrer Int?    @map("max_rewards_per_referrer")
-  updatedAt            DateTime @updatedAt @map("updated_at")
+  maxRewardsPerReferrer Int?     @map("max_rewards_per_referrer")
+  updatedAt             DateTime @updatedAt @map("updated_at")
 
   @@map("referral_programs")
 }
