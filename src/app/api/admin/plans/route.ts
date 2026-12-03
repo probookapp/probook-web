@@ -49,7 +49,6 @@ export const POST = withSuperAdmin(async (req, ctx) => {
       monthlyPrice: body.monthly_price,
       yearlyPrice: body.yearly_price,
       currency: body.currency || REFERENCE_CURRENCY,
-      trialDays: body.trial_days || 0,
       sortOrder: body.sort_order || 0,
       isActive: active,
     },

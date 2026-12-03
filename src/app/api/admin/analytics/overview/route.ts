@@ -24,7 +24,6 @@ export const GET = withPlatformAdmin(async () => {
   const [
     totalTenants,
     activeTenants,
-    pendingTenants,
     payingTenants,
     totalUsers,
     newSignupsThisMonth,
@@ -46,7 +45,6 @@ export const GET = withPlatformAdmin(async () => {
     // cancelled keeps status "active" (demo mode), so that column counted
     // every account that ever subscribed.
     prisma.tenant.count({ where: { lastActiveAt: { gte: thirtyDaysAgo } } }),
-    prisma.tenant.count({ where: { status: "pending" } }),
     prisma.tenant.count({
       where: { subscriptions: { some: { status: "active", ...PAYING_SUBSCRIPTION } } },
     }),
@@ -147,7 +145,6 @@ export const GET = withPlatformAdmin(async () => {
   return NextResponse.json({
     total_tenants: totalTenants,
     active_tenants: activeTenants,
-    pending_tenants: pendingTenants,
     // Tenants on an active subscription that is paid for (see PAYING_SUBSCRIPTION).
     paying_tenants: payingTenants,
     total_users: totalUsers,

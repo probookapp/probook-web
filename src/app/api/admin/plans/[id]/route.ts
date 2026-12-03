@@ -54,7 +54,6 @@ export const PUT = withSuperAdmin(async (req, ctx) => {
       monthlyPrice: body.monthly_price ?? existing.monthlyPrice,
       yearlyPrice: body.yearly_price ?? existing.yearlyPrice,
       currency: body.currency ?? existing.currency,
-      trialDays: body.trial_days ?? existing.trialDays,
       sortOrder: body.sort_order ?? existing.sortOrder,
       isActive: body.is_active ?? existing.isActive,
     },

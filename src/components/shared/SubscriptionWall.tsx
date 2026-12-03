@@ -69,7 +69,6 @@ interface CouponResult {
   currency: string;
   /** The offers the coupon applies to; null when it applies to all of them. */
   eligible_plan_ids: string[] | null;
-  description?: string;
 }
 
 interface SubscriptionStatus {
@@ -589,7 +588,6 @@ export function SubscriptionWall({ subscriptionStatus, onRequestSuccess }: { sub
                       {t("subscriptionWall.couponApplied")} {appliedCoupon.discount_type === "percentage"
                         ? t("subscriptionWall.percentOff", { value: appliedCoupon.discount_value })
                         : t("subscriptionWall.amountOff", { amount: formatPrice(appliedCoupon.discount_value, appliedCoupon.currency) })}
-                      {appliedCoupon.description && ` - ${appliedCoupon.description}`}
                     </span>
                   </div>
                 )}

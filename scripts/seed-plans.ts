@@ -220,8 +220,8 @@ async function main() {
 
       const plan = await client.query<{ id: string }>(
         `INSERT INTO plans (id, slug, name, name_translations, monthly_price, yearly_price,
-                            currency, trial_days, is_active, sort_order, created_at, updated_at)
-         VALUES (gen_random_uuid(), $1, $2, $6, $3, $4, $7, 0, true, $5, now(), now())
+                            currency, is_active, sort_order, created_at, updated_at)
+         VALUES (gen_random_uuid(), $1, $2, $6, $3, $4, $7, true, $5, now(), now())
          ON CONFLICT (slug) DO UPDATE SET
            name = EXCLUDED.name,
            name_translations = EXCLUDED.name_translations,

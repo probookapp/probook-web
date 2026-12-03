@@ -40,7 +40,6 @@ export type Plan = {
   monthly_price: number;
   yearly_price: number;
   currency: string;
-  trial_days: number;
   is_active: boolean;
   sort_order: number;
   created_at: string;
@@ -79,7 +78,6 @@ export type CreatePlanInput = {
   monthly_price: number;
   yearly_price: number;
   currency: string;
-  trial_days: number;
   is_active: boolean;
   sort_order: number;
 };
@@ -92,7 +90,6 @@ export type UpdatePlanInput = {
   monthly_price: number;
   yearly_price: number;
   currency: string;
-  trial_days: number;
   is_active: boolean;
   sort_order: number;
 };

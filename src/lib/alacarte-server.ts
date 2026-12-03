@@ -165,7 +165,6 @@ export async function createComposedPlan(
       monthlyPrice: priced.monthly,
       yearlyPrice: priced.yearly,
       currency,
-      trialDays: 0,
       // Never in the shop window; still a full offer for entitlement purposes.
       isActive: false,
       sortOrder: 999,

@@ -42,7 +42,9 @@ interface QuotaEntry {
 
 type FeatureOption = { id: string; key?: string; name?: string; name_translations?: unknown };
 
-const QUOTA_KEYS = ["max_users", "max_invoices_month", "storage_mb"] as const;
+// Only what is enforced (lib/plan-quotas.ts). "Invoices per month" and
+// "storage" used to be offered here and limited nothing.
+const QUOTA_KEYS = ["max_users"] as const;
 
 interface PlanFormState {
   slug: string;

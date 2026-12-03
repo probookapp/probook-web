@@ -149,7 +149,6 @@ test.describe("Admin: plans", () => {
       monthly_price: 1000,
       yearly_price: 10000,
       currency: "DZD",
-      trial_days: 7,
     });
     expect(plan.status).toBe(201);
     expect(plan.body.name).toBe("Test Plan");
@@ -189,12 +188,11 @@ test.describe("Admin: plans", () => {
       yearly_price: 5000,
       quotas: [
         { quota_key: "max_users", limit_value: 5 },
-        { quota_key: "max_invoices_month", limit_value: 100 },
       ],
     });
     expect(plan.status).toBe(201);
     const quotas = plan.body.quotas as Array<Record<string, unknown>>;
-    expect(quotas).toHaveLength(2);
+    expect(quotas).toHaveLength(1);
   });
 });
 

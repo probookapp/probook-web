@@ -730,7 +730,6 @@ export const createPlanSchema = z.object({
   monthly_price: z.coerce.number().int().min(0, "Monthly price must be non-negative"),
   yearly_price: z.coerce.number().int().min(0, "Yearly price must be non-negative"),
   currency: z.string().default(REFERENCE_CURRENCY),
-  trial_days: z.coerce.number().int().min(0).default(0),
   sort_order: z.coerce.number().int().default(0),
   // Archiving a plan is a deactivation, never a delete: subscriptions and
   // invoices keep pointing at it. The dashboard toggle used to send this field
@@ -750,7 +749,6 @@ export const createPlanSchema = z.object({
 // plainly optional here, so an update only ever touches what it sends.
 export const updatePlanSchema = createPlanSchema.partial().extend({
   currency: z.string().optional(),
-  trial_days: z.coerce.number().int().min(0).optional(),
   sort_order: z.coerce.number().int().optional(),
 });
 
