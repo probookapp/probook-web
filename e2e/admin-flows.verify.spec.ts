@@ -51,3 +51,22 @@ test("a deletion request cannot be marked completed by hand", async ({ page }) =
   const list = (await adminGet(page, "/api/admin/data-requests")).body as unknown as AnyRecord[];
   expect(list.find((r) => r.id === id)?.status).toBe("processing");
 });
+
+test("an announcement for accounts on trial reaches a business on its trial, formatted", async ({ page }) => {
+  await signUp(page);
+  await setupPlatformAdmin(page);
+  const title = `Trial ${Date.now()}`;
+  const made = await adminPost(page, "/api/admin/announcements", {
+    title,
+    body: "Bienvenue",
+    body_html: "<p><strong>Bienvenue</strong> dans votre essai</p>",
+    target_type: "trial",
+  });
+  expect(made.status).toBe(201);
+  const active = (await apiGet(page, "/api/announcements")).body as unknown as AnyRecord[];
+  expect(active.some((a) => a.title === title)).toBe(true);
+
+  await page.goto("/fr/dashboard");
+  await expect(page.locator("strong", { hasText: "Bienvenue" }).first()).toBeVisible({ timeout: 30_000 });
+  await adminDelete(page, `/api/admin/announcements/${String((made.body as AnyRecord).id)}`);
+});

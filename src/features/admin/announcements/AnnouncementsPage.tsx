@@ -13,7 +13,6 @@ import {
   Input,
   Badge,
   Select,
-  Textarea,
   Table,
   TableHeader,
   TableBody,
@@ -37,6 +36,7 @@ import { useAdminPlans } from "@/features/admin/plans/hooks/usePlans";
 import { useSuperAdminOnly } from "@/features/admin/hooks/useSuperAdmin";
 import { useAdminLabels } from "@/features/admin/hooks/useAdminLabels";
 import { MobileCard, MobileCardList } from "@/features/admin/components/MobileCard";
+import { RichTextEditor } from "@/components/ui/RichTextEditorLazy";
 import { ListSearch, matchesQuery } from "@/features/admin/components/ListSearch";
 
 type Announcement = Record<string, unknown>;
@@ -362,22 +362,24 @@ export function AnnouncementsPage() {
             placeholder={t("announcements.title_placeholder")}
           />
 
-          <Textarea
-            name="announcement-body"
-            label={t("announcements.body")}
-            value={formData.body}
-            onChange={(e) => updateField("body", e.target.value)}
-            rows={3}
-            required
-          />
-
-          <Textarea
-            name="announcement-body-html"
-            label={t("announcements.body_html")}
-            value={formData.body_html}
-            onChange={(e) => updateField("body_html", e.target.value)}
-            rows={3}
-          />
+          {/* One editor, the same as documents' notes: the banner shows the
+              formatted version, the plain text is kept for search and as a
+              fallback. It used to be a plain field plus a second one where
+              HTML had to be typed by hand, and the banner showed only the
+              plain one. */}
+          <div>
+            <span className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              {t("announcements.body")}
+            </span>
+            <RichTextEditor
+              key={editingAnnouncement ? String(editingAnnouncement.id) : "new"}
+              content={formData.body_html || formData.body}
+              onChange={(html, text) =>
+                setFormData((prev) => ({ ...prev, body_html: html, body: text }))
+              }
+              minHeight="120px"
+            />
+          </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Select
@@ -391,6 +393,7 @@ export function AnnouncementsPage() {
                 { value: "all", label: t("announcements.target_all") },
                 { value: "plan", label: t("announcements.target_plan") },
                 { value: "tenant", label: t("announcements.target_tenant") },
+                { value: "trial", label: t("announcements.target_trial") },
               ]}
             />
             {formData.target_type === "tenant" ? (

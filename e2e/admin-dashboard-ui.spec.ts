@@ -160,7 +160,10 @@ test.describe("Admin announcements (UI)", () => {
 
     const title = `E2E Announcement ${Date.now()}`;
     await page.locator('input[name="announcement-title"]').fill(title);
-    await page.locator('textarea[name="announcement-body"]').fill("Hello tenant.");
+    // The body is a rich text editor now (formatted in the banner).
+    const editor = page.getByRole("dialog").locator(".ProseMirror");
+    await editor.click();
+    await editor.pressSequentially("Hello tenant.");
 
     // Choose the "Specific Tenant" target and pick the tenant from the picker.
     await page.locator('select[name="announcement-target-type"]').selectOption("tenant");

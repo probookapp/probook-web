@@ -15,6 +15,12 @@ export const GET = withAuth(async (_req: NextRequest, ctx) => {
     },
     select: { planId: true },
   });
+  // A business on its free trial has no subscription row — only a date — so
+  // a plan target never reaches it; "trial" does.
+  const trialEndsAt = activeSubscription
+    ? null
+    : (await prisma.tenant.findUnique({ where: { id: tenantId }, select: { trialEndsAt: true } }))?.trialEndsAt;
+  const onTrial = Boolean(trialEndsAt && trialEndsAt > now);
 
   const planId = activeSubscription?.planId;
 
@@ -26,6 +32,9 @@ export const GET = withAuth(async (_req: NextRequest, ctx) => {
 
   if (planId) {
     targetConditions.push({ targetType: "plan", targetId: planId });
+  }
+  if (onTrial) {
+    targetConditions.push({ targetType: "trial" });
   }
 
   // Get dismissed announcement IDs for this user

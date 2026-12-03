@@ -559,7 +559,8 @@
     "delete_confirm_message": "Are you sure you want to delete this announcement? This action cannot be undone.",
     "searchPlaceholder": "Search announcements...",
     "exportCsv": "Export CSV",
-    "published_now": "With no publish date, the announcement goes out right away. Times are in your own time zone."
+    "published_now": "With no publish date, the announcement goes out right away. Times are in your own time zone.",
+    "target_trial": "Accounts on trial"
   },
   "auditLogs": {
     "title": "Audit Logs",
@@ -741,7 +742,9 @@
         "pos_closures": "Closures: {{count}}",
         "purchase_orders": "Purchases: {{count}}",
         "expenses": "Expenses: {{count}}"
-      }
+      },
+      "erase": "Erase",
+      "erase_confirm": "Permanently erase the archive of “{{name}}”? It holds no accounting record, so the law does not require keeping it."
     }
   },
   "system": {

@@ -826,7 +826,7 @@ export const createAnnouncementSchema = z.object({
   title: requiredString("Title"),
   body: requiredString("Body"),
   body_html: optionalString,
-  target_type: z.enum(["all", "plan", "tenant"]).default("all"),
+  target_type: z.enum(["all", "plan", "tenant", "trial"]).default("all"),
   target_id: optionalString,
   published_at: optionalString,
   expires_at: optionalString,
@@ -835,7 +835,7 @@ export const createAnnouncementSchema = z.object({
 // Same zod 4 trap as updatePlanSchema: an edit leaving target_type out used to
 // send a tenant-targeted announcement to everyone.
 export const updateAnnouncementSchema = createAnnouncementSchema.partial().extend({
-  target_type: z.enum(["all", "plan", "tenant"]).optional(),
+  target_type: z.enum(["all", "plan", "tenant", "trial"]).optional(),
 });
 
 // ─── Admin: Tenants ─────────────────────────────────────────────────────────

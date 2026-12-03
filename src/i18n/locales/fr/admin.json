@@ -559,7 +559,8 @@
     "delete_confirm_message": "Êtes-vous sûr de vouloir supprimer cette annonce ? Cette action est irréversible.",
     "searchPlaceholder": "Rechercher des annonces...",
     "exportCsv": "Exporter CSV",
-    "published_now": "Sans date de publication, l'annonce est publiée tout de suite. Les heures sont celles de votre fuseau."
+    "published_now": "Sans date de publication, l'annonce est publiée tout de suite. Les heures sont celles de votre fuseau.",
+    "target_trial": "Comptes en essai"
   },
   "auditLogs": {
     "title": "Journaux d'audit",
@@ -741,7 +742,9 @@
         "pos_closures": "Clôtures : {{count}}",
         "purchase_orders": "Achats : {{count}}",
         "expenses": "Dépenses : {{count}}"
-      }
+      },
+      "erase": "Effacer",
+      "erase_confirm": "Effacer définitivement l'archive de « {{name}} » ? Elle ne contient aucun document comptable, la loi n'impose donc pas de la garder."
     }
   },
   "system": {

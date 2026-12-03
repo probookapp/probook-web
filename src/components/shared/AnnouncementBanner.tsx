@@ -3,7 +3,15 @@
 import { X } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import dynamic from "next/dynamic";
 import { tenantAnnouncementsApi } from "@/lib/admin-api";
+
+// The sanitising renderer lives with the editor (DOMPurify needs a document):
+// loaded only when an announcement carries formatting, never in the layout chunk.
+const RichTextDisplay = dynamic(
+  () => import("@/components/ui/RichTextEditor").then((m) => m.RichTextDisplay),
+  { ssr: false }
+);
 
 type Announcement = Record<string, unknown>;
 
@@ -16,6 +24,9 @@ export function AnnouncementBanner() {
     queryFn: tenantAnnouncementsApi.getActive,
     retry: false,
     refetchOnWindowFocus: false,
+    // Fetched afresh on every page: the app's 60 s cache (persisted across
+    // reloads) kept a just-published announcement out of sight for a minute.
+    staleTime: 0,
   });
 
   const dismissMutation = useMutation({
@@ -40,7 +51,14 @@ export function AnnouncementBanner() {
             <p className="text-sm font-medium text-blue-900 dark:text-blue-100">
               {String(announcement.title || "")}
             </p>
-            {announcement.body ? (
+            {/* The formatted version the admin wrote, sanitised; the plain text
+                only for announcements made before the editor. */}
+            {announcement.body_html ? (
+              <RichTextDisplay
+                content={String(announcement.body_html)}
+                className="mt-1 text-sm text-blue-700 dark:text-blue-300 prose-p:my-0 prose-p:text-inherit prose-strong:text-inherit prose-li:text-inherit prose-headings:text-inherit"
+              />
+            ) : announcement.body ? (
               <p className="text-sm text-blue-700 dark:text-blue-300 mt-1">
                 {String(announcement.body)}
               </p>
