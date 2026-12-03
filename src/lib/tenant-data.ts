@@ -122,7 +122,8 @@ function countRows(data: Record<string, unknown>): Record<string, number> {
  * never the fault.
  */
 export function retainUntilFrom(deletedAt: Date): Date {
-  return new Date(Date.UTC(deletedAt.getUTCFullYear() + LEGAL_RETENTION_YEARS, 11, 31, 23, 59, 59));
+  // Noon UTC, not 23:59: shown in Algiers (UTC+1) the latter read 1 January.
+  return new Date(Date.UTC(deletedAt.getUTCFullYear() + LEGAL_RETENTION_YEARS, 11, 31, 12));
 }
 
 export interface TenantDeletionResult {

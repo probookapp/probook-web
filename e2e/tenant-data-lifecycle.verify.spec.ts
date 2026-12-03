@@ -92,7 +92,7 @@ test("an executed deletion keeps the accounting records 10 years and removes the
   const archive = archives.find((a) => a.id === archiveId)!;
   expect(archive.tenant_name).toBe(company);
   expect((archive.summary as AnyRecord).invoices).toBe(1);
-  expect(new Date(String(archive.retain_until)).getUTCFullYear()).toBe(new Date().getUTCFullYear() + 10);
+  expect(String(archive.retain_until).slice(0, 10)).toBe(`${new Date().getUTCFullYear() + 10}-12-31`);
   const file = await download(page, `/api/admin/legal-archives/${archiveId}/download`);
   expect(file.status).toBe(200);
   expect(file.body).toContain(invoiceNumber);
