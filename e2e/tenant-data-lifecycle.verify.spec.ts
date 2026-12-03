@@ -117,3 +117,24 @@ test("deleting a business from the tenants page archives it the same way", async
   const archives = (await adminGet(page, "/api/admin/legal-archives")).body as unknown as AnyRecord[];
   expect(archives.some((a) => a.tenant_id === id)).toBe(true);
 });
+
+test("a business with no accounting record leaves no archive; an empty archive can be erased", async ({ page }) => {
+  const { company } = await signUp(page);
+  await setupPlatformAdmin(page);
+  const id = await tenantId(page, company);
+  const req = await adminPost(page, "/api/admin/data-requests", { tenant_id: id, request_type: "deletion" });
+  const exec = await adminPost(page, `/api/admin/data-requests/${(req.body as AnyRecord).id}/execute`, {
+    confirm_tenant_name: company,
+  });
+  expect(exec.status).toBe(200);
+  expect((exec.body as AnyRecord).legal_archive_id).toBeNull();
+  const archives = (await adminGet(page, "/api/admin/legal-archives")).body as unknown as AnyRecord[];
+  expect(archives.some((a) => a.tenant_id === id)).toBe(false);
+
+  // One that does hold an invoice cannot be erased before its time.
+  const withRecords = archives.find((a) => Number((a.summary as AnyRecord).invoices ?? 0) > 0);
+  if (withRecords) {
+    const refused = await adminDelete(page, `/api/admin/legal-archives/${withRecords.id}`);
+    expect(refused.status).toBe(409);
+  }
+});

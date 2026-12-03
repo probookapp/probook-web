@@ -1,5 +1,8 @@
 import { prisma } from "@/lib/db";
 import { deleteTenantFiles } from "@/lib/storage";
+import { holdsAccountingRecords } from "@/lib/tenant-data-kinds";
+
+export { holdsAccountingRecords };
 
 /**
  * Everything a business owns, for a data export (portability) and for the
@@ -113,8 +116,12 @@ function countRows(data: Record<string, unknown>): Record<string, number> {
   for (const [key, value] of Object.entries(data)) {
     if (Array.isArray(value)) summary[key] = value.length;
   }
+  // Probook's own invoices sit under the subscriptions: counted on their own.
+  const subs = (data.subscriptions ?? []) as { invoices?: unknown[] }[];
+  summary.subscriptionInvoices = subs.reduce((n, s) => n + (s.invoices?.length ?? 0), 0);
   return summary;
 }
+
 
 /**
  * Retention runs to the end of the tenth year after the deletion: the law
@@ -127,7 +134,8 @@ export function retainUntilFrom(deletedAt: Date): Date {
 }
 
 export interface TenantDeletionResult {
-  archiveId: string;
+  /** Null when the business held no accounting record: nothing to keep. */
+  archiveId: string | null;
   summary: Record<string, number>;
   /** Files removed from storage, or why that step failed (the data is gone either way). */
   files: { deleted: number } | { error: string };
@@ -154,8 +162,12 @@ export async function deleteTenantWithRetention(
 
   const now = new Date();
   const summary = countRows(retained as unknown as Record<string, unknown>);
+  // A business that never issued a document (a test account, a signup that
+  // went no further) leaves nothing behind: the law asks to keep accounting
+  // records, not every account that ever existed.
+  const keep = holdsAccountingRecords(summary);
   const archive = await prisma.$transaction(async (tx) => {
-    const created = await tx.legalArchive.create({
+    const created = !keep ? null : await tx.legalArchive.create({
       data: {
         tenantId,
         tenantName: retained.name,
@@ -180,5 +192,5 @@ export async function deleteTenantWithRetention(
     files = { error: error instanceof Error ? error.message : String(error) };
   }
 
-  return { archiveId: archive.id, summary, files };
+  return { archiveId: archive?.id ?? null, summary, files };
 }

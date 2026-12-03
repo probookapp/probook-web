@@ -178,6 +178,8 @@ export const adminDataRequestsApi = {
   download: (id: string) => adminApiCall<unknown>("download_admin_data_request", { id }),
   /** Accounting records kept 10 years after a business was deleted. */
   legalArchives: () => adminApiCall<unknown[]>("get_admin_legal_archives"),
+  /** Only an archive holding no accounting record can be erased early. */
+  deleteLegalArchive: (id: string) => adminApiCall<void>("delete_admin_legal_archive", { id }),
 };
 
 // Referrals commands

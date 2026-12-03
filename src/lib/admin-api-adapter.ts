@@ -350,6 +350,7 @@ const COMMAND_MAP: Record<string, EndpointDef> = {
   // Data Requests
   get_admin_data_requests: { method: "GET", path: "/api/admin/data-requests" },
   get_admin_legal_archives: { method: "GET", path: "/api/admin/legal-archives" },
+  delete_admin_legal_archive: { method: "DELETE", path: (a) => `/api/admin/legal-archives/${a.id}` },
   create_admin_data_request: {
     method: "POST",
     path: "/api/admin/data-requests",

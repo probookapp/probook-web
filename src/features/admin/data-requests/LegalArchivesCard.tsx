@@ -1,11 +1,14 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Download } from "lucide-react";
+import { Download, Trash2 } from "lucide-react";
 import { adminDataRequestsApi } from "@/lib/admin-api";
 import { formatDate } from "@/lib/utils";
-import { Card, CardContent, CardHeader, CardTitle, Button } from "@/components/ui";
+import { Card, CardContent, CardHeader, CardTitle, Button, Modal } from "@/components/ui";
+import { holdsAccountingRecords } from "@/lib/tenant-data-kinds";
+import { useSuperAdminOnly } from "@/features/admin/hooks/useSuperAdmin";
 
 type Archive = {
   id: string;
@@ -30,6 +33,9 @@ export function LegalArchivesCard() {
     queryFn: () => adminDataRequestsApi.legalArchives() as Promise<Archive[]>,
   });
   const archives = data ?? [];
+  const superOnly = useSuperAdminOnly();
+  const [erasing, setErasing] = useState<Archive | null>(null);
+  const erase = useMutation({ mutationFn: (id: string) => adminDataRequestsApi.deleteLegalArchive(id) });
 
   return (
     <Card>
@@ -61,20 +67,56 @@ export function LegalArchivesCard() {
                       {parts.length > 0 ? parts.join(" · ") : t("data_requests.archives.nothing")}
                     </p>
                   </div>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => window.open(`/api/admin/legal-archives/${a.id}/download`, "_blank")}
-                  >
-                    <Download className="h-4 w-4" />
-                    {t("data_requests.download")}
-                  </Button>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => window.open(`/api/admin/legal-archives/${a.id}/download`, "_blank")}
+                    >
+                      <Download className="h-4 w-4" />
+                      {t("data_requests.download")}
+                    </Button>
+                    {/* Nothing the law asks to keep: it can go now. */}
+                    {!holdsAccountingRecords(a.summary) && (
+                      <Button variant="danger" size="sm" {...superOnly.button} onClick={() => setErasing(a)}>
+                        <Trash2 className="h-4 w-4" />
+                        {t("data_requests.archives.erase")}
+                      </Button>
+                    )}
+                  </div>
                 </li>
               );
             })}
           </ul>
         )}
       </CardContent>
+      <Modal isOpen={!!erasing} onClose={() => setErasing(null)} title={t("data_requests.archives.erase")} size="sm">
+        <div className="space-y-4">
+          <p className="text-sm text-gray-600 dark:text-gray-400">
+            {t("data_requests.archives.erase_confirm", { name: erasing?.tenant_name ?? "" })}
+          </p>
+          <div className="flex justify-end gap-3">
+            <Button variant="secondary" onClick={() => setErasing(null)}>
+              {t("common.cancel")}
+            </Button>
+            <Button
+              variant="danger"
+              isLoading={erase.isPending}
+              onClick={async () => {
+                if (!erasing) return;
+                try {
+                  await erase.mutateAsync(erasing.id);
+                } catch {
+                  return;
+                }
+                setErasing(null);
+              }}
+            >
+              {t("data_requests.archives.erase")}
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </Card>
   );
 }
