@@ -558,7 +558,8 @@
     "delete_confirm_title": "Supprimer l'annonce",
     "delete_confirm_message": "Êtes-vous sûr de vouloir supprimer cette annonce ? Cette action est irréversible.",
     "searchPlaceholder": "Rechercher des annonces...",
-    "exportCsv": "Exporter CSV"
+    "exportCsv": "Exporter CSV",
+    "published_now": "Sans date de publication, l'annonce est publiée tout de suite. Les heures sont celles de votre fuseau."
   },
   "auditLogs": {
     "title": "Journaux d'audit",

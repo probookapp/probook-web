@@ -32,6 +32,11 @@ export const PUT = withSuperAdmin(async (req: NextRequest, ctx) => {
   const body = await validateBody(req, updateAnnouncementSchema);
   if (isValidationError(body)) return body;
 
+  const existing = await prisma.announcement.findUnique({ where: { id }, select: { publishedAt: true } });
+  if (!existing) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+
   const announcement = await prisma.announcement.update({
     where: { id },
     data: {
@@ -41,7 +46,8 @@ export const PUT = withSuperAdmin(async (req: NextRequest, ctx) => {
       ...(body.target_type !== undefined && { targetType: body.target_type }),
       ...(body.target_id !== undefined && { targetId: body.target_id }),
       ...(body.published_at !== undefined && {
-        publishedAt: body.published_at ? new Date(body.published_at) : null,
+        // Emptied: keep the date it went out, or publish now (see POST).
+        publishedAt: body.published_at ? new Date(body.published_at) : existing.publishedAt ?? new Date(),
       }),
       ...(body.expires_at !== undefined && {
         expiresAt: body.expires_at ? new Date(body.expires_at) : null,

@@ -30,7 +30,10 @@ export const POST = withSuperAdmin(async (req: NextRequest, ctx) => {
       bodyHtml: body.body_html || null,
       targetType: body.target_type || "all",
       targetId: body.target_id || null,
-      publishedAt: body.published_at ? new Date(body.published_at) : null,
+      // No date means "publish now": a null publishedAt is never shown (the
+      // banner reads publishedAt <= now), so an empty field used to create an
+      // announcement nobody would ever see.
+      publishedAt: body.published_at ? new Date(body.published_at) : new Date(),
       expiresAt: body.expires_at ? new Date(body.expires_at) : null,
       createdBy: ctx.adminId,
     },

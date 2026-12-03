@@ -570,7 +570,8 @@
     "delete_confirm_title": "حذف الإعلان",
     "delete_confirm_message": "هل أنت متأكد من حذف هذا الإعلان؟ لا يمكن التراجع عن هذا الإجراء.",
     "searchPlaceholder": "البحث في الإعلانات...",
-    "exportCsv": "تصدير CSV"
+    "exportCsv": "تصدير CSV",
+    "published_now": "بدون تاريخ نشر، يُنشر الإعلان فوراً. الأوقات حسب منطقتك الزمنية."
   },
   "auditLogs": {
     "title": "سجلات التدقيق",

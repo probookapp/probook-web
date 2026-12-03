@@ -558,7 +558,8 @@
     "delete_confirm_title": "Delete Announcement",
     "delete_confirm_message": "Are you sure you want to delete this announcement? This action cannot be undone.",
     "searchPlaceholder": "Search announcements...",
-    "exportCsv": "Export CSV"
+    "exportCsv": "Export CSV",
+    "published_now": "With no publish date, the announcement goes out right away. Times are in your own time zone."
   },
   "auditLogs": {
     "title": "Audit Logs",

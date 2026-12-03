@@ -62,6 +62,13 @@ const emptyForm: AnnouncementFormState = {
   expires_at: "",
 };
 
+/** An instant as a datetime-local value in the admin's own time zone. */
+function toLocalInput(iso: string): string {
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 export function AnnouncementsPage() {
   const { t } = useTranslation("admin");
   const labels = useAdminLabels();
@@ -96,12 +103,8 @@ export function AnnouncementsPage() {
       body_html: String(announcement.body_html || ""),
       target_type: String(announcement.target_type || "all"),
       target_id: String(announcement.target_id || ""),
-      published_at: announcement.published_at
-        ? new Date(String(announcement.published_at)).toISOString().slice(0, 16)
-        : "",
-      expires_at: announcement.expires_at
-        ? new Date(String(announcement.expires_at)).toISOString().slice(0, 16)
-        : "",
+      published_at: announcement.published_at ? toLocalInput(String(announcement.published_at)) : "",
+      expires_at: announcement.expires_at ? toLocalInput(String(announcement.expires_at)) : "",
     });
     setIsModalOpen(true);
   };
@@ -120,8 +123,10 @@ export function AnnouncementsPage() {
       body_html: formData.body_html || null,
       target_type: formData.target_type,
       target_id: formData.target_id || null,
-      published_at: formData.published_at || null,
-      expires_at: formData.expires_at || null,
+      // The field holds the admin's local time; sent as an instant so the
+      // server does not read it as UTC (an hour off in Algiers).
+      published_at: formData.published_at ? new Date(formData.published_at).toISOString() : null,
+      expires_at: formData.expires_at ? new Date(formData.expires_at).toISOString() : null,
     };
 
     try {
@@ -433,6 +438,7 @@ export function AnnouncementsPage() {
               onChange={(e) => updateField("expires_at", e.target.value)}
             />
           </div>
+          <p className="-mt-2 text-xs text-gray-500 dark:text-gray-400">{t("announcements.published_now")}</p>
 
           <div className="flex justify-end gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
             <Button variant="secondary" type="button" onClick={handleClose}>
