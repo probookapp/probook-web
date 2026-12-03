@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { normalizeCouponCode } from "@/lib/coupon-code";
 import { prisma } from "@/lib/db";
 import { toSnakeCase, parseListPagination, nextCursorOf } from "@/lib/api-utils";
 import {
@@ -52,7 +53,7 @@ export const POST = withSuperAdmin(async (req, ctx) => {
 
   const coupon = await prisma.coupon.create({
     data: {
-      code: body.code,
+      code: normalizeCouponCode(body.code),
       discountType: body.discount_type,
       discountValue: body.discount_value,
       currency: body.currency || REFERENCE_CURRENCY,

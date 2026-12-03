@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { signUp } from "./helpers";
 import { apiPost } from "./api-helpers";
-import { setupPlatformAdmin, adminPost, adminPut, createTestPlan } from "./admin-helpers";
+import { setupPlatformAdmin, adminGet, adminPost, adminPut, createTestPlan } from "./admin-helpers";
 
 /**
  * A coupon, from the code typed on the subscription screen to the price billed.
@@ -225,5 +225,44 @@ test.describe("coupons", () => {
       billing_cycle: "monthly",
     });
     expect(check.body).toMatchObject({ valid: true, discount_value: 15, discount_amount: 15_000 });
+  });
+
+  test("a code matches whatever its case; one that cannot apply is refused at the request", async ({ page }) => {
+    const planId = await setup(page);
+    const code = await createCoupon(page, { discount_type: "percentage", discount_value: 10, currency: "DZD" });
+
+    // Typed in lower case with spaces, it is the same code.
+    const check = await apiPost(page, "/api/subscription/validate-coupon", {
+      code: `  ${code.toLowerCase()} `,
+      plan_id: planId,
+      billing_cycle: "yearly",
+      currency: "DZD",
+    });
+    expect(check.body).toMatchObject({ valid: true, code });
+
+    // An unknown code is refused while the customer is on the screen, not
+    // dropped at approval.
+    const bad = await apiPost(page, "/api/subscription/request", {
+      plan_id: planId,
+      billing_cycle: "yearly",
+      request_type: "new",
+      currency: "DZD",
+      coupon_code: "NOPE-" + Date.now(),
+    });
+    expect(bad.status).toBe(400);
+    expect(bad.body.code).toBe("COUPON_INVALID");
+
+    // Requested in lower case, billed with the discount.
+    const subscription = await subscribe(page, planId, "DZD", code.toLowerCase());
+    expect(Number(subscription.discount_amount)).toBe(100_000);
+  });
+
+  test("a percentage coupon edited alone past 100 % is refused", async ({ page }) => {
+    await setup(page);
+    const code = await createCoupon(page, { discount_type: "percentage", discount_value: 10, currency: "DZD" });
+    const list = (await adminGet(page, "/api/admin/coupons")).body as unknown as AnyRecord[];
+    const coupon = list.find((c) => c.code === code)!;
+    const res = await adminPut(page, `/api/admin/coupons/${coupon.id}`, { discount_value: 150 });
+    expect(res.status).toBe(400);
   });
 });

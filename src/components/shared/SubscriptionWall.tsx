@@ -234,6 +234,11 @@ export function SubscriptionWall({ subscriptionStatus, onRequestSuccess }: { sub
         // A request already exists — show the "in review" notice, not a failure.
         setLocalPending(true);
         queryClient.invalidateQueries({ queryKey: ["current-subscription"] });
+      } else if (msg.includes("COUPON_INVALID")) {
+        // The code stopped applying between the check and the request
+        // (expired, used up, switched off): said under the coupon field.
+        setAppliedCoupon(null);
+        setCouponError(t("subscriptionWall.invalidCoupon"));
       }
     }
   };

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { normalizeCouponCode } from "@/lib/coupon-code";
 import { prisma } from "@/lib/db";
 import { toSnakeCase, withAuth } from "@/lib/api-utils";
 import { validateBody, isValidationError } from "@/lib/validate";
@@ -105,6 +106,22 @@ export const POST = withAuth(async (req: NextRequest, ctx) => {
     quotedCurrency = currency || plan.currency;
   }
 
+  // A code that cannot apply is refused now, while the customer is on the
+  // screen: stored as typed, it used to be dropped silently at approval and
+  // the request billed at full price with nobody told.
+  const couponCode = coupon_code ? normalizeCouponCode(coupon_code) : null;
+  if (couponCode) {
+    const coupon = await prisma.coupon.findUnique({ where: { code: couponCode } });
+    const usable =
+      coupon &&
+      coupon.isActive &&
+      (!coupon.expiresAt || coupon.expiresAt > new Date()) &&
+      (coupon.maxUses === null || coupon.currentUses < coupon.maxUses);
+    if (!usable) {
+      return NextResponse.json({ error: "This coupon code is not valid", code: "COUPON_INVALID" }, { status: 400 });
+    }
+  }
+
   const request = await prisma.subscriptionRequest.create({
     data: {
       tenantId: ctx.tenantId,
@@ -112,7 +129,7 @@ export const POST = withAuth(async (req: NextRequest, ctx) => {
       targetPlanId,
       billingCycle: billing_cycle,
       currency: quotedCurrency,
-      couponCode: coupon_code || null,
+      couponCode,
     },
   });
 

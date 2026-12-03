@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { normalizeCouponCode } from "@/lib/coupon-code";
 import { prisma } from "@/lib/db";
 import { withAuth } from "@/lib/api-utils";
 import { validateBody, isValidationError } from "@/lib/validate";
@@ -14,7 +15,7 @@ export const POST = withAuth(async (req: NextRequest) => {
   const { code, plan_id, billing_cycle, currency } = body;
 
   const coupon = await prisma.coupon.findUnique({
-    where: { code },
+    where: { code: normalizeCouponCode(code) },
     include: {
       planRestrictions: true,
     },

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { normalizeCouponCode } from "@/lib/coupon-code";
 import { prisma } from "@/lib/db";
 import { toSnakeCase } from "@/lib/api-utils";
 import { withSuperAdmin, logAuditEvent, getClientIp } from "@/lib/admin-api-utils";
@@ -81,7 +82,7 @@ export const POST = withSuperAdmin(async (req: NextRequest, ctx) => {
       // updateMany guard prevents concurrent approvals from over-redeeming.
       if (request.couponCode) {
         const coupon = await tx.coupon.findUnique({
-          where: { code: request.couponCode },
+          where: { code: normalizeCouponCode(request.couponCode) },
           include: {
             planRestrictions: true,
           },

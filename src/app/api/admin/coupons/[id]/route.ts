@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { normalizeCouponCode } from "@/lib/coupon-code";
 import { prisma } from "@/lib/db";
 import { toSnakeCase } from "@/lib/api-utils";
 import {
@@ -48,10 +49,21 @@ export const PUT = withSuperAdmin(async (req, ctx) => {
       }
     : {};
 
+  // The schema checks the cap only when both fields come together; an edit
+  // sending just the value is checked against the stored type.
+  const effectiveType = body.discount_type ?? existing.discountType;
+  const effectiveValue = body.discount_value ?? existing.discountValue;
+  if (effectiveType === "percentage" && effectiveValue > 100) {
+    return NextResponse.json(
+      { error: "A percentage discount cannot exceed 100", fields: { discount_value: "A percentage discount cannot exceed 100" } },
+      { status: 400 }
+    );
+  }
+
   const coupon = await prisma.coupon.update({
     where: { id },
     data: {
-      code: body.code ?? existing.code,
+      code: body.code !== undefined ? normalizeCouponCode(body.code) : existing.code,
       discountType: body.discount_type ?? existing.discountType,
       discountValue: body.discount_value ?? existing.discountValue,
       currency: body.currency ?? existing.currency,
