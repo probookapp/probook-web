@@ -298,5 +298,19 @@
     "empty": "Aucune facture pour le moment : elles apparaissent ici à chaque paiement de votre abonnement.",
     "download": "Télécharger",
     "refunded": "remboursée"
+  },
+  "referral": {
+    "title": "Parrainage",
+    "offerSignup": "Partagez votre lien : pour chaque entreprise qui s'inscrit avec, vous gagnez {{months}} mois d'abonnement offert(s).",
+    "offerPayment": "Partagez votre lien : pour chaque entreprise qui s'inscrit avec et paie son abonnement, vous gagnez {{months}} mois offert(s).",
+    "refereeBonus": "Elle profite de {{days}} jours d'essai en plus.",
+    "max": "Jusqu'à {{count}} récompenses.",
+    "copy": "Copier le lien",
+    "copied": "Copié",
+    "yours": "Vos filleuls ({{count}})",
+    "none": "Personne ne s'est encore inscrit avec votre lien.",
+    "pending": "en attente de paiement",
+    "converted": "inscrit",
+    "rewarded": "récompense reçue"
   }
 }

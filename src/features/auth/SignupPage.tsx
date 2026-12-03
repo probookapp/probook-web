@@ -44,6 +44,18 @@ export function SignupPage() {
   const { setUser } = useAuthStore();
   const locale = useLocale();
   const queryClient = useQueryClient();
+  // The referral link's code (/signup?ref=CODE), kept for the session so a
+  // detour through another page does not lose it. Never shown, only sent.
+  const [referralCode] = useState(() => {
+    if (typeof window === "undefined") return "";
+    const fromUrl = new URLSearchParams(window.location.search).get("ref");
+    try {
+      if (fromUrl) sessionStorage.setItem("probook_ref", fromUrl);
+      return fromUrl || sessionStorage.getItem("probook_ref") || "";
+    } catch {
+      return fromUrl || "";
+    }
+  });
   const [companyName, setCompanyName] = useState("");
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
@@ -100,6 +112,7 @@ export function SignupPage() {
           display_name: displayName,
           password,
           fiscal_profile: country,
+          ...(referralCode ? { referral_code: referralCode } : {}),
         }),
       });
 

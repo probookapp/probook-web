@@ -298,5 +298,19 @@
     "empty": "No invoice yet: they appear here each time your subscription is paid.",
     "download": "Download",
     "refunded": "refunded"
+  },
+  "referral": {
+    "title": "Referrals",
+    "offerSignup": "Share your link: for each business that signs up with it, you get {{months}} free month(s).",
+    "offerPayment": "Share your link: for each business that signs up with it and pays, you get {{months}} free month(s).",
+    "refereeBonus": "It gets {{days}} extra trial days.",
+    "max": "Up to {{count}} rewards.",
+    "copy": "Copy link",
+    "copied": "Copied",
+    "yours": "Your referrals ({{count}})",
+    "none": "Nobody has signed up with your link yet.",
+    "pending": "awaiting payment",
+    "converted": "signed up",
+    "rewarded": "reward received"
   }
 }

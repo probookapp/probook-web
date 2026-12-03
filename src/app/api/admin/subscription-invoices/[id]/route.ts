@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { issueIfPossible } from "@/lib/platform-invoices";
+import { onTenantPaid } from "@/lib/referrals";
 import { toSnakeCase } from "@/lib/api-utils";
 import { withPlatformAdmin, withSuperAdmin, logAuditEvent, getClientIp } from "@/lib/admin-api-utils";
 import { SUBSCRIPTION_INVOICE_STATUSES, UNSETTLED_INVOICE_STATUSES, resolvePaidAt } from "@/lib/subscription-invoices";
@@ -108,6 +109,7 @@ export const PUT = withSuperAdmin(async (req: NextRequest, ctx) => {
 
   // Becoming paid here issues it, like the mark-paid action does.
   const issue = nextStatus === "paid" && !existing.legalNumber ? await issueIfPossible(id!) : null;
+  if (nextStatus === "paid" && existing.status !== "paid") await onTenantPaid(existing.tenantId);
   const fresh = issue
     ? await prisma.subscriptionInvoice.findUnique({ where: { id }, select: { legalNumber: true, issuedAt: true } })
     : null;

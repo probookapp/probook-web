@@ -3,8 +3,9 @@ import { withSuperAdmin, logAuditEvent, getClientIp } from "@/lib/admin-api-util
 import { prisma } from "@/lib/db";
 import { toSnakeCase } from "@/lib/api-utils";
 
-// Activate / deactivate a referral code. Code creation is tenant-side; admins can only
-// enable/disable an existing code.
+// Activate / deactivate a referral code. A business gets its code the first
+// time it opens its referral section (lib/referrals.ts); an admin can also
+// make one. A deactivated code's link stops counting new signups.
 export const POST = withSuperAdmin(async (req: NextRequest, ctx) => {
   const body = (await req.json().catch(() => ({}))) as { id?: string; is_active?: boolean };
   if (!body.id) {

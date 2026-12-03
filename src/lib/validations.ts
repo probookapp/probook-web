@@ -53,6 +53,8 @@ export const signupSchema = z.object({
   // The country the business is in, which sets its VAT scale, identifiers and
   // currency from the first screen. Older clients send nothing (Algeria).
   fiscal_profile: z.enum(FISCAL_PROFILE_IDS).optional(),
+  // The code of the referral link the person arrived through, if any.
+  referral_code: z.string().trim().max(40).optional(),
 });
 
 // Self-service: a logged-in user sets/updates their own email (triggers a fresh

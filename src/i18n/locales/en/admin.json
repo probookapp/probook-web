@@ -704,7 +704,21 @@
     "deactivate": "Deactivate",
     "empty": "No referral codes found.",
     "searchPlaceholder": "Search by tenant or code...",
-    "exportCsv": "Export CSV"
+    "exportCsv": "Export CSV",
+    "program": {
+      "title": "Referral programme",
+      "help": "Every customer has a link to share in their Settings. What the programme gives, and when.",
+      "active": "Programme on (shown to and rewarding customers)",
+      "referrerMonths": "Free months for the referrer",
+      "refereeDays": "Extra trial days for the referred",
+      "trigger": "Referrer reward",
+      "triggerPayment": "On the referred business's first payment (recommended)",
+      "triggerSignup": "As soon as the referred business signs up",
+      "max": "Max rewards per referrer",
+      "noLimit": "No limit",
+      "signupWarning": "On signup, fake accounts can earn free months: prefer the first payment.",
+      "save": "Save programme"
+    }
   },
   "data_requests": {
     "title": "Data Requests",

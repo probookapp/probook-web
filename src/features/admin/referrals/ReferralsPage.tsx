@@ -24,6 +24,7 @@ import {
   ColumnPicker,
 } from "@/components/ui";
 import { useTableColumns } from "@/hooks/useTableColumns";
+import { ReferralProgramCard } from "./ReferralProgramCard";
 import { useAdminReferrals, useToggleReferralCode, useCreateReferralCode } from "./hooks/useReferrals";
 import { useAdminTenants } from "@/features/admin/tenants/hooks/useTenants";
 import { useSuperAdminOnly } from "@/features/admin/hooks/useSuperAdmin";
@@ -150,6 +151,8 @@ export function ReferralsPage() {
         ]}
         primaryAction={{ label: t("referrals.newCode"), icon: Plus, onClick: () => setCreateOpen(true), ...superOnly.button }}
       />
+      <ReferralProgramCard />
+
 
       <Modal isOpen={createOpen} onClose={() => setCreateOpen(false)} title={t("referrals.newCode")} size="sm">
         <div className="space-y-4">

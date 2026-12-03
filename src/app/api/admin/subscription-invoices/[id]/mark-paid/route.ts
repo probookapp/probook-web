@@ -8,6 +8,7 @@ import {
 } from "@/lib/admin-api-utils";
 import { resolvePaidAt } from "@/lib/subscription-invoices";
 import { issueIfPossible } from "@/lib/platform-invoices";
+import { onTenantPaid } from "@/lib/referrals";
 
 export const POST = withSuperAdmin(async (req, ctx) => {
   const id = ctx.params?.id;
@@ -67,6 +68,7 @@ export const POST = withSuperAdmin(async (req, ctx) => {
 
   // Paid is when it becomes a legal invoice: numbered, frozen, sent.
   const issue = await issueIfPossible(invoice.id);
+  await onTenantPaid(invoice.tenantId);
   const fresh = await prisma.subscriptionInvoice.findUnique({
     where: { id: invoice.id },
     select: { legalNumber: true, issuedAt: true },

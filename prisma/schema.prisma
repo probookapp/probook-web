@@ -1838,6 +1838,11 @@ model Referral {
   referredTenantId String    @unique @map("referred_tenant_id")
   status           String    @default("pending") // "pending" | "converted"
   convertedAt      DateTime? @map("converted_at")
+  /// When the referrer received the programme's reward, and what it was
+  /// ("+1 month on the subscription"); null when none was due (cap reached,
+  /// no reward configured).
+  rewardedAt       DateTime? @map("rewarded_at")
+  rewardNote       String?   @map("reward_note")
   createdAt        DateTime  @default(now()) @map("created_at")
 
   referralCode ReferralCode @relation(fields: [referralCodeId], references: [id], onDelete: Cascade)
@@ -2130,4 +2135,24 @@ model PlatformInvoiceCounter {
   last Int @default(0)
 
   @@map("platform_invoice_counters")
+}
+
+/// The referral programme, set on the admin Referrals page (a single row, id
+/// "default"; lib/referrals.ts). Off until switched on: a link shared while it
+/// is off still records the referral, without rewards.
+model ReferralProgram {
+  id                   String   @id @default("default")
+  isActive             Boolean  @default(false) @map("is_active")
+  /// Months added to the referrer's subscription (or trial) per referral.
+  referrerRewardMonths Int      @default(1) @map("referrer_reward_months")
+  /// Extra trial days for the business that signs up through a link.
+  refereeBonusDays     Int      @default(0) @map("referee_bonus_days")
+  /// "signup": rewarded when the referred business signs up;
+  /// "first_payment": when it pays its first invoice (recommended).
+  rewardTrigger        String   @default("first_payment") @map("reward_trigger")
+  /// Most rewards one referrer can earn; null for no limit.
+  maxRewardsPerReferrer Int?    @map("max_rewards_per_referrer")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+
+  @@map("referral_programs")
 }

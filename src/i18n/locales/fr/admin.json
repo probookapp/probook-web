@@ -704,7 +704,21 @@
     "deactivate": "Désactiver",
     "empty": "Aucun code de parrainage trouvé.",
     "searchPlaceholder": "Rechercher par locataire ou code...",
-    "exportCsv": "Exporter CSV"
+    "exportCsv": "Exporter CSV",
+    "program": {
+      "title": "Programme de parrainage",
+      "help": "Chaque client a un lien à partager dans ses Paramètres. Ce que le programme offre, et quand.",
+      "active": "Programme actif (visible et récompensé chez les clients)",
+      "referrerMonths": "Mois offerts au parrain",
+      "refereeDays": "Jours d'essai en plus pour le filleul",
+      "trigger": "Récompense du parrain",
+      "triggerPayment": "Au premier paiement du filleul (recommandé)",
+      "triggerSignup": "Dès l'inscription du filleul",
+      "max": "Récompenses max. par parrain",
+      "noLimit": "Sans limite",
+      "signupWarning": "À l'inscription, de faux comptes peuvent rapporter des mois gratuits : préférez le premier paiement.",
+      "save": "Enregistrer le programme"
+    }
   },
   "data_requests": {
     "title": "Demandes de données",

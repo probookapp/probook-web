@@ -184,6 +184,8 @@ export const adminDataRequestsApi = {
 
 // Referrals commands
 export const adminReferralsApi = {
+  getProgram: () => adminApiCall<unknown>("get_referral_program"),
+  updateProgram: (input: Record<string, unknown>) => adminApiCall<unknown>("update_referral_program", { input }),
   getAll: () => adminApiCall<unknown[]>("get_admin_referrals"),
   getByTenant: (tenantId: string) =>
     adminApiCall<unknown[]>("get_admin_tenant_referrals", { tenantId }),

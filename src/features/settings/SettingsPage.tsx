@@ -11,6 +11,7 @@ import { BackupSection } from "./components/BackupSection";
 import { PosComplianceSection } from "./components/PosComplianceSection";
 import { SecuritySection } from "./components/SecuritySection";
 import { ProbookInvoicesSection } from "./components/ProbookInvoicesSection";
+import { ReferralSection } from "./components/ReferralSection";
 import { PrinterManagement } from "./components/PrinterManagement";
 import { DashboardCustomization } from "./components/DashboardCustomization";
 import {
@@ -951,6 +952,9 @@ export function SettingsPage() {
 
       {/* Probook's own invoices for the subscription (admins hold it) */}
       {currentUser?.role === 'admin' && <ProbookInvoicesSection />}
+
+      {/* Referral link, while Probook's programme is on */}
+      {currentUser?.role === 'admin' && <ReferralSection />}
 
       {/* Security: 2FA & Sessions */}
       <SecuritySection totpEnabled={false} />
