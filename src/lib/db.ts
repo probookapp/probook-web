@@ -33,9 +33,24 @@ function serializeQueries(client: PoolClient) {
   };
 }
 
+/**
+ * The connection string with `sslmode=require` (or prefer / verify-ca) spelled
+ * `verify-full`.
+ *
+ * pg 8 already treats those modes as verify-full (certificate and host name
+ * checked), and says so in a "SECURITY WARNING" on every cold start, logged at
+ * error level on Vercel. pg 9 will switch them to libpq's weaker meaning
+ * (encrypted, certificate unchecked). Naming verify-full keeps today's check
+ * across that upgrade and silences the warning, whatever the provider's
+ * dashboard put in DATABASE_URL (Neon hands out `sslmode=require`).
+ */
+export function databaseUrl(raw = process.env.DATABASE_URL) {
+  return raw?.replace(/([?&]sslmode=)(?:prefer|require|verify-ca)(?=&|$)/, "$1verify-full");
+}
+
 function createPrismaClient() {
   const pool = new Pool({
-    connectionString: process.env.DATABASE_URL!,
+    connectionString: databaseUrl(),
     max: 5,
     // Fail fast when the pooler is unreachable (seen 2026-09-22: DNS nxdomain
     // on pooler.supabase.com) instead of hanging until the function times out.
