@@ -2,6 +2,11 @@
 // shared with the PDF drawn in the browser: types only, no imports.
 
 export interface IssuedInvoiceData {
+  /** "credit_note" for an avoir cancelling `cancels`; absent on invoices. */
+  kind?: "invoice" | "credit_note";
+  /** The invoice a credit note cancels. */
+  cancels?: { legalNumber: string; issuedAt: string } | null;
+  reason?: string | null;
   legalNumber: string;
   issuedAt: string;
   currency: string;

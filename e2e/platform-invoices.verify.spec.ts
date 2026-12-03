@@ -120,4 +120,28 @@ test("a paid invoice is issued once the seller identity is complete, then frozen
 
   const request = await adminPost(page, "/api/admin/subscription-invoices", { subscription_id: sub.body.id, amount: 1 });
   expect((await adminPost(page, `/api/admin/subscription-invoices/${request.body.id}/send`)).status).toBe(409);
+
+  // Refunding an issued invoice cancels it with a credit note: its own
+  // number, naming the invoice, listed for the business. Once only.
+  const refund = await adminPut(page, `/api/admin/subscription-invoices/${next.body.id}`, {
+    status: "refunded",
+    reason: "Erreur de facturation",
+    send_email: false,
+  });
+  expect(refund.status).toBe(200);
+  const note = refund.body.credit_note as AnyRecord;
+  expect(String(note.legal_number)).toMatch(new RegExp(`^PB-AV-${new Date().getUTCFullYear()}-\\d{4,}$`));
+  expect(refund.body.status).toBe("refunded");
+  // The invoice itself keeps its number and content.
+  expect(refund.body.legal_number).toBe(next.body.legal_number);
+  const twice = await adminPut(page, `/api/admin/subscription-invoices/${next.body.id}`, { status: "refunded" });
+  expect(twice.status).toBe(409);
+  const listed = (await apiGet(page, "/api/subscription/invoices")).body as unknown as AnyRecord[];
+  const credit = listed.find((d) => d.legal_number === note.legal_number)!;
+  expect(credit.kind).toBe("credit_note");
+  const snap = credit.issued_data as AnyRecord;
+  expect((snap.cancels as AnyRecord).legal_number).toBe(next.body.legal_number);
+  expect(snap.reason).toBe("Erreur de facturation");
+  // Sent on request, PDF attached server-side.
+  expect((await adminPost(page, `/api/admin/subscription-invoices/${next.body.id}/send`)).status).toBe(200);
 });

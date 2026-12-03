@@ -173,18 +173,25 @@ export async function issueSubscriptionInvoice(tx: Tx, invoiceId: string): Promi
 }
 
 /**
- * Tell the business its invoice is ready, after the issuing transaction has
- * committed. Best effort: a mail failure never undoes an issued invoice.
+ * Send an issued invoice or credit note to the business, PDF attached, after
+ * the issuing transaction has committed. Best effort: a mail failure never
+ * undoes a document. Returns whether it was sent.
  */
-export async function notifyInvoiceIssued(invoiceId: string): Promise<boolean> {
+export async function notifyDocument(kind: "invoice" | "credit_note", id: string): Promise<boolean> {
   try {
-    const invoice = await prisma.subscriptionInvoice.findUnique({
-      where: { id: invoiceId },
-      select: { legalNumber: true, tenantId: true },
-    });
-    if (!invoice?.legalNumber) return false;
+    const doc =
+      kind === "invoice"
+        ? await prisma.subscriptionInvoice.findUnique({
+            where: { id },
+            select: { legalNumber: true, tenantId: true, issuedData: true },
+          })
+        : await prisma.platformCreditNote.findUnique({
+            where: { id },
+            select: { legalNumber: true, tenantId: true, issuedData: true },
+          });
+    if (!doc?.legalNumber || !doc.issuedData) return false;
     const tenant = await prisma.tenant.findUnique({
-      where: { id: invoice.tenantId },
+      where: { id: doc.tenantId },
       select: { ownerUserId: true, companySettings: { select: { email: true } } },
     });
     const owner = tenant?.ownerUserId
@@ -192,20 +199,92 @@ export async function notifyInvoiceIssued(invoiceId: string): Promise<boolean> {
       : null;
     const to = owner?.email || tenant?.companySettings?.email;
     if (!to) return false;
+
+    // The PDF travels with the mail; if drawing it fails, the mail still goes
+    // with the link to download it.
+    const label = kind === "invoice" ? "Facture" : "Avoir";
+    let attachments: { filename: string; content: Buffer }[] | undefined;
+    try {
+      const { renderPlatformDocument } = await import("@/lib/platform-invoice-pdf");
+      const pdf = await renderPlatformDocument(doc.issuedData as unknown as IssuedInvoiceData);
+      attachments = [{ filename: `${label}-${doc.legalNumber}.pdf`, content: pdf }];
+    } catch (error) {
+      console.error("Invoice PDF rendering failed:", error);
+    }
+
     const url = `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/fr/settings#probook-invoices`;
+    const what =
+      kind === "invoice"
+        ? `Votre facture <strong>${doc.legalNumber}</strong> pour votre abonnement Probook`
+        : `L'avoir <strong>${doc.legalNumber}</strong> (remboursement de votre abonnement Probook)`;
     await sendEmail({
       to,
-      subject: `Votre facture Probook ${invoice.legalNumber}`,
+      subject: `${kind === "invoice" ? "Votre facture" : "Votre avoir"} Probook ${doc.legalNumber}`,
+      attachments,
       html: `<p>Bonjour,</p>
-<p>Votre facture <strong>${invoice.legalNumber}</strong> pour votre abonnement Probook est disponible.</p>
-<p>Vous pouvez la télécharger depuis vos réglages : <a href="${url}">Mes factures Probook</a>.</p>
+<p>${what} est ${attachments ? "joint à ce message" : "disponible"}.</p>
+<p>Vous le retrouvez aussi dans vos réglages : <a href="${url}">Mes factures Probook</a>.</p>
 <p>Merci de votre confiance,<br/>L'équipe Probook</p>`,
     });
     return true;
   } catch (error) {
-    console.error("Invoice notification failed:", error);
+    console.error("Document notification failed:", error);
     return false;
   }
+}
+
+/** Kept for the invoice paths: an issued invoice, PDF attached. */
+export function notifyInvoiceIssued(invoiceId: string): Promise<boolean> {
+  return notifyDocument("invoice", invoiceId);
+}
+
+/**
+ * Cancel an issued invoice with a credit note: a refund. Same snapshot as the
+ * invoice (seller, buyer, amounts frozen then), its own continuous number,
+ * pointing at the invoice it cancels. In the caller's transaction.
+ */
+export async function issueCreditNote(
+  tx: Tx,
+  invoiceId: string,
+  reason: string | null
+): Promise<{ id: string; legalNumber: string } | null> {
+  const invoice = await tx.subscriptionInvoice.findUnique({
+    where: { id: invoiceId },
+    select: { id: true, tenantId: true, legalNumber: true, issuedAt: true, issuedData: true, creditNotes: { select: { id: true } } },
+  });
+  if (!invoice?.legalNumber || !invoice.issuedData) return null;
+  if (invoice.creditNotes.length > 0) return null; // already cancelled
+  const settings = await getBillingSettings(tx);
+  const issuedAt = new Date();
+  const year = issuedAt.getUTCFullYear();
+  const counter = await tx.platformCreditNoteCounter.upsert({
+    where: { year },
+    create: { year, last: 1 },
+    update: { last: { increment: 1 } },
+  });
+  const legalNumber = `${settings?.invoicePrefix || "PB"}-AV-${year}-${String(counter.last).padStart(4, "0")}`;
+  const original = invoice.issuedData as unknown as IssuedInvoiceData;
+  const data: IssuedInvoiceData = {
+    ...original,
+    kind: "credit_note",
+    cancels: { legalNumber: invoice.legalNumber, issuedAt: invoice.issuedAt?.toISOString() ?? original.issuedAt },
+    reason,
+    legalNumber,
+    issuedAt: issuedAt.toISOString(),
+  };
+  const note = await tx.platformCreditNote.create({
+    data: {
+      invoiceId: invoice.id,
+      tenantId: invoice.tenantId,
+      legalNumber,
+      issuedAt,
+      amount: original.totalToPay,
+      reason,
+      issuedData: data as unknown as Prisma.InputJsonValue,
+    },
+    select: { id: true, legalNumber: true },
+  });
+  return note;
 }
 
 /**

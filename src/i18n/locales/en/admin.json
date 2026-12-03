@@ -376,9 +376,7 @@
     "limit": "Limit",
     "noQuotas": "No quotas set — unlimited by default.",
     "quotaKeys": {
-      "max_users": "Max Users",
-      "max_invoices_month": "Max Invoices / Month",
-      "storage_mb": "Storage (MB)"
+      "max_users": "Max Users"
     },
     "form": {
       "slug": "Slug",
@@ -662,7 +660,10 @@
     "paymentRequest": "payment request",
     "sendEmail": "E-mail the invoice to the customer",
     "sendByEmail": "Send by e-mail",
-    "sent": "Invoice {{number}} sent."
+    "sent": "Invoice {{number}} sent.",
+    "refundIssued": "Invoice {{invoiceNumber}} was issued: it no longer changes; a numbered credit note cancels it and records the refund.",
+    "refundReason": "Reason (printed on the credit note)",
+    "downloadCreditNote": "Download credit note"
   },
   "users": {
     "title": "Users",

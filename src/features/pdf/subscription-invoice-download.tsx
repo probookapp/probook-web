@@ -34,7 +34,7 @@ export async function downloadSubscriptionInvoice(raw: unknown): Promise<void> {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = `Facture-${data.legalNumber}.pdf`;
+  link.download = `${data.kind === "credit_note" ? "Avoir" : "Facture"}-${data.legalNumber}.pdf`;
   document.body.appendChild(link);
   link.click();
   link.remove();

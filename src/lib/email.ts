@@ -38,6 +38,8 @@ interface SendEmailOptions {
   subject: string;
   html: string;
   replyTo?: string;
+  /** Files sent with the message (an invoice PDF). */
+  attachments?: { filename: string; content: Buffer }[];
 }
 
 /** Shared markup for the "verify your email" message (link expires in 24h). */
@@ -57,9 +59,12 @@ export function verificationEmailHtml(verifyUrl: string): string {
   `;
 }
 
-export async function sendEmail({ to, subject, html, replyTo }: SendEmailOptions) {
+export async function sendEmail({ to, subject, html, replyTo, attachments }: SendEmailOptions) {
   if (logsInsteadOfSending()) {
-    console.info(`[email:log] to=${to} subject=${JSON.stringify(subject)}`);
+    console.info(
+      `[email:log] to=${to} subject=${JSON.stringify(subject)}` +
+        (attachments?.length ? ` attachments=${attachments.map((a) => `${a.filename}(${a.content.length}B)`).join(",")}` : "")
+    );
     return;
   }
   const resend = getResend();
@@ -73,6 +78,7 @@ export async function sendEmail({ to, subject, html, replyTo }: SendEmailOptions
     subject,
     html,
     replyTo,
+    ...(attachments?.length ? { attachments } : {}),
   });
 
   if (error) {

@@ -297,7 +297,8 @@
     "title": "Mes factures Probook",
     "empty": "Aucune facture pour le moment : elles apparaissent ici à chaque paiement de votre abonnement.",
     "download": "Télécharger",
-    "refunded": "remboursée"
+    "refunded": "remboursée",
+    "creditNote": "Avoir"
   },
   "referral": {
     "title": "Parrainage",

@@ -297,7 +297,8 @@
     "title": "My Probook invoices",
     "empty": "No invoice yet: they appear here each time your subscription is paid.",
     "download": "Download",
-    "refunded": "refunded"
+    "refunded": "refunded",
+    "creditNote": "Credit note"
   },
   "referral": {
     "title": "Referrals",

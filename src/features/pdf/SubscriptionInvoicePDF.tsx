@@ -56,6 +56,8 @@ function buyerIds(b: IssuedInvoiceData["buyer"]): string[] {
 }
 
 export function SubscriptionInvoicePDF({ data }: { data: IssuedInvoiceData }) {
+  // An avoir is drawn from the snapshot of the invoice it cancels.
+  const credit = data.kind === "credit_note";
   const s = data.seller;
   const b = data.buyer;
   const l = data.line;
@@ -67,7 +69,7 @@ export function SubscriptionInvoicePDF({ data }: { data: IssuedInvoiceData }) {
     ["Art.", s.art],
   ].filter(([, v]) => v && String(v).trim());
   return (
-    <Document title={`Facture ${data.legalNumber}`}>
+    <Document title={`${credit ? "Avoir" : "Facture"} ${data.legalNumber}`}>
       <Page size="A4" style={styles.page}>
         <View style={styles.header}>
           <View style={styles.seller}>
@@ -83,9 +85,14 @@ export function SubscriptionInvoicePDF({ data }: { data: IssuedInvoiceData }) {
             <Text style={styles.muted}>{sellerIds.map(([k, v]) => `${k} : ${v}`).join("  ·  ")}</Text>
           </View>
           <View style={styles.titleBox}>
-            <Text style={styles.title}>FACTURE</Text>
+            <Text style={styles.title}>{credit ? "AVOIR" : "FACTURE"}</Text>
             <Text style={styles.strong}>N° {data.legalNumber}</Text>
             <Text>Date : {day(data.issuedAt)}</Text>
+            {credit && data.cancels && (
+              <Text style={styles.muted}>
+                Annule la facture n° {data.cancels.legalNumber} du {day(data.cancels.issuedAt)}
+              </Text>
+            )}
           </View>
         </View>
 
@@ -148,16 +155,18 @@ export function SubscriptionInvoicePDF({ data }: { data: IssuedInvoiceData }) {
             </View>
           )}
           <View style={[styles.totalRow, styles.grand]}>
-            <Text>Net à payer</Text>
+            <Text>{credit ? "Net à rembourser" : "Net à payer"}</Text>
             <Text>{money(data.totalToPay, data.currency)}</Text>
           </View>
         </View>
 
         {words && (
           <Text style={styles.words}>
-            Arrêtée la présente facture à la somme de : <Text style={styles.strong}>{words.text}</Text>
+            {credit ? "Arrêté le présent avoir" : "Arrêtée la présente facture"} à la somme de :{" "}
+            <Text style={styles.strong}>{words.text}</Text>
           </Text>
         )}
+        {credit && data.reason && <Text style={styles.muted}>Motif : {data.reason}</Text>}
         {data.vatExempt && data.vatExemptionMention && <Text style={styles.muted}>{data.vatExemptionMention}</Text>}
 
         <Text style={styles.footer} fixed>

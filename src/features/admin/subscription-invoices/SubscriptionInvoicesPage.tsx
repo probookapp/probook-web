@@ -172,6 +172,7 @@ export function SubscriptionInvoicesPage() {
     paid_at: "",
   });
   const [refundTarget, setRefundTarget] = useState<Invoice | null>(null);
+  const [refundReason, setRefundReason] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<Invoice | null>(null);
 
   // Status is forwarded to the route's server-side filter.
@@ -287,7 +288,14 @@ export function SubscriptionInvoicesPage() {
   const handleRefund = async () => {
     if (!refundTarget) return;
     try {
-      await updateInvoice.mutateAsync({ id: String(refundTarget.id), input: { status: "refunded" } });
+      await updateInvoice.mutateAsync({
+        id: String(refundTarget.id),
+        input: {
+          status: "refunded",
+          // An issued invoice is cancelled by a credit note carrying this.
+          ...(refundTarget.legal_number ? { reason: refundReason, send_email: sendEmailValue } : {}),
+        },
+      });
     } catch {
       return;
     }
@@ -386,6 +394,9 @@ export function SubscriptionInvoicesPage() {
       </span>
     );
 
+  const creditNoteOf = (invoice: Invoice) =>
+    ((invoice.credit_notes as { issued_data: unknown }[] | undefined) ?? [])[0];
+
   const handleSend = async (invoice: Invoice) => {
     try {
       await adminBillingSettingsApi.sendInvoice(String(invoice.id));
@@ -417,6 +428,13 @@ export function SubscriptionInvoicesPage() {
         onSelect: () => downloadSubscriptionInvoice(invoice.issued_data),
         primary: true,
         hidden: !issued || !invoice.issued_data,
+      },
+      {
+        key: "creditNote",
+        label: t("subscriptionInvoices.downloadCreditNote"),
+        icon: FileDown,
+        onSelect: () => downloadSubscriptionInvoice(creditNoteOf(invoice)?.issued_data),
+        hidden: !creditNoteOf(invoice),
       },
       {
         key: "send",
@@ -464,7 +482,11 @@ export function SubscriptionInvoicesPage() {
         key: "refund",
         label: t("subscriptionInvoices.refund"),
         icon: RotateCcw,
-        onSelect: () => setRefundTarget(invoice),
+        onSelect: () => {
+          setRefundReason("");
+          setSendEmail(null);
+          setRefundTarget(invoice);
+        },
         danger: true,
         disabled: !superOnly.allowed,
         disabledReason: superOnly.icon.title,
@@ -986,9 +1008,22 @@ export function SubscriptionInvoicesPage() {
 
       {/* Refund Confirmation */}
       <Modal isOpen={!!refundTarget} onClose={() => setRefundTarget(null)} title={t("subscriptionInvoices.refund")} size="sm">
-        <p className="text-gray-600 dark:text-gray-400 mb-6 wrap-anywhere">
-          {t("subscriptionInvoices.refundConfirm", { invoiceNumber: String(refundTarget?.invoice_number || "") })}
+        <p className="text-gray-600 dark:text-gray-400 mb-4 wrap-anywhere">
+          {refundTarget?.legal_number
+            ? t("subscriptionInvoices.refundIssued", { invoiceNumber: String(refundTarget.legal_number) })
+            : t("subscriptionInvoices.refundConfirm", { invoiceNumber: String(refundTarget?.invoice_number || "") })}
         </p>
+        {Boolean(refundTarget?.legal_number) && (
+          <div className="mb-6 space-y-3">
+            <Input
+              name="refund-reason"
+              label={t("subscriptionInvoices.refundReason")}
+              value={refundReason}
+              onChange={(e) => setRefundReason(e.target.value)}
+            />
+            {emailToggle("refund-send-email")}
+          </div>
+        )}
         <div className="flex justify-end gap-3">
           <Button variant="secondary" onClick={() => setRefundTarget(null)}>
             {t("subscriptionInvoices.cancel")}

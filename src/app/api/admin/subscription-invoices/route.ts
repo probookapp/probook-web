@@ -29,6 +29,8 @@ export const GET = withPlatformAdmin(async (req) => {
     const data = await prisma.subscriptionInvoice.findMany({
       where,
       include: {
+        // The credit note that cancelled it, if refunded after being issued.
+        creditNotes: { select: { id: true, legalNumber: true, issuedData: true } },
         subscription: {
           include: {
             plan: { select: { id: true, name: true, slug: true, nameTranslations: true } },
@@ -50,6 +52,8 @@ export const GET = withPlatformAdmin(async (req) => {
   const invoices = await prisma.subscriptionInvoice.findMany({
     where,
     include: {
+      // The credit note that cancelled it, if refunded after being issued.
+      creditNotes: { select: { id: true, legalNumber: true, issuedData: true } },
       subscription: {
         include: {
           plan: { select: { id: true, name: true, slug: true, nameTranslations: true } },

@@ -14,5 +14,14 @@ export const GET = withAuth(async (_req: NextRequest, ctx) => {
     select: { id: true, legalNumber: true, issuedAt: true, status: true, issuedData: true },
     orderBy: { issuedAt: "desc" },
   });
-  return NextResponse.json(toSnakeCase(invoices));
+  // Credit notes sit with the invoices they cancel, in the same list.
+  const creditNotes = await prisma.platformCreditNote.findMany({
+    where: { tenantId: ctx.tenantId },
+    select: { id: true, legalNumber: true, issuedAt: true, issuedData: true },
+  });
+  const all = [
+    ...invoices.map((i) => ({ ...i, kind: "invoice" })),
+    ...creditNotes.map((c) => ({ ...c, kind: "credit_note", status: "issued" })),
+  ].sort((a, b) => (b.issuedAt?.getTime() ?? 0) - (a.issuedAt?.getTime() ?? 0));
+  return NextResponse.json(toSnakeCase(all));
 });

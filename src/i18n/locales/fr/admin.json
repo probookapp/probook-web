@@ -376,9 +376,7 @@
     "limit": "Limite",
     "noQuotas": "Aucun quota défini — illimité par défaut.",
     "quotaKeys": {
-      "max_users": "Utilisateurs max",
-      "max_invoices_month": "Factures max / Mois",
-      "storage_mb": "Stockage (Mo)"
+      "max_users": "Utilisateurs max"
     },
     "form": {
       "slug": "Identifiant",
@@ -662,7 +660,10 @@
     "paymentRequest": "demande de paiement",
     "sendEmail": "Envoyer la facture au client par e-mail",
     "sendByEmail": "Envoyer par e-mail",
-    "sent": "Facture {{number}} envoyée."
+    "sent": "Facture {{number}} envoyée.",
+    "refundIssued": "La facture {{invoiceNumber}} a été émise : elle ne se modifie plus, un avoir numéroté l'annule et constate le remboursement.",
+    "refundReason": "Motif (imprimé sur l'avoir)",
+    "downloadCreditNote": "Télécharger l'avoir"
   },
   "users": {
     "title": "Utilisateurs",

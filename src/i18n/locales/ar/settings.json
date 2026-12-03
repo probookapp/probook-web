@@ -297,7 +297,8 @@
     "title": "فواتيري من Probook",
     "empty": "لا توجد فواتير بعد: تظهر هنا عند كل دفع لاشتراكك.",
     "download": "تنزيل",
-    "refunded": "مستردة"
+    "refunded": "مستردة",
+    "creditNote": "إشعار دائن"
   },
   "referral": {
     "title": "الإحالة",

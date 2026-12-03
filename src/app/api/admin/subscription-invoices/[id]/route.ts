@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { issueIfPossible } from "@/lib/platform-invoices";
+import { issueIfPossible, issueCreditNote, notifyDocument, getBillingSettings } from "@/lib/platform-invoices";
 import { onTenantPaid } from "@/lib/referrals";
 import { toSnakeCase } from "@/lib/api-utils";
 import { withPlatformAdmin, withSuperAdmin, logAuditEvent, getClientIp } from "@/lib/admin-api-utils";
@@ -41,6 +41,8 @@ export const PUT = withSuperAdmin(async (req: NextRequest, ctx) => {
     payment_method?: string;
     paid_at?: string;
     send_email?: boolean;
+    /** Why it is refunded, printed on the credit note. */
+    reason?: string;
   };
 
   if (body.status && !ALLOWED_STATUSES.includes(body.status)) {
@@ -57,13 +59,40 @@ export const PUT = withSuperAdmin(async (req: NextRequest, ctx) => {
   if (existing.legalNumber) {
     const onlyRefund =
       body.status === "refunded" &&
-      Object.keys(body).every((k) => k === "status" || k === "send_email");
+      Object.keys(body).every((k) => k === "status" || k === "send_email" || k === "reason");
     if (!onlyRefund) {
       return NextResponse.json(
         { error: "This invoice has been issued and can no longer be changed.", code: "INVOICE_ISSUED" },
         { status: 409 }
       );
     }
+  }
+
+  // Refunding an issued invoice cancels it with a credit note: the invoice
+  // itself stays as issued (status aside), the avoir carries the refund.
+  if (existing.legalNumber && body.status === "refunded") {
+    if (existing.status === "refunded") {
+      return NextResponse.json({ error: "This invoice is already refunded." }, { status: 409 });
+    }
+    const note = await prisma.$transaction(async (tx) => {
+      const created = await issueCreditNote(tx, id!, body.reason?.trim() || null);
+      await tx.subscriptionInvoice.update({ where: { id }, data: { status: "refunded" } });
+      return created;
+    });
+    const send = typeof body.send_email === "boolean" ? body.send_email : (await getBillingSettings())?.emailInvoices ?? true;
+    const emailed = note && send ? await notifyDocument("credit_note", note.id) : false;
+    await logAuditEvent({
+      actorType: "platform_admin",
+      actorId: ctx.adminId,
+      action: "subscription_invoice.refund",
+      targetType: "subscription_invoice",
+      targetId: id,
+      tenantId: existing.tenantId,
+      metadata: { invoiceNumber: existing.legalNumber, creditNote: note?.legalNumber, reason: body.reason ?? null },
+      ipAddress: getClientIp(req),
+    });
+    const updated = await prisma.subscriptionInvoice.findUnique({ where: { id }, include: { creditNotes: true } });
+    return NextResponse.json(toSnakeCase({ ...updated, credit_note: note, emailed }));
   }
 
   const nextStatus = body.status ?? existing.status;

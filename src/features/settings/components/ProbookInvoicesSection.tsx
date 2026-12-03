@@ -12,6 +12,7 @@ type IssuedInvoice = {
   legal_number: string;
   issued_at: string;
   status: string;
+  kind?: "invoice" | "credit_note";
   issued_data: { total_to_pay?: number; currency?: string } & Record<string, unknown>;
 };
 
@@ -49,7 +50,10 @@ export function ProbookInvoicesSection() {
             {invoices.map((inv) => (
               <li key={inv.id} className="flex items-center justify-between gap-3 py-3">
                 <div className="min-w-0">
-                  <p className="font-mono text-sm font-semibold text-gray-900 dark:text-gray-100">{inv.legal_number}</p>
+                  <p className="font-mono text-sm font-semibold text-gray-900 dark:text-gray-100">
+                    {inv.kind === "credit_note" ? `${t("probookInvoices.creditNote")} ` : ""}
+                    {inv.legal_number}
+                  </p>
                   <p className="text-xs text-gray-500 dark:text-gray-400">
                     {formatDate(inv.issued_at)}
                     {inv.issued_data.total_to_pay != null && inv.issued_data.currency

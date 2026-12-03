@@ -1508,7 +1508,6 @@ model Plan {
   monthlyPrice            Int      @map("monthly_price") // centimes (e.g., 1600000 = 16,000 DZD)
   yearlyPrice             Int      @map("yearly_price")
   currency                String
-  trialDays               Int      @default(0) @map("trial_days")
   isActive                Boolean  @default(true) @map("is_active")
   sortOrder               Int      @default(0) @map("sort_order")
   createdAt               DateTime @default(now()) @map("created_at")
@@ -1738,7 +1737,8 @@ model SubscriptionInvoice {
   /// never from today's settings, so an issued invoice never changes.
   issuedData     Json?     @map("issued_data")
 
-  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  subscription Subscription        @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  creditNotes  PlatformCreditNote[]
 
   @@index([tenantId])
   @@map("subscription_invoices")
@@ -2158,4 +2158,34 @@ model ReferralProgram {
   updatedAt            DateTime @updatedAt @map("updated_at")
 
   @@map("referral_programs")
+}
+
+/// A credit note cancelling an issued Probook invoice (a refund). An issued
+/// invoice is never edited or deleted: it is cancelled by this document, with
+/// its own continuous number ("PB-AV-2026-0001") and a frozen snapshot that
+/// names the invoice it cancels (lib/platform-invoices.ts).
+model PlatformCreditNote {
+  id          String   @id @default(uuid())
+  invoiceId   String   @map("invoice_id")
+  tenantId    String   @map("tenant_id")
+  legalNumber String   @unique @map("legal_number")
+  issuedAt    DateTime @map("issued_at")
+  /// Minor units, positive: the amount credited back.
+  amount      Int
+  reason      String?
+  issuedData  Json     @map("issued_data")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  invoice SubscriptionInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("platform_credit_notes")
+}
+
+/// Last credit note number used per year (separate series from invoices).
+model PlatformCreditNoteCounter {
+  year Int @id
+  last Int @default(0)
+
+  @@map("platform_credit_note_counters")
 }
