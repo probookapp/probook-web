@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { Providers } from "@/components/providers/Providers";
 import { SUPPORTED_LOCALES, type Locale } from "@/lib/locales";
 import { seo } from "@/lib/seo";
+import { ReferralCapture } from "@/components/shared/ReferralCapture";
 import type { Metadata } from "next";
 
 export function generateStaticParams() {
@@ -42,5 +43,11 @@ export default async function LocaleLayout({
   // the bootstrap script in the root layout, from their own setting.
   const serverTheme = (themeCookie === "dark" ? "dark" : "light") as "light" | "dark";
 
-  return <Providers locale={locale} theme={serverTheme}>{children}</Providers>;
+  return (
+    <Providers locale={locale} theme={serverTheme}>
+      {/* A shared referral link may open any page, not only /signup. */}
+      <ReferralCapture />
+      {children}
+    </Providers>
+  );
 }

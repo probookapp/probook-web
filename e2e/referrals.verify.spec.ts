@@ -37,10 +37,12 @@ test("a referral link brings trial days to the new business and a free month to 
       timeout: 30_000,
     });
 
-    // Another business signs up through the link (lower case: codes ignore it).
+    // Another business lands on the home page through the link, then signs
+    // up from there: the code is remembered (lower case: codes ignore it).
     const context = await browser.newContext();
     const other = await context.newPage();
-    await other.goto(`/en/signup?ref=${code.toLowerCase()}`);
+    await other.goto(`/en?ref=${code.toLowerCase()}`);
+    await other.waitForLoadState("networkidle");
     const referred = await signUp(other);
     await context.close();
 

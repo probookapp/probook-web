@@ -12,6 +12,7 @@ import { MetaPixel, trackMetaEvent } from "@/components/analytics/MetaPixel";
 import { FISCAL_PROFILE_IDS, DEFAULT_FISCAL_PROFILE, type FiscalProfileId } from "@/lib/fiscal-profiles";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
+import { captureReferralFromUrl, storedReferralCode } from "@/lib/referral-capture";
 import { AuthCard, AuthShell } from "./AuthShell";
 
 type Field = "companyName" | "displayName" | "email" | "username" | "password";
@@ -44,17 +45,12 @@ export function SignupPage() {
   const { setUser } = useAuthStore();
   const locale = useLocale();
   const queryClient = useQueryClient();
-  // The referral link's code (/signup?ref=CODE), kept for the session so a
-  // detour through another page does not lose it. Never shown, only sent.
+  // The referral link's code: from this URL, or remembered from whichever
+  // page a shared link opened (lib/referral-capture.ts). Only sent, never shown.
   const [referralCode] = useState(() => {
     if (typeof window === "undefined") return "";
-    const fromUrl = new URLSearchParams(window.location.search).get("ref");
-    try {
-      if (fromUrl) sessionStorage.setItem("probook_ref", fromUrl);
-      return fromUrl || sessionStorage.getItem("probook_ref") || "";
-    } catch {
-      return fromUrl || "";
-    }
+    captureReferralFromUrl();
+    return storedReferralCode();
   });
   const [companyName, setCompanyName] = useState("");
   const [email, setEmail] = useState("");
