@@ -66,8 +66,12 @@ function inlineDriver() {
   // The test environment has no bucket, so the file goes into the row itself
   // as a data: URL — a shape the app already stores and restores (see
   // api/export). Never in production: a database full of images is exactly
-  // what the bucket is for.
-  return process.env.STORAGE_DRIVER === "inline" && process.env.NODE_ENV !== "production";
+  // what the bucket is for. CI runs a production build with E2E_TEST_MODE=1
+  // (never set on a real deployment), and has no bucket either.
+  return (
+    process.env.STORAGE_DRIVER === "inline" &&
+    (process.env.NODE_ENV !== "production" || process.env.E2E_TEST_MODE === "1")
+  );
 }
 
 /**

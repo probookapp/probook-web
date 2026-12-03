@@ -101,6 +101,7 @@ jobs:
           EMAIL_FROM="Probook CI <ci@example.invalid>"
           E2E_TEST_MODE="1"
           EMAIL_DRIVER="log"
+          STORAGE_DRIVER="inline"
           CRON_SECRET="ci-only-cron-secret"
           EOF
       - name: Apply migrations to test DB
