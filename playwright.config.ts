@@ -50,6 +50,11 @@ export default defineConfig({
   globalTimeout: process.env.CI
     ? (process.env.FULL_SUITE === "true" ? 140 : 38) * 60_000
     : undefined,
+  // The @sweep dialog sweeps (e2e/modal-stress.spec.ts) take ~30 min between
+  // them, with a 30 min budget each: a local full run used to sit on one for
+  // half an hour. Left out unless FULL_SUITE=true, as on CI's push/PR runs —
+  // to run them: FULL_SUITE=true npx playwright test -g @sweep.
+  grepInvert: process.env.FULL_SUITE === "true" ? undefined : /@sweep/,
   use: {
     baseURL: BASE_URL,
     trace: "on-first-retry",

@@ -304,7 +304,9 @@ async function measure(dialog: Locator): Promise<{ problems: string[]; notes: st
 async function measureDropdown(page: Page, dialog: Locator): Promise<string[]> {
   const trigger = dialog.locator('[aria-haspopup="listbox"]').filter({ visible: true }).first();
   if (!(await trigger.count())) return [];
-  await trigger.click().catch(() => {});
+  // Bounded: a disabled or covered trigger would otherwise be retried until
+  // the sweep's thirty-minute budget runs out — the run looks hung.
+  await trigger.click({ timeout: 3000 }).catch(() => {});
   await page.waitForTimeout(300);
   const problems = await page.evaluate(() => {
     const list = document.querySelector('[role="listbox"]');
@@ -341,8 +343,10 @@ async function candidates(page: Page): Promise<Array<{ kind: "button" | "menu"; 
 
   const more = page.getByRole("row").nth(1).getByRole("button", { name: "More actions" });
   if (await more.count()) {
-    await more.click();
-    const items = await page.getByRole("menuitem").allInnerTexts();
+    // A menu that cannot be opened (covered, disabled) yields no candidates
+    // rather than a wait for the whole test budget.
+    const opened = await more.click({ timeout: 3000 }).then(() => true, () => false);
+    const items = opened ? await page.getByRole("menuitem").allInnerTexts() : [];
     await page.keyboard.press("Escape");
     for (const name of items.map((s) => s.trim())) if (!DO_NOT_CLICK.test(name)) found.push({ kind: "menu", name });
   }
@@ -375,7 +379,7 @@ interface SweepResult {
 /** Click every candidate of every route from a fresh load, and measure what opens. */
 async function sweep(page: Page, routes: string[], at = WIDTHS[0], widths = WIDTHS): Promise<SweepResult> {
   const result: SweepResult = { seen: [], findings: [], scrollers: [] };
-  for (const route of routes) {
+  for (const route of routes) await test.step(`sweep ${route}`, async () => {
     await open(page, route, at);
     const list = await candidates(page);
     for (const candidate of list) {
@@ -399,7 +403,9 @@ async function sweep(page: Page, routes: string[], at = WIDTHS[0], widths = WIDT
       await page.waitForTimeout(700);
       const dialog = page.getByRole("dialog").filter({ visible: true }).last();
       if (!(await dialog.count())) continue;
-      const title = ((await dialog.getByRole("heading").first().textContent().catch(() => "")) ?? "").trim();
+      // A dialog without a heading (the demo-mode "subscribe" prompt) must not
+      // leave textContent() waiting for one until the test times out.
+      const title = ((await dialog.getByRole("heading").first().textContent({ timeout: 2000 }).catch(() => "")) ?? "").trim();
       result.seen.push(`${route} → ${candidate.name} → ${title}`);
 
       for (const size of widths) {
@@ -415,7 +421,7 @@ async function sweep(page: Page, routes: string[], at = WIDTHS[0], widths = WIDT
         for (const problem of await measureDropdown(page, dialog)) result.findings.push({ ...at, problem });
       }
     }
-  }
+  });
   return result;
 }
 
@@ -434,6 +440,12 @@ function report(name: string, result: SweepResult) {
 // .github/workflows/ci.yml takes them. Locally: npx playwright test --grep @sweep
 test.describe("Dialogs under stress", { tag: "@sweep" }, () => {
   test.setTimeout(30 * 60_000);
+  // The thirty minutes are for the hundreds of clicks, not for any one of
+  // them. Playwright's default action timeout is none at all, so a single
+  // un-bounded click or read on a covered, disabled or missing element used
+  // to sit out the whole budget with nothing printed — a local full run
+  // looked hung on this test. Every action now gives up on its own.
+  test.use({ actionTimeout: 10_000, navigationTimeout: 60_000 });
 
   test("every dialog of the application holds up to long words, big numbers and narrow screens", async ({ page }) => {
     await signUp(page);
