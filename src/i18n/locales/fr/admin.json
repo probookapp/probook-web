@@ -250,7 +250,27 @@
     "allTrials": "Tous les essais",
     "trialActive": "Essai en cours",
     "trialExpired": "Essai terminé",
-    "trialNone": "Sans essai"
+    "trialNone": "Sans essai",
+    "situation": "Situation",
+    "allSituations": "Toutes les situations",
+    "situations": {
+      "paying": "Abonné payant",
+      "unpaid": "Paiement en attente",
+      "comp": "Offert",
+      "trial": "Essai en cours",
+      "trial_ended": "Essai terminé",
+      "churned": "Résilié",
+      "suspended": "Suspendu"
+    },
+    "situationHints": {
+      "paying": "Abonnement actif payé.",
+      "unpaid": "Abonnement actif dont la facture n'est pas encore réglée.",
+      "comp": "Abonnement actif accordé gratuitement.",
+      "trial": "Pas d'abonnement, essai gratuit en cours.",
+      "trial_ended": "Essai terminé, jamais abonné : le compte est en mode démo.",
+      "churned": "A été abonné, ne l'est plus : le compte est en mode démo.",
+      "suspended": "Bloqué par un administrateur."
+    }
   },
   "subscriptions": {
     "title": "Abonnements",

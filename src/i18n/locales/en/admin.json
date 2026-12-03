@@ -250,7 +250,27 @@
     "allTrials": "All trials",
     "trialActive": "Trial running",
     "trialExpired": "Trial ended",
-    "trialNone": "No trial"
+    "trialNone": "No trial",
+    "situation": "Situation",
+    "allSituations": "All situations",
+    "situations": {
+      "paying": "Paying",
+      "unpaid": "Awaiting payment",
+      "comp": "Complimentary",
+      "trial": "On trial",
+      "trial_ended": "Trial ended",
+      "churned": "Churned",
+      "suspended": "Suspended"
+    },
+    "situationHints": {
+      "paying": "Active, paid subscription.",
+      "unpaid": "Active subscription whose invoice is not settled yet.",
+      "comp": "Active subscription granted at no charge.",
+      "trial": "No subscription, free trial running.",
+      "trial_ended": "Trial over, never subscribed: the account is in demo mode.",
+      "churned": "Subscribed once, no longer: the account is in demo mode.",
+      "suspended": "Blocked by an administrator."
+    }
   },
   "subscriptions": {
     "title": "Subscriptions",

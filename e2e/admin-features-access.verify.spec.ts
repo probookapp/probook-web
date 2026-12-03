@@ -94,3 +94,19 @@ test("tenant record counts its users; the audit log names what was changed", asy
   await expect(page.getByText(`Module : ${key}`).filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
   await adminDelete(page, `/api/admin/features/${id}`);
 });
+
+test("tenants list shows a computed situation and filters by it", async ({ page }) => {
+  const { company } = await signUp(page);
+  await setupPlatformAdmin(page);
+  // A fresh signup is on its 10-day trial, with no subscription.
+  const res = (await adminGet(page, `/api/admin/tenants?situation=trial&search=${encodeURIComponent(company)}`)).body as unknown as AnyRecord[];
+  expect(res.find((t) => t.name === company)?.situation).toBe("trial");
+  const none = (await adminGet(page, `/api/admin/tenants?situation=paying&search=${encodeURIComponent(company)}`)).body as unknown as AnyRecord[];
+  expect(none.find((t) => t.name === company)).toBeUndefined();
+  const tenant = res.find((t) => t.name === company)!;
+  expect(((await adminGet(page, `/api/admin/tenants/${tenant.id}`)).body as AnyRecord).situation).toBe("trial");
+
+  await page.goto("/fr/admin/tenants?situation=trial");
+  await expect(page.locator('select[name="situation-filter"]')).toHaveValue("trial", { timeout: 30_000 });
+  await expect(page.getByText("Essai en cours").filter({ visible: true }).first()).toBeVisible();
+});

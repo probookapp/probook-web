@@ -41,6 +41,7 @@ export const adminTenantsApi = {
     status?: string;
     search?: string;
     trial?: string;
+    situation?: string;
   }) => adminApiCall<CursorPage<AdminRow>>("get_admin_tenants", p),
   getById: (id: string) => adminApiCall<unknown>("get_admin_tenant", { id }),
   update: (input: Record<string, unknown>) => adminApiCall<unknown>("update_admin_tenant", { input }),

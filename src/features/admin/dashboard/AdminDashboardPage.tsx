@@ -393,7 +393,7 @@ export function AdminDashboardPage() {
             value={Number(stats.paying_tenants ?? 0)}
             icon={BadgeCheck}
             description={t("dashboard.paying_tenants_desc")}
-            href="/admin/subscriptions?status=active"
+            href="/admin/tenants?situation=paying"
           />
           <StatCard
             title={t("dashboard.total_tenants")}

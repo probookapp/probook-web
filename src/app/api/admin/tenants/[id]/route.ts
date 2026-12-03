@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { situationOf } from "@/lib/tenant-situation";
+import { UNSETTLED_INVOICE_STATUSES } from "@/lib/subscription-invoices";
 import { toSnakeCase } from "@/lib/api-utils";
 import {
   withPlatformAdmin,
@@ -26,7 +28,7 @@ export const GET = withPlatformAdmin(async (_req, ctx) => {
         },
       },
       subscriptions: {
-        include: { plan: true },
+        include: { plan: true, invoices: { select: { status: true } } },
         orderBy: { createdAt: "desc" },
       },
       subscriptionRequests: {
@@ -44,7 +46,21 @@ export const GET = withPlatformAdmin(async (_req, ctx) => {
   }
   // Named like the list's field: the detail page read user_count and found
   // only the raw `_count`, so it always showed "-".
-  return NextResponse.json({ ...toSnakeCase(tenant), user_count: tenant._count.users });
+  const active = tenant.subscriptions.find((s) => s.status === "active");
+  const situation = situationOf({
+    status: tenant.status,
+    trialEndsAt: tenant.trialEndsAt,
+    subscriptionCount: tenant.subscriptions.length,
+    active: active
+      ? {
+          priceAtPurchase: active.priceAtPurchase,
+          hasUnsettledInvoice: active.invoices.some((i) =>
+            (UNSETTLED_INVOICE_STATUSES as readonly string[]).includes(i.status)
+          ),
+        }
+      : null,
+  });
+  return NextResponse.json({ ...toSnakeCase(tenant), user_count: tenant._count.users, situation });
 });
 
 export const PUT = withSuperAdmin(async (req, ctx) => {

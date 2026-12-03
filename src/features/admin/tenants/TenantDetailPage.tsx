@@ -31,6 +31,7 @@ import {
 import { useSuperAdminOnly } from "@/features/admin/hooks/useSuperAdmin";
 import { useAdminLabels } from "@/features/admin/hooks/useAdminLabels";
 import { useAdminSubscriptionInvoices } from "@/features/admin/subscription-invoices/hooks/useSubscriptionInvoices";
+import { SITUATION_VARIANT, situationOfRow } from "./situation";
 
 type TenantDetail = Record<string, unknown>;
 
@@ -199,8 +200,11 @@ export function TenantDetailPage({ tenantId }: { tenantId: string }) {
               <h1 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-gray-100">
                 {String(tenant.name || t("tenants.unnamedTenant"))}
               </h1>
-              <Badge variant={getStatusVariant(String(tenant.status || ""))}>
-                {labels.status(tenant.status)}
+              <Badge
+                variant={SITUATION_VARIANT[situationOfRow(tenant)]}
+                title={t(`tenants.situationHints.${situationOfRow(tenant)}`)}
+              >
+                {t(`tenants.situations.${situationOfRow(tenant)}`)}
               </Badge>
             </div>
             <p className="text-sm text-gray-500 dark:text-gray-400">{String(tenant.slug || "")}</p>
@@ -273,7 +277,7 @@ export function TenantDetailPage({ tenantId }: { tenantId: string }) {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <InfoField label={t("tenants.detail.name")} value={String(tenant.name || "-")} />
               <InfoField label={t("tenants.detail.slug")} value={String(tenant.slug || "-")} />
-              <InfoField label={t("tenants.detail.status")} value={labels.status(tenant.status)} />
+              <InfoField label={t("tenants.situation")} value={t(`tenants.situations.${situationOfRow(tenant)}`)} />
               <InfoField
                 label={t("tenants.detail.created")}
                 value={tenant.created_at ? formatDateTime(String(tenant.created_at)) : "-"}

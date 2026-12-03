@@ -72,6 +72,7 @@ const COMMAND_MAP: Record<string, EndpointDef> = {
       if (a.status) q.status = String(a.status);
       if (a.search) q.search = String(a.search);
       if (a.trial) q.trial = String(a.trial);
+      if (a.situation) q.situation = String(a.situation);
       return q;
     }),
   },

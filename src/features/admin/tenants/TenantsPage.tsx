@@ -41,6 +41,8 @@ import {
 } from "./hooks/useTenants";
 import { useSuperAdminOnly } from "@/features/admin/hooks/useSuperAdmin";
 import { MobileCard, MobileCardList } from "@/features/admin/components/MobileCard";
+import { TENANT_SITUATIONS } from "@/lib/tenant-situation";
+import { SITUATION_VARIANT, situationOfRow } from "./situation";
 
 type Tenant = Record<string, unknown>;
 
@@ -52,20 +54,6 @@ function trialStateOf(tenant: Tenant): "active" | "expired" | "none" {
     : "expired";
 }
 
-function getStatusVariant(status: string): "success" | "warning" | "danger" | "default" {
-  switch (status) {
-    case "active":
-      return "success";
-    case "pending":
-      return "warning";
-    case "expired":
-    case "suspended":
-      return "danger";
-    default:
-      return "default";
-  }
-}
-
 export function TenantsPage() {
   const { t } = useTranslation("admin");
   const labels = useAdminLabels();
@@ -73,9 +61,9 @@ export function TenantsPage() {
   const router = useRouter();
   const locale = useLocale();
   const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
+  const [situationFilter, setSituationFilter] = useState("");
   const [trialFilter, setTrialFilter] = useState("");
-  useFilterFromUrl("status", ["active", "pending", "suspended", "expired"], setStatusFilter);
+  useFilterFromUrl("situation", [...TENANT_SITUATIONS], setSituationFilter);
   useFilterFromUrl("trial", ["active", "expired", "none"], setTrialFilter);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [editTenant, setEditTenant] = useState<Tenant | null>(null);
@@ -97,7 +85,7 @@ export function TenantsPage() {
     isFetchingNextPage,
     fetchNextPage,
   } = useAdminTenantsInfinite({
-    status: statusFilter || undefined,
+    situation: situationFilter || undefined,
     search: debouncedSearch || undefined,
     trial: trialFilter || undefined,
   });
@@ -172,7 +160,7 @@ export function TenantsPage() {
     [
       { key: "name", label: t("tenants.name"), hideable: false },
       { key: "slug", label: t("tenants.slug") },
-      { key: "status", label: t("tenants.status") },
+      { key: "status", label: t("tenants.situation") },
       { key: "plan", label: t("tenants.plan"), isEmpty: (r: Tenant) => !r.plan_name },
       { key: "trial", label: t("tenants.trial.label"), isEmpty: (r: Tenant) => trialStateOf(r) === "none" },
       { key: "users", label: t("tenants.users") },
@@ -254,7 +242,7 @@ export function TenantsPage() {
                 [
                   { header: t("tenants.name"), accessor: (r) => String(r.name ?? "") },
                   { header: t("tenants.slug"), accessor: (r) => String(r.slug ?? "") },
-                  { header: t("tenants.status"), accessor: (r) => (r.status ? labels.status(r.status) : "") },
+                  { header: t("tenants.situation"), accessor: (r) => t(`tenants.situations.${situationOfRow(r)}`) },
                   { header: t("tenants.plan"), accessor: (r) => (r.plan_name ? labels.localized(r.plan_name, r.plan_name_translations) : "") },
                   { header: t("tenants.trial.label"), accessor: (r) => (r.trial_ends_at ? new Date(String(r.trial_ends_at)).toISOString().slice(0, 10) : "") },
                   { header: t("tenants.users"), accessor: (r) => String(r.user_count ?? r.users_count ?? "") },
@@ -273,16 +261,13 @@ export function TenantsPage() {
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <ColumnPicker columns={columns} />
               <Select
-                name="status-filter"
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="w-full sm:w-40"
+                name="situation-filter"
+                value={situationFilter}
+                onChange={(e) => setSituationFilter(e.target.value)}
+                className="w-full sm:w-48"
                 options={[
-                  { value: "", label: t("tenants.allStatuses") },
-                  { value: "active", label: t("tenants.active") },
-                  { value: "pending", label: t("tenants.pending") },
-                  { value: "suspended", label: t("tenants.suspended") },
-                  { value: "expired", label: t("tenants.expired") },
+                  { value: "", label: t("tenants.allSituations") },
+                  ...TENANT_SITUATIONS.map((s) => ({ value: s, label: t(`tenants.situations.${s}`) })),
                 ]}
               />
               <Select
@@ -320,8 +305,8 @@ export function TenantsPage() {
                 title={String(tenant.name || "-")}
                 subtitle={tenant.plan_name ? labels.localized(tenant.plan_name, tenant.plan_name_translations) : tenant.plan ? String(tenant.plan) : undefined}
                 badges={
-                  <Badge variant={getStatusVariant(String(tenant.status || ""))}>
-                    {labels.status(tenant.status)}
+                  <Badge variant={SITUATION_VARIANT[situationOfRow(tenant)]} title={t(`tenants.situationHints.${situationOfRow(tenant)}`)}>
+                    {t(`tenants.situations.${situationOfRow(tenant)}`)}
                   </Badge>
                 }
                 fields={[
@@ -354,7 +339,7 @@ export function TenantsPage() {
                 <TableRow>
                   <TableHead>{t("tenants.name")}</TableHead>
                   {columns.show("slug") && <TableHead>{t("tenants.slug")}</TableHead>}
-                  {columns.show("status") && <TableHead>{t("tenants.status")}</TableHead>}
+                  {columns.show("status") && <TableHead>{t("tenants.situation")}</TableHead>}
                   {columns.show("plan") && <TableHead>{t("tenants.plan")}</TableHead>}
                   {columns.show("trial") && <TableHead>{t("tenants.trial.label")}</TableHead>}
                   {columns.show("users") && <TableHead>{t("tenants.users")}</TableHead>}
@@ -380,8 +365,8 @@ export function TenantsPage() {
                       )}
                       {columns.show("status") && (
                         <TableCell>
-                          <Badge variant={getStatusVariant(String(tenant.status || ""))}>
-                            {labels.status(tenant.status)}
+                          <Badge variant={SITUATION_VARIANT[situationOfRow(tenant)]} title={t(`tenants.situationHints.${situationOfRow(tenant)}`)}>
+                    {t(`tenants.situations.${situationOfRow(tenant)}`)}
                           </Badge>
                         </TableCell>
                       )}

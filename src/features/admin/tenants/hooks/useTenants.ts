@@ -13,6 +13,8 @@ interface TenantsFilters {
   search?: string;
   /** "active" | "expired" | "none" — derived from trialEndsAt server-side. */
   trial?: string;
+  /** See src/lib/tenant-situation.ts — derived server-side. */
+  situation?: string;
 }
 
 /**
@@ -30,6 +32,7 @@ export function useAdminTenantsInfinite(filters?: TenantsFilters) {
         status: filters?.status,
         search: filters?.search,
         trial: filters?.trial,
+        situation: filters?.situation,
       }),
     initialPageParam: null as string | null,
     getNextPageParam: (lastPage) => lastPage.next_cursor,
