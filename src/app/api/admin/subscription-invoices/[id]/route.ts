@@ -15,6 +15,7 @@ export const GET = withPlatformAdmin(async (_req, ctx) => {
         include: {
           plan: { select: { id: true, name: true, slug: true, nameTranslations: true } },
           tenant: { select: { id: true, name: true, slug: true } },
+          coupon: { select: { code: true } },
         },
       },
     },

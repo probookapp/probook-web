@@ -102,6 +102,34 @@ function invoiceBadgeVariant(status: unknown): "success" | "warning" | "danger" 
   return "warning";
 }
 
+/**
+ * The coupon behind an invoice's amount: the amount is what was billed, net of
+ * the discount, and nothing used to say a discount had been taken off.
+ */
+function discountNote(invoice: Record<string, unknown>) {
+  const sub = (invoice.subscription || {}) as Record<string, unknown>;
+  const discount = Number(sub.discount_amount || 0);
+  if (discount <= 0) return null;
+  const currency = String(invoice.currency || REFERENCE_CURRENCY);
+  const code = String((sub.coupon as Record<string, unknown> | null)?.code || "");
+  return (
+    <DiscountLine
+      code={code}
+      discount={formatAmount(discount, currency)}
+      gross={formatAmount(Number(invoice.amount || 0) + discount, currency)}
+    />
+  );
+}
+
+function DiscountLine({ code, discount, gross }: { code: string; discount: string; gross: string }) {
+  const { t } = useTranslation("admin");
+  return (
+    <span className="block text-xs font-normal text-gray-500 dark:text-gray-400">
+      {t("subscriptionInvoices.discountNote", { gross, discount, code: code || "-" })}
+    </span>
+  );
+}
+
 export function SubscriptionInvoicesPage() {
   const { t } = useTranslation("admin");
   const labels = useAdminLabels();
@@ -448,6 +476,7 @@ export function SubscriptionInvoicesPage() {
                             Number(invoice.amount || 0),
                             String(invoice.currency || REFERENCE_CURRENCY)
                           )}
+                          {discountNote(invoice)}
                         </span>
                       ),
                     },
@@ -538,6 +567,7 @@ export function SubscriptionInvoicesPage() {
                             Number(invoice.amount || 0),
                             String(invoice.currency || REFERENCE_CURRENCY)
                           )}
+                          {discountNote(invoice)}
                         </TableCell>
                       )}
                       {columns.show("status") && (

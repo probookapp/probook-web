@@ -31,6 +31,8 @@ export const GET = withPlatformAdmin(async (req) => {
           include: {
             plan: { select: { id: true, name: true, slug: true, nameTranslations: true } },
             tenant: { select: { id: true, name: true, slug: true } },
+            // The code behind a discount, shown with the amount it took off.
+            coupon: { select: { code: true } },
           },
         },
       },
@@ -50,6 +52,7 @@ export const GET = withPlatformAdmin(async (req) => {
         include: {
           plan: { select: { id: true, name: true, slug: true, nameTranslations: true } },
           tenant: { select: { id: true, name: true, slug: true } },
+          coupon: { select: { code: true } },
         },
       },
     },
