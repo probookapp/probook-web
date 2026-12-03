@@ -49,6 +49,15 @@ export const PUT = withSuperAdmin(async (req: NextRequest, ctx) => {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
+  // A deletion is "completed" only by running it (the execute route). Marked
+  // by hand, the log would say the data was erased while all of it remains.
+  if (existing.requestType === "deletion" && body.status === "completed") {
+    return NextResponse.json(
+      { error: "A deletion request is completed by executing it, not by marking it." },
+      { status: 409 }
+    );
+  }
+
   const updated = await prisma.dataRequest.update({
     where: { id },
     data: {

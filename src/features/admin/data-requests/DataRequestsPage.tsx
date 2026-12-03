@@ -184,7 +184,8 @@ export function DataRequestsPage() {
         tone: "success",
         disabled: !superOnly.allowed || updateDataRequest.isPending,
         disabledReason: superOnly.icon.title,
-        hidden: !open,
+        // A deletion is completed by executing it, never by hand.
+        hidden: !open || dr.request_type === "deletion",
       },
       {
         key: "markFailed",

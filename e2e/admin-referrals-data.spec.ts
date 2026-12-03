@@ -98,12 +98,15 @@ test.describe("Admin data requests", () => {
     expect(created.body.status).toBe("processing");
     const id = created.body.id as string;
 
+    // "Completed" comes only from executing it: marked by hand, the log would
+    // say the data was erased while all of it remains. Failing it is allowed.
     const completed = await adminPut(page, `/api/admin/data-requests/${id}`, {
       status: "completed",
     });
-    expect(completed.status).toBe(200);
-    expect(completed.body.status).toBe("completed");
-    expect(completed.body.completed_at).toBeTruthy();
+    expect(completed.status).toBe(409);
+    const failed = await adminPut(page, `/api/admin/data-requests/${id}`, { status: "failed" });
+    expect(failed.status).toBe(200);
+    expect(failed.body.status).toBe("failed");
   });
 
   test("execute deletion permanently removes the tenant", async ({ page }) => {
