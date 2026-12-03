@@ -31,7 +31,7 @@ test("marking a delivery note delivered keeps its formatted notes and lines", as
   const after = await apiGet(page, `/api/delivery-notes/${dn.body.id}`);
   expect(after.body.status).toBe("DELIVERED");
   expect(after.body.notes_html).toBe("<p><strong>Fragile</strong></p>");
-  expect(after.body.lines[0].description_html).toBe("<p><em>Vase</em> bleu</p>");
+  expect((after.body.lines as { description_html: string }[])[0].description_html).toBe("<p><em>Vase</em> bleu</p>");
 });
 
 test("a variant edit that leaves fields out keeps them", async ({ page }) => {
