@@ -30,6 +30,9 @@ const envSchema = z.object({
 
   // Optional
   DIRECT_URL: optional(),
+  // The R2 bucket for data exports, with no public access. Exports fail
+  // without it; nothing else does, so it does not stop the server booting.
+  R2_PRIVATE_BUCKET: optional(),
   TOTP_ENCRYPTION_KEY: optional(),
   INVOICE_INTEGRITY_SECRET: optional(),
   UPSTASH_REDIS_REST_URL: optional(),

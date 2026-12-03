@@ -88,6 +88,7 @@ jobs:
           R2_SECRET_ACCESS_KEY="ci-dummy-secret-key"
           R2_BUCKET="ci-dummy-bucket"
           R2_PUBLIC_URL="https://files.example.invalid"
+          R2_PRIVATE_BUCKET="ci-dummy-private-bucket"
           RESEND_API_KEY="re_ci_dummy_key"
           EMAIL_FROM="Probook CI <ci@example.invalid>"
           E2E_TEST_MODE="1"

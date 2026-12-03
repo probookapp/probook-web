@@ -41,6 +41,17 @@ function config() {
 
 let _client: AwsClient | null = null;
 
+/**
+ * The bucket for files that must never be public (data exports): no custom
+ * domain, no public access, so even a leaked key name serves nothing. Kept
+ * apart from R2_BUCKET, which files.probookapp.net serves to anyone.
+ */
+function privateBucket(): string {
+  const bucket = process.env.R2_PRIVATE_BUCKET;
+  if (!bucket) throw new Error("Missing R2_PRIVATE_BUCKET");
+  return bucket;
+}
+
 function client(accessKeyId: string, secretAccessKey: string) {
   _client ??= new AwsClient({ accessKeyId, secretAccessKey, service: "s3", region: "auto" });
   return _client;
@@ -125,7 +136,16 @@ export async function deleteStoredImage(storedUrl: string | null | undefined): P
  */
 export async function deleteTenantFiles(tenantId: string): Promise<number> {
   if (inlineDriver() || !tenantId || tenantId.includes("/")) return 0;
-  const { accountId, accessKeyId, secretAccessKey, bucket } = config();
+  const { bucket } = config();
+  // The public images, then the private exports when that bucket is set up.
+  let deleted = await deletePrefix(bucket, tenantId);
+  const exportsBucket = process.env.R2_PRIVATE_BUCKET;
+  if (exportsBucket && exportsBucket !== bucket) deleted += await deletePrefix(exportsBucket, tenantId);
+  return deleted;
+}
+
+async function deletePrefix(bucket: string, tenantId: string): Promise<number> {
+  const { accountId, accessKeyId, secretAccessKey } = config();
   const s3 = client(accessKeyId, secretAccessKey);
   const prefix = `${tenantId}/`;
   let deleted = 0;
@@ -155,12 +175,12 @@ export async function deleteTenantFiles(tenantId: string): Promise<number> {
 }
 
 /**
- * Store a file that must not be public (a data export), under the business's
- * folder so deleting the business removes it too. Returns a reference to keep
- * on the row ("r2:<key>"), never a public URL: it is read back through
- * `readPrivateFile`, by an audited admin route. The key carries 128 random
- * bits, so it cannot be guessed even though the bucket also serves public
- * images.
+ * Store a file that must not be public (a data export) in the private bucket,
+ * under the business's folder so deleting the business removes it too.
+ * Returns a reference to keep on the row ("r2:<key>"), never a URL: it is read
+ * back through `readPrivateFile`, by an audited admin route. The key also
+ * carries 128 random bits, a second lock behind the bucket having no public
+ * access at all.
  */
 export async function storePrivateFile(
   tenantId: string,
@@ -170,7 +190,8 @@ export async function storePrivateFile(
   contentType: string
 ): Promise<string> {
   if (inlineDriver()) return `data:${contentType};base64,${Buffer.from(bytes).toString("base64")}`;
-  const { accountId, accessKeyId, secretAccessKey, bucket } = config();
+  const { accountId, accessKeyId, secretAccessKey } = config();
+  const bucket = privateBucket();
   const random = crypto.getRandomValues(new Uint8Array(16));
   const token = Buffer.from(random).toString("hex");
   const key = `${tenantId}/${folder}/${token}-${name}`;
@@ -187,7 +208,8 @@ export async function storePrivateFile(
 export async function readPrivateFile(ref: string): Promise<Uint8Array | null> {
   if (ref.startsWith("data:")) return new Uint8Array(Buffer.from(ref.split(",")[1] ?? "", "base64"));
   if (!ref.startsWith("r2:")) return null;
-  const { accountId, accessKeyId, secretAccessKey, bucket } = config();
+  const { accountId, accessKeyId, secretAccessKey } = config();
+  const bucket = privateBucket();
   const res = await client(accessKeyId, secretAccessKey).fetch(objectUrl(accountId, bucket, ref.slice(3)));
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`Storage read failed: ${res.status}`);
