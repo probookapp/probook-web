@@ -724,7 +724,11 @@
       "max": "Récompenses max. par parrain",
       "noLimit": "Sans limite",
       "signupWarning": "À l'inscription, de faux comptes peuvent rapporter des mois gratuits : préférez le premier paiement.",
-      "save": "Enregistrer le programme"
+      "save": "Enregistrer le programme",
+      "on": "Actif",
+      "off": "Inactif",
+      "edit": "Modifier le programme",
+      "summary": "Parrain : {{months}} mois offerts · filleul : {{days}} jours d'essai en plus · {{trigger}}"
     }
   },
   "data_requests": {

@@ -724,7 +724,11 @@
       "max": "Max rewards per referrer",
       "noLimit": "No limit",
       "signupWarning": "On signup, fake accounts can earn free months: prefer the first payment.",
-      "save": "Save programme"
+      "save": "Save programme",
+      "on": "Active",
+      "off": "Inactive",
+      "edit": "Edit programme",
+      "summary": "Referrer: {{months}} free months · referee: {{days}} extra trial days · {{trigger}}"
     }
   },
   "data_requests": {
