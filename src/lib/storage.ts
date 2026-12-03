@@ -154,6 +154,68 @@ export async function deleteTenantFiles(tenantId: string): Promise<number> {
   return deleted;
 }
 
+/**
+ * Store a file that must not be public (a data export), under the business's
+ * folder so deleting the business removes it too. Returns a reference to keep
+ * on the row ("r2:<key>"), never a public URL: it is read back through
+ * `readPrivateFile`, by an audited admin route. The key carries 128 random
+ * bits, so it cannot be guessed even though the bucket also serves public
+ * images.
+ */
+export async function storePrivateFile(
+  tenantId: string,
+  folder: string,
+  name: string,
+  bytes: Uint8Array,
+  contentType: string
+): Promise<string> {
+  if (inlineDriver()) return `data:${contentType};base64,${Buffer.from(bytes).toString("base64")}`;
+  const { accountId, accessKeyId, secretAccessKey, bucket } = config();
+  const random = crypto.getRandomValues(new Uint8Array(16));
+  const token = Buffer.from(random).toString("hex");
+  const key = `${tenantId}/${folder}/${token}-${name}`;
+  const res = await client(accessKeyId, secretAccessKey).fetch(objectUrl(accountId, bucket, key), {
+    method: "PUT",
+    body: new Blob([bytes as Uint8Array<ArrayBuffer>], { type: contentType }),
+    headers: { "Content-Type": contentType, "Cache-Control": "private, no-store" },
+  });
+  if (!res.ok) throw new Error(`Storage upload failed: ${res.status} ${await res.text()}`);
+  return `r2:${key}`;
+}
+
+/** The bytes behind a reference made by `storePrivateFile` (or a data: URL). */
+export async function readPrivateFile(ref: string): Promise<Uint8Array | null> {
+  if (ref.startsWith("data:")) return new Uint8Array(Buffer.from(ref.split(",")[1] ?? "", "base64"));
+  if (!ref.startsWith("r2:")) return null;
+  const { accountId, accessKeyId, secretAccessKey, bucket } = config();
+  const res = await client(accessKeyId, secretAccessKey).fetch(objectUrl(accountId, bucket, ref.slice(3)));
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`Storage read failed: ${res.status}`);
+  return new Uint8Array(await res.arrayBuffer());
+}
+
+/**
+ * The bytes of an image the app stored (a public R2 URL, an older URL, or an
+ * inline data: URL), for copying into an export. Null when it cannot be had.
+ */
+export async function readStoredImage(stored: string | null | undefined): Promise<{ bytes: Uint8Array; ext: string } | null> {
+  if (!stored) return null;
+  try {
+    if (stored.startsWith("data:")) {
+      const [meta, data] = stored.split(",");
+      const ext = (meta.match(/image\/(\w+)/)?.[1] ?? "bin").replace("jpeg", "jpg");
+      return { bytes: new Uint8Array(Buffer.from(data ?? "", "base64")), ext };
+    }
+    const res = await fetch(stored);
+    if (!res.ok) return null;
+    const path = new URL(stored).pathname;
+    const ext = path.includes(".") ? path.slice(path.lastIndexOf(".") + 1).toLowerCase() : "bin";
+    return { bytes: new Uint8Array(await res.arrayBuffer()), ext };
+  } catch {
+    return null;
+  }
+}
+
 /** True when two stored URLs point at the same object (versions aside). */
 export function sameStoredObject(a: string | null | undefined, b: string | null | undefined): boolean {
   if (!a || !b) return false;

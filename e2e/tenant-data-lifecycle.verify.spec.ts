@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { strFromU8, unzipSync } from "fflate";
 import { signUp } from "./helpers";
 import { apiPost, apiPut, setupClient, setupProduct, setupIssuedInvoice } from "./api-helpers";
 import { setupPlatformAdmin, adminGet, adminPost, adminDelete } from "./admin-helpers";
@@ -49,17 +50,58 @@ async function download(page: Page, path: string) {
   }, path);
 }
 
-test("the export carries every table the business owns", async ({ page }) => {
+/** A binary download, as bytes on the test side. */
+async function downloadBytes(page: Page, path: string) {
+  const res = await page.evaluate(async (p) => {
+    const r = await fetch(p, { credentials: "include" });
+    const buf = new Uint8Array(await r.arrayBuffer());
+    let bin = "";
+    for (const b of buf) bin += String.fromCharCode(b);
+    return { status: r.status, type: r.headers.get("content-type") ?? "", b64: btoa(bin) };
+  }, path);
+  return { ...res, bytes: new Uint8Array(Buffer.from(res.b64, "base64")) };
+}
+
+// A 1x1 PNG.
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAwS2OUAAAAABJRU5ErkJggg==",
+  "base64"
+);
+
+async function uploadPhoto(page: Page, productId: string) {
+  return page.evaluate(
+    async ([id, b64]) => {
+      const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+      const form = new FormData();
+      form.append("file", new Blob([bytes], { type: "image/png" }), "photo.png");
+      const r = await fetch(`/api/products/${id}/photo`, { method: "POST", body: form, credentials: "include" });
+      return r.status;
+    },
+    [productId, PNG.toString("base64")] as const
+  );
+}
+
+test("the export is a ZIP with every table and the files themselves", async ({ page }) => {
   const { company } = await businessWithRecords(page);
+  const photographed = await setupProduct(page, "Produit photographié", 500);
+  expect(await uploadPhoto(page, String(photographed.id))).toBe(200);
   await setupPlatformAdmin(page);
   const id = await tenantId(page, company);
 
   const req = await adminPost(page, "/api/admin/data-requests", { tenant_id: id, request_type: "export" });
   expect(req.status).toBe(201);
   expect((req.body as AnyRecord).status).toBe("completed");
-  const file = await download(page, `/api/admin/data-requests/${(req.body as AnyRecord).id}/download`);
+  const file = await downloadBytes(page, `/api/admin/data-requests/${(req.body as AnyRecord).id}/download`);
   expect(file.status).toBe(200);
-  const data = JSON.parse(file.body) as AnyRecord;
+  expect(file.type).toContain("application/zip");
+  const zip = unzipSync(file.bytes);
+  // The photo itself, not its address, and the manifest saying whose it is.
+  const photoFile = `files/products/${photographed.id}.png`;
+  expect(Array.from(zip[photoFile] ?? [])).toEqual(Array.from(PNG));
+  const manifest = JSON.parse(strFromU8(zip["files.json"])) as AnyRecord[];
+  expect(manifest.some((m) => m.file === photoFile && m.id === photographed.id)).toBe(true);
+  const text = strFromU8(zip["data.json"]);
+  const data = JSON.parse(text) as AnyRecord;
   for (const key of ["invoices", "delivery_notes", "bundle_components", "product_variants", "purchase_orders", "pos_transactions", "stock_movements", "credit_notes"]) {
     const camel = key.replace(/_(\w)/g, (_, c: string) => c.toUpperCase());
     expect(Array.isArray(data[camel]), `export has ${camel}`).toBe(true);
@@ -67,8 +109,8 @@ test("the export carries every table the business owns", async ({ page }) => {
   expect((data.deliveryNotes as unknown[]).length).toBe(1);
   expect((data.bundleComponents as unknown[]).length).toBe(1);
   // Never a credential.
-  expect(file.body).not.toContain("passwordHash");
-  expect(file.body).not.toContain("password_hash");
+  expect(text).not.toContain("passwordHash");
+  expect(text).not.toContain("password_hash");
 });
 
 test("an executed deletion keeps the accounting records 10 years and removes the rest", async ({ page }) => {

@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withPlatformAdmin, withSuperAdmin, logAuditEvent, getClientIp } from "@/lib/admin-api-utils";
 import { prisma } from "@/lib/db";
-import { buildTenantExport } from "@/lib/tenant-data";
+import { buildTenantExportArchive } from "@/lib/tenant-data";
+import { storePrivateFile } from "@/lib/storage";
 import { toSnakeCase, parseListPagination, nextCursorOf } from "@/lib/api-utils";
 import { validateBody, isValidationError } from "@/lib/validate";
 import { createDataRequestSchema } from "@/lib/validations";
@@ -85,17 +86,24 @@ export const POST = withSuperAdmin(async (req: NextRequest, ctx) => {
       // Every table the business owns (see lib/tenant-data.ts): the old
       // export left out delivery notes, purchases, the till, stock, variants
       // and credit notes.
-      const tenant = await buildTenantExport(tenant_id);
-
-      const exportData = JSON.stringify(tenant, null, 2);
-      const dataUrl = `data:application/json;base64,${Buffer.from(exportData).toString("base64")}`;
+      const archive = await buildTenantExportArchive(tenant_id);
+      if (!archive) throw new Error("Tenant not found");
+      // On R2, not in the database row: a large business's export used to be
+      // one base64 string in one column, past what a row or a response holds.
+      const filePath = await storePrivateFile(
+        tenant_id,
+        "exports",
+        `export-${new Date().toISOString().slice(0, 10)}.zip`,
+        archive,
+        "application/zip"
+      );
 
       dataRequest = await prisma.dataRequest.update({
         where: { id: dataRequest.id },
         data: {
           status: "completed",
           completedAt: new Date(),
-          filePath: dataUrl,
+          filePath,
         },
       });
     } catch (error) {

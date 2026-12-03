@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withSuperAdmin, logAuditEvent, getClientIp } from "@/lib/admin-api-utils";
 import { prisma } from "@/lib/db";
+import { readPrivateFile } from "@/lib/storage";
 
 export const GET = withSuperAdmin(async (req: NextRequest, ctx) => {
   const id = ctx.params?.id;
@@ -32,19 +33,18 @@ export const GET = withSuperAdmin(async (req: NextRequest, ctx) => {
     ipAddress: getClientIp(req),
   });
 
-  // If it's a data URL, decode and return the content
-  if (dataRequest.filePath.startsWith("data:")) {
-    const base64Data = dataRequest.filePath.split(",")[1];
-    const jsonBuffer = Buffer.from(base64Data, "base64");
-
-    return new NextResponse(jsonBuffer, {
-      status: 200,
-      headers: {
-        "Content-Type": "application/json",
-        "Content-Disposition": `attachment; filename="tenant-${dataRequest.tenantId}-export.json"`,
-      },
-    });
+  // A ZIP on R2 (or inline in tests); exports made before were a JSON data: URL.
+  const bytes = await readPrivateFile(dataRequest.filePath);
+  if (!bytes) {
+    return NextResponse.json({ error: "Export file is no longer available" }, { status: 404 });
   }
-
-  return NextResponse.json({ file_path: dataRequest.filePath });
+  const isZip = dataRequest.filePath.startsWith("r2:") || dataRequest.filePath.startsWith("data:application/zip");
+  return new NextResponse(Buffer.from(bytes), {
+    status: 200,
+    headers: {
+      "Content-Type": isZip ? "application/zip" : "application/json",
+      "Content-Disposition": `attachment; filename="tenant-${dataRequest.tenantId}-export.${isZip ? "zip" : "json"}"`,
+      "Cache-Control": "private, no-store",
+    },
+  });
 });

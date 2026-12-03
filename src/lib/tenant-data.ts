@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
-import { deleteTenantFiles } from "@/lib/storage";
+import { deleteTenantFiles, readStoredImage } from "@/lib/storage";
+import { strToU8, zipSync } from "fflate";
 import { holdsAccountingRecords } from "@/lib/tenant-data-kinds";
 
 export { holdsAccountingRecords };
@@ -63,7 +64,8 @@ const FULL_EXPORT = {
   posClosures: true,
   staffDebts: true,
   staffRepayments: true,
-  subscriptions: { include: { invoices: true } },
+  // Credit notes ride with the invoices they cancel.
+  subscriptions: { include: { invoices: { include: { creditNotes: true } } } },
   subscriptionRequests: true,
   onboardingSteps: true,
 } as const;
@@ -100,7 +102,8 @@ const LEGAL_RETENTION = {
   staffDebts: true,
   staffRepayments: true,
   // Probook's own invoices to this business: our accounting records too.
-  subscriptions: { include: { invoices: true } },
+  // Credit notes ride with the invoices they cancel.
+  subscriptions: { include: { invoices: { include: { creditNotes: true } } } },
 } as const;
 
 /** Years accounting records are kept (Algeria: commercial code art. 12; France: L123-22). */
@@ -108,6 +111,35 @@ export const LEGAL_RETENTION_YEARS = 10;
 
 export async function buildTenantExport(tenantId: string) {
   return prisma.tenant.findUnique({ where: { id: tenantId }, include: FULL_EXPORT });
+}
+
+/**
+ * The export as a ZIP: `data.json` with every table, and the business's files
+ * themselves (logo, product photos) under `files/`, not just their addresses
+ * — an address stops working once the business is deleted. `files.json` says
+ * which record each file belongs to. Null when the tenant does not exist.
+ */
+export async function buildTenantExportArchive(tenantId: string): Promise<Uint8Array | null> {
+  const data = await buildTenantExport(tenantId);
+  if (!data) return null;
+  const entries: Record<string, Uint8Array> = {};
+  const manifest: { file: string; table: string; id: string; field: string; source: string }[] = [];
+
+  const add = async (stored: string | null | undefined, path: string, table: string, id: string, field: string) => {
+    const image = await readStoredImage(stored);
+    if (!image) return;
+    const file = `files/${path}.${image.ext}`;
+    entries[file] = image.bytes;
+    manifest.push({ file, table, id, field, source: stored!.startsWith("data:") ? "inline" : stored! });
+  };
+  await add(data.companySettings?.logoPath, "logo", "companySettings", data.companySettings?.id ?? "", "logoPath");
+  for (const p of data.products) {
+    if (p.photoPath) await add(p.photoPath, `products/${p.id}`, "products", p.id, "photoPath");
+  }
+
+  entries["data.json"] = strToU8(JSON.stringify(data, null, 2));
+  entries["files.json"] = strToU8(JSON.stringify(manifest, null, 2));
+  return zipSync(entries, { level: 6 });
 }
 
 /** Rows per kind, so a list can say what an archive holds without opening it. */
