@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { formatDate, getLocale } from "@/lib/utils";
-import { CheckCircle, Plus, Pencil, RotateCcw, Download, Trash2 } from "lucide-react";
+import { CheckCircle, Plus, Pencil, RotateCcw, Download, Trash2, FileDown, Stamp } from "lucide-react";
 import { exportToCsv } from "@/lib/csv-export";
 import {
   Button,
@@ -47,6 +48,8 @@ import {
 } from "@/features/admin/components/BulkSelection";
 import { toast } from "@/stores/useToastStore";
 import { CURRENCY_CODES, REFERENCE_CURRENCY } from "@/lib/currencies";
+import { adminBillingSettingsApi } from "@/lib/admin-api";
+import { downloadSubscriptionInvoice } from "@/features/pdf/subscription-invoice-download";
 import { useFilterFromUrl } from "@/hooks/useFilterFromUrl";
 
 type Invoice = Record<string, unknown>;
@@ -131,6 +134,7 @@ function DiscountLine({ code, discount, gross }: { code: string; discount: strin
 }
 
 export function SubscriptionInvoicesPage() {
+  const queryClient = useQueryClient();
   const { t } = useTranslation("admin");
   const labels = useAdminLabels();
   const superOnly = useSuperAdminOnly();
@@ -338,11 +342,57 @@ export function SubscriptionInvoicesPage() {
     .filter((invoice) => invoice.status === "unpaid")
     .map((invoice) => String(invoice.id));
 
+  /**
+   * The legal number once issued; before that the internal reference, marked
+   * as not an invoice yet (a payment request, or paid but not issued).
+   */
+  const invoiceNumberCell = (invoice: Invoice) =>
+    invoice.legal_number ? (
+      String(invoice.legal_number)
+    ) : (
+      <span className="font-normal">
+        {String(invoice.invoice_number || "-")}
+        <span className="ms-2 text-xs text-gray-500 dark:text-gray-400">
+          {invoice.status === "paid" ? t("subscriptionInvoices.notIssued") : t("subscriptionInvoices.paymentRequest")}
+        </span>
+      </span>
+    );
+
+  const handleIssue = async (invoice: Invoice) => {
+    try {
+      await adminBillingSettingsApi.issueInvoice(String(invoice.id));
+      queryClient.invalidateQueries({ queryKey: ["admin-subscription-invoices"] });
+    } catch {
+      // The admin error toast says why (seller identity incomplete).
+    }
+  };
+
   /** The row's actions, shared by the table row and the phone card. */
   const invoiceActions = (invoice: Invoice): RowAction[] => {
     const isPaid = invoice.status === "paid";
     const isRefunded = invoice.status === "refunded" || invoice.status === "void";
+    const issued = Boolean(invoice.legal_number);
     return [
+      {
+        key: "download",
+        label: t("subscriptionInvoices.downloadPdf"),
+        icon: FileDown,
+        onSelect: () => downloadSubscriptionInvoice(invoice.issued_data),
+        primary: true,
+        hidden: !issued || !invoice.issued_data,
+      },
+      {
+        // Paid before the seller identity was complete: issued on demand.
+        key: "issue",
+        label: t("subscriptionInvoices.issue"),
+        icon: Stamp,
+        onSelect: () => handleIssue(invoice),
+        primary: true,
+        tone: "success",
+        disabled: !superOnly.allowed,
+        disabledReason: superOnly.icon.title,
+        hidden: issued || !isPaid,
+      },
       {
         key: "markPaid",
         label: t("subscriptionInvoices.markPaid"),
@@ -361,6 +411,8 @@ export function SubscriptionInvoicesPage() {
         onSelect: () => handleOpenEdit(invoice),
         disabled: !superOnly.allowed,
         disabledReason: superOnly.icon.title,
+        // An issued invoice is a legal document: it no longer changes.
+        hidden: issued,
       },
       {
         key: "refund",
@@ -422,7 +474,7 @@ export function SubscriptionInvoicesPage() {
               exportToCsv(
                 invoiceList,
                 [
-                  { header: t("subscriptionInvoices.invoiceNumber"), accessor: (r) => String(r.invoice_number ?? "") },
+                  { header: t("subscriptionInvoices.invoiceNumber"), accessor: (r) => String(r.legal_number ?? r.invoice_number ?? "") },
                   { header: t("subscriptionInvoices.tenant"), accessor: (r) => String(((r.subscription as Record<string, unknown>)?.tenant as Record<string, unknown>)?.name ?? "") },
                   { header: t("subscriptionInvoices.plan"), accessor: (r) => labels.planName((r.subscription as Record<string, unknown>)?.plan) },
                   { header: t("subscriptionInvoices.amount"), accessor: (r) => Number(r.amount ?? 0) / 100 },
@@ -472,7 +524,7 @@ export function SubscriptionInvoicesPage() {
                 <MobileCard
                   key={String(invoice.id)}
                   title={String(tenant.name || "-")}
-                  subtitle={<span className="font-mono">{String(invoice.invoice_number || "-")}</span>}
+                  subtitle={<span className="font-mono">{invoiceNumberCell(invoice)}</span>}
                   badges={
                     <Badge variant={invoiceBadgeVariant(invoice.status)}>
                       {labels.status(invoice.status)}
@@ -568,7 +620,7 @@ export function SubscriptionInvoicesPage() {
                         )}
                       </TableCell>
                       <TableCell className="whitespace-nowrap font-mono font-semibold">
-                        {String(invoice.invoice_number || "-")}
+                        {invoiceNumberCell(invoice)}
                       </TableCell>
                       {columns.show("tenant") && <TableCell>{String(tenant.name || "-")}</TableCell>}
                       {columns.show("plan") && <TableCell>{labels.planName(plan)}</TableCell>}

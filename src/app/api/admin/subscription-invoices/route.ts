@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { issueIfPossible } from "@/lib/platform-invoices";
 import { toSnakeCase, parseListPagination, nextCursorOf } from "@/lib/api-utils";
 import { withPlatformAdmin, withSuperAdmin, logAuditEvent, getClientIp } from "@/lib/admin-api-utils";
 import { REFERENCE_CURRENCY } from "@/lib/currencies";
@@ -118,5 +119,10 @@ export const POST = withSuperAdmin(async (req: NextRequest, ctx) => {
     ipAddress: getClientIp(req),
   });
 
-  return NextResponse.json(toSnakeCase(created), { status: 201 });
+  // Recorded as paid: issued now (numbered, frozen, sent to the business).
+  const issue = status === "paid" ? await issueIfPossible(created.id) : null;
+  const fresh = issue
+    ? await prisma.subscriptionInvoice.findUnique({ where: { id: created.id }, select: { legalNumber: true, issuedAt: true } })
+    : null;
+  return NextResponse.json(toSnakeCase({ ...created, ...fresh, issue }), { status: 201 });
 });

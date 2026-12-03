@@ -10,6 +10,7 @@ import { UserManagement } from "./components/UserManagement";
 import { BackupSection } from "./components/BackupSection";
 import { PosComplianceSection } from "./components/PosComplianceSection";
 import { SecuritySection } from "./components/SecuritySection";
+import { ProbookInvoicesSection } from "./components/ProbookInvoicesSection";
 import { PrinterManagement } from "./components/PrinterManagement";
 import { DashboardCustomization } from "./components/DashboardCustomization";
 import {
@@ -947,6 +948,9 @@ export function SettingsPage() {
 
       {/* Secured cash journal: chain, closures, archives, attestation */}
       {currentUser?.role === 'admin' && <PosComplianceSection />}
+
+      {/* Probook's own invoices for the subscription (admins hold it) */}
+      {currentUser?.role === 'admin' && <ProbookInvoicesSection />}
 
       {/* Security: 2FA & Sessions */}
       <SecuritySection totpEnabled={false} />

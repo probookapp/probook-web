@@ -15,6 +15,7 @@ import {
   ToggleLeft,
   Megaphone,
   Receipt,
+  Landmark,
   ScrollText,
   Share2,
   Database,
@@ -63,6 +64,7 @@ const navigationSections: NavSection[] = [
       { key: "plans", href: "/admin/plans", icon: Package },
       { key: "coupons", href: "/admin/coupons", icon: Ticket },
       { key: "invoices", href: "/admin/subscription-invoices", icon: Receipt },
+      { key: "billingSettings", href: "/admin/billing-settings", icon: Landmark, indent: true },
     ],
   },
   {

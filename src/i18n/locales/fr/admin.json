@@ -31,7 +31,8 @@
     "changeLanguage": "Changer la langue",
     "sectionTenants": "Gestion",
     "sectionBilling": "Facturation",
-    "sectionPlatform": "Plateforme"
+    "sectionPlatform": "Plateforme",
+    "billingSettings": "Infos de facturation"
   },
   "login": {
     "title": "Probook Admin",
@@ -654,7 +655,11 @@
     "delete": "Supprimer",
     "deleteConfirm": "Supprimer la facture {{invoiceNumber}} ? Aucun paiement n'y est rattaché ; cette action est irréversible.",
     "paymentDate": "Date de paiement",
-    "discountNote": "{{gross}} − {{discount}} (coupon {{code}})"
+    "discountNote": "{{gross}} − {{discount}} (coupon {{code}})",
+    "downloadPdf": "Télécharger la facture",
+    "issue": "Émettre la facture",
+    "notIssued": "non émise",
+    "paymentRequest": "demande de paiement"
   },
   "users": {
     "title": "Utilisateurs",
@@ -970,5 +975,45 @@
     "user_enable": "Utilisateur activé",
     "user_disable": "Utilisateur désactivé",
     "subscription_invoice_delete": "Facture d'abonnement supprimée"
+  },
+  "billingSettings": {
+    "title": "Informations de facturation",
+    "subtitle": "L'identité de Probook comme vendeur, imprimée sur chaque facture émise à vos clients.",
+    "incomplete": "Tant que ces champs manquent, les paiements sont enregistrés mais aucune facture n'est émise : {{fields}}.",
+    "complete": "Tout est en place : une facture est émise, numérotée et envoyée au client à chaque paiement.",
+    "save": "Enregistrer",
+    "prefixHint": "Numéros continus par année, par exemple {{example}}.",
+    "pricesIncludeVatHelp": "Coché : le prix des forfaits est le montant payé, la TVA est comprise dedans. Décoché : la TVA s'ajoute au prix.",
+    "stampHelp": "Ajouté aux factures réglées en espèces, selon le barème légal.",
+    "sections": {
+      "identity": "Société",
+      "tax": "Identifiants fiscaux",
+      "bank": "Banque",
+      "invoices": "Factures"
+    },
+    "fields": {
+      "company_name": "Raison sociale",
+      "legal_form": "Forme juridique",
+      "capital": "Capital social",
+      "address": "Adresse",
+      "city": "Ville",
+      "postal_code": "Code postal",
+      "country": "Pays",
+      "phone": "Téléphone",
+      "email": "E-mail",
+      "nif": "NIF",
+      "rc": "RC",
+      "nis": "NIS",
+      "art": "Article d'imposition",
+      "bank_name": "Banque",
+      "rib": "RIB",
+      "vat_rate": "Taux de TVA (%)",
+      "prices_include_vat": "Les prix des forfaits sont TTC",
+      "vat_exempt": "Non assujetti à la TVA",
+      "vat_exemption_mention": "Mention d'exonération",
+      "stamp_duty_on_cash": "Droit de timbre sur les paiements en espèces",
+      "invoice_prefix": "Préfixe des numéros",
+      "footer_note": "Mention en pied de facture"
+    }
   }
 }

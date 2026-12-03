@@ -31,7 +31,8 @@
     "changeLanguage": "Change language",
     "sectionTenants": "Management",
     "sectionBilling": "Billing",
-    "sectionPlatform": "Platform"
+    "sectionPlatform": "Platform",
+    "billingSettings": "Billing details"
   },
   "login": {
     "title": "Probook Admin",
@@ -654,7 +655,11 @@
     "delete": "Delete",
     "deleteConfirm": "Delete invoice {{invoiceNumber}}? No payment is attached to it; this cannot be undone.",
     "paymentDate": "Payment date",
-    "discountNote": "{{gross}} − {{discount}} (coupon {{code}})"
+    "discountNote": "{{gross}} − {{discount}} (coupon {{code}})",
+    "downloadPdf": "Download invoice",
+    "issue": "Issue invoice",
+    "notIssued": "not issued",
+    "paymentRequest": "payment request"
   },
   "users": {
     "title": "Users",
@@ -970,5 +975,45 @@
     "user_enable": "User enabled",
     "user_disable": "User disabled",
     "subscription_invoice_delete": "Subscription invoice deleted"
+  },
+  "billingSettings": {
+    "title": "Billing details",
+    "subtitle": "Probook's identity as the seller, printed on every invoice issued to your customers.",
+    "incomplete": "Until these fields are filled, payments are recorded but no invoice is issued: {{fields}}.",
+    "complete": "All set: an invoice is issued, numbered and sent to the customer on every payment.",
+    "save": "Save",
+    "prefixHint": "Continuous numbers per year, for example {{example}}.",
+    "pricesIncludeVatHelp": "Ticked: plan prices are the amount paid, VAT included. Unticked: VAT is added on top.",
+    "stampHelp": "Added to invoices settled in cash, per the legal scale.",
+    "sections": {
+      "identity": "Company",
+      "tax": "Tax identifiers",
+      "bank": "Bank",
+      "invoices": "Invoices"
+    },
+    "fields": {
+      "company_name": "Company name",
+      "legal_form": "Legal form",
+      "capital": "Share capital",
+      "address": "Address",
+      "city": "City",
+      "postal_code": "Postal code",
+      "country": "Country",
+      "phone": "Phone",
+      "email": "Email",
+      "nif": "NIF",
+      "rc": "RC",
+      "nis": "NIS",
+      "art": "Tax article",
+      "bank_name": "Bank",
+      "rib": "RIB",
+      "vat_rate": "VAT rate (%)",
+      "prices_include_vat": "Plan prices include VAT",
+      "vat_exempt": "Not subject to VAT",
+      "vat_exemption_mention": "Exemption mention",
+      "stamp_duty_on_cash": "Stamp duty on cash payments",
+      "invoice_prefix": "Number prefix",
+      "footer_note": "Invoice footer note"
+    }
   }
 }

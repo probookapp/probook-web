@@ -1729,6 +1729,14 @@ model SubscriptionInvoice {
   periodStart    DateTime  @map("period_start")
   periodEnd      DateTime  @map("period_end")
   createdAt      DateTime  @default(now()) @map("created_at")
+  /// The legal invoice: set once, when the invoice is issued (on payment).
+  /// Continuous per year ("PB-2026-0001", lib/platform-invoices.ts). Until
+  /// then the row is a payment request, deletable; after, it is frozen.
+  legalNumber    String?   @unique @map("legal_number")
+  issuedAt       DateTime? @map("issued_at")
+  /// Seller, buyer and amounts as printed at issue: the PDF is drawn from this,
+  /// never from today's settings, so an issued invoice never changes.
+  issuedData     Json?     @map("issued_data")
 
   subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
 
@@ -2074,4 +2082,52 @@ model LegalArchive {
 
   @@index([retainUntil])
   @@map("legal_archives")
+}
+
+// ========== Platform billing (Probook as the seller) ==========
+
+/// Probook's own legal identity, printed as the seller on the invoices it
+/// issues to its customers. A single row (id "default"), edited on the admin
+/// "Facturation" page. Invoices cannot be issued until the mandatory fields
+/// are filled (lib/platform-invoices.ts).
+model PlatformBillingSettings {
+  id                  String   @id @default("default")
+  companyName         String?  @map("company_name")
+  legalForm           String?  @map("legal_form")
+  capital             String?
+  address             String?
+  city                String?
+  postalCode          String?  @map("postal_code")
+  country             String?
+  phone               String?
+  email               String?
+  nif                 String?
+  rc                  String?
+  nis                 String?
+  art                 String?
+  bankName            String?  @map("bank_name")
+  rib                 String?
+  /// VAT applied to subscriptions; ignored when vatExempt.
+  vatRate             Float    @default(19) @map("vat_rate")
+  /// Plan prices are amounts paid (TTC) when true, net (HT) when false.
+  pricesIncludeVat    Boolean  @default(true) @map("prices_include_vat")
+  vatExempt           Boolean  @default(false) @map("vat_exempt")
+  /// The legal mention printed when exempt (e.g. the IFU regime).
+  vatExemptionMention String?  @map("vat_exemption_mention")
+  /// Droit de timbre on invoices settled in cash (Algeria).
+  stampDutyOnCash     Boolean  @default(true) @map("stamp_duty_on_cash")
+  invoicePrefix       String   @default("PB") @map("invoice_prefix")
+  footerNote          String?  @map("footer_note")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  @@map("platform_billing_settings")
+}
+
+/// Last legal number used per year: continuous numbering with no gap, taken
+/// inside the issuing transaction.
+model PlatformInvoiceCounter {
+  year Int @id
+  last Int @default(0)
+
+  @@map("platform_invoice_counters")
 }

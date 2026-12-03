@@ -31,7 +31,8 @@
     "changeLanguage": "تغيير اللغة",
     "sectionTenants": "الإدارة",
     "sectionBilling": "الفواتير",
-    "sectionPlatform": "المنصة"
+    "sectionPlatform": "المنصة",
+    "billingSettings": "معلومات الفوترة"
   },
   "login": {
     "title": "Probook Admin",
@@ -666,7 +667,11 @@
     "delete": "حذف",
     "deleteConfirm": "حذف الفاتورة {{invoiceNumber}}؟ لا يرتبط بها أي دفع، ولا يمكن التراجع عن هذا الإجراء.",
     "paymentDate": "تاريخ الدفع",
-    "discountNote": "{{gross}} − {{discount}} (قسيمة {{code}})"
+    "discountNote": "{{gross}} − {{discount}} (قسيمة {{code}})",
+    "downloadPdf": "تنزيل الفاتورة",
+    "issue": "إصدار الفاتورة",
+    "notIssued": "غير مُصدرة",
+    "paymentRequest": "طلب دفع"
   },
   "users": {
     "title": "المستخدمون",
@@ -982,5 +987,45 @@
     "user_enable": "تفعيل مستخدم",
     "user_disable": "تعطيل مستخدم",
     "subscription_invoice_delete": "حُذفت فاتورة اشتراك"
+  },
+  "billingSettings": {
+    "title": "معلومات الفوترة",
+    "subtitle": "هوية Probook كبائع، تُطبع على كل فاتورة تُصدر لعملائك.",
+    "incomplete": "ما دامت هذه الحقول ناقصة، تُسجَّل المدفوعات دون إصدار أي فاتورة: {{fields}}.",
+    "complete": "كل شيء جاهز: تُصدر فاتورة مرقّمة وتُرسل إلى العميل عند كل دفع.",
+    "save": "حفظ",
+    "prefixHint": "أرقام متتالية لكل سنة، مثلاً {{example}}.",
+    "pricesIncludeVatHelp": "عند التحديد: سعر العرض هو المبلغ المدفوع شاملاً الرسم. بدونه: يُضاف الرسم إلى السعر.",
+    "stampHelp": "يُضاف إلى الفواتير المسددة نقداً حسب الجدول القانوني.",
+    "sections": {
+      "identity": "الشركة",
+      "tax": "المعرّفات الجبائية",
+      "bank": "البنك",
+      "invoices": "الفواتير"
+    },
+    "fields": {
+      "company_name": "الاسم التجاري",
+      "legal_form": "الشكل القانوني",
+      "capital": "رأس المال",
+      "address": "العنوان",
+      "city": "المدينة",
+      "postal_code": "الرمز البريدي",
+      "country": "البلد",
+      "phone": "الهاتف",
+      "email": "البريد الإلكتروني",
+      "nif": "NIF",
+      "rc": "RC",
+      "nis": "NIS",
+      "art": "مادة الضريبة",
+      "bank_name": "البنك",
+      "rib": "RIB",
+      "vat_rate": "نسبة الرسم على القيمة المضافة (%)",
+      "prices_include_vat": "أسعار العروض شاملة الرسم",
+      "vat_exempt": "غير خاضع للرسم على القيمة المضافة",
+      "vat_exemption_mention": "عبارة الإعفاء",
+      "stamp_duty_on_cash": "حقوق الطابع على المدفوعات نقداً",
+      "invoice_prefix": "بادئة الأرقام",
+      "footer_note": "ملاحظة أسفل الفاتورة"
+    }
   }
 }

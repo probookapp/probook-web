@@ -292,5 +292,11 @@
     "stepsInvalid": "Numbers of days separated by commas, e.g. 1, 15, 30",
     "autoSend": "Send reminders automatically by email",
     "autoSendHint": "Every morning, due reminders go out by themselves to clients who have an email address, with your email as the reply-to address. Otherwise they wait to be sent from the dashboard."
+  },
+  "probookInvoices": {
+    "title": "My Probook invoices",
+    "empty": "No invoice yet: they appear here each time your subscription is paid.",
+    "download": "Download",
+    "refunded": "refunded"
   }
 }

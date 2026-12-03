@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { issueIfPossible } from "@/lib/platform-invoices";
 import { toSnakeCase } from "@/lib/api-utils";
 import { withPlatformAdmin, withSuperAdmin, logAuditEvent, getClientIp } from "@/lib/admin-api-utils";
 import { SUBSCRIPTION_INVOICE_STATUSES, UNSETTLED_INVOICE_STATUSES, resolvePaidAt } from "@/lib/subscription-invoices";
@@ -49,6 +50,20 @@ export const PUT = withSuperAdmin(async (req: NextRequest, ctx) => {
     return NextResponse.json({ error: "Invoice not found" }, { status: 404 });
   }
 
+  // An issued invoice is a legal document: only a refund may still be
+  // recorded on it. Any other correction goes through a new document.
+  if (existing.legalNumber) {
+    const onlyRefund =
+      body.status === "refunded" &&
+      Object.keys(body).every((k) => k === "status");
+    if (!onlyRefund) {
+      return NextResponse.json(
+        { error: "This invoice has been issued and can no longer be changed.", code: "INVOICE_ISSUED" },
+        { status: 409 }
+      );
+    }
+  }
+
   const nextStatus = body.status ?? existing.status;
   // How and when it was paid can be corrected after the fact: a payment
   // recorded as cash that came by transfer used to be fixable only in the DB.
@@ -91,7 +106,12 @@ export const PUT = withSuperAdmin(async (req: NextRequest, ctx) => {
     ipAddress: getClientIp(req),
   });
 
-  return NextResponse.json(toSnakeCase(updated));
+  // Becoming paid here issues it, like the mark-paid action does.
+  const issue = nextStatus === "paid" && !existing.legalNumber ? await issueIfPossible(id!) : null;
+  const fresh = issue
+    ? await prisma.subscriptionInvoice.findUnique({ where: { id }, select: { legalNumber: true, issuedAt: true } })
+    : null;
+  return NextResponse.json(toSnakeCase({ ...updated, ...fresh, issue }));
 });
 
 // Delete an invoice that should never have been issued. Only one no money

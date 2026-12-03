@@ -223,3 +223,11 @@ export const tenantAnnouncementsApi = {
   getActive: () => adminApiCall<unknown[]>("get_active_announcements"),
   dismiss: (id: string) => adminApiCall<void>("dismiss_announcement", { id }),
 };
+
+// Probook's own seller identity on the invoices it issues.
+export const adminBillingSettingsApi = {
+  get: () => adminApiCall<Record<string, unknown>>("get_billing_settings"),
+  update: (input: Record<string, unknown>) =>
+    adminApiCall<Record<string, unknown>>("update_billing_settings", { input }),
+  issueInvoice: (id: string) => adminApiCall<unknown>("issue_subscription_invoice", { id }),
+};

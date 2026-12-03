@@ -7,6 +7,7 @@ import {
   getClientIp,
 } from "@/lib/admin-api-utils";
 import { resolvePaidAt } from "@/lib/subscription-invoices";
+import { issueIfPossible } from "@/lib/platform-invoices";
 
 export const POST = withSuperAdmin(async (req, ctx) => {
   const id = ctx.params?.id;
@@ -64,5 +65,11 @@ export const POST = withSuperAdmin(async (req, ctx) => {
     ipAddress: getClientIp(req),
   });
 
-  return NextResponse.json(toSnakeCase(invoice));
+  // Paid is when it becomes a legal invoice: numbered, frozen, sent.
+  const issue = await issueIfPossible(invoice.id);
+  const fresh = await prisma.subscriptionInvoice.findUnique({
+    where: { id: invoice.id },
+    select: { legalNumber: true, issuedAt: true },
+  });
+  return NextResponse.json(toSnakeCase({ ...invoice, ...fresh, issue }));
 });
