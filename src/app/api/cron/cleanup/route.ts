@@ -13,6 +13,8 @@ import { isCronAuthorized } from "@/lib/cron-auth";
 //   - UserSession: expired rows (expiresAt < now) are deleted outright. An
 //     expired session can never authenticate again (the JWT lifetime matches),
 //     so keeping a revoked row would only bloat the table.
+//   - LegalArchive: deleted once retainUntil (10 years after the business was
+//     deleted) has passed — see lib/tenant-data.ts.
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const RATE_LIMIT_LOG_RETENTION_DAYS = 30;
@@ -34,6 +36,7 @@ export const GET = async (req: NextRequest) => {
       emailVerificationTokens,
       adminPasswordResetTokens,
       userSessions,
+      legalArchives,
     ] = await Promise.all([
       prisma.rateLimitLog.deleteMany({
         where: { createdAt: { lt: rateLimitCutoff } },
@@ -50,6 +53,10 @@ export const GET = async (req: NextRequest) => {
       prisma.userSession.deleteMany({
         where: { expiresAt: { lt: now } },
       }),
+      // A deleted business's accounting records, once their 10 years are up.
+      prisma.legalArchive.deleteMany({
+        where: { retainUntil: { lt: now } },
+      }),
     ]);
 
     return NextResponse.json({
@@ -58,6 +65,7 @@ export const GET = async (req: NextRequest) => {
       email_verification_tokens_deleted: emailVerificationTokens.count,
       admin_password_reset_tokens_deleted: adminPasswordResetTokens.count,
       user_sessions_deleted: userSessions.count,
+      legal_archives_deleted: legalArchives.count,
     });
   } catch (error) {
     console.error("Cron cleanup error:", error);

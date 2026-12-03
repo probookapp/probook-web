@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { withSuperAdmin, getClientIp } from "@/lib/admin-api-utils";
 import { prisma } from "@/lib/db";
 import { toSnakeCase } from "@/lib/api-utils";
+import { deleteTenantWithRetention } from "@/lib/tenant-data";
 
 // Execute a GDPR "deletion" data request: permanently delete the tenant and all
 // its data (cascades), then mark the request completed. Destructive and
@@ -47,25 +48,29 @@ export const POST = withSuperAdmin(async (req: NextRequest, ctx) => {
     );
   }
 
-  // Delete the tenant (schema cascades remove all owned business data) and
-  // write the audit event atomically. The data_request row itself is
-  // cascade-deleted with the tenant, so we log the completion to the audit
-  // trail rather than updating the (now-gone) row.
-  await prisma.$transaction(async (tx) => {
-    await tx.tenant.delete({ where: { id: request.tenantId } });
+  // The accounting records the law requires keeping are archived for 10
+  // years in the same transaction as the delete, then the business's files
+  // are removed from storage (lib/tenant-data.ts). The data_request row goes
+  // with the tenant, so the completion is recorded in the audit trail.
+  const result = await deleteTenantWithRetention(request.tenantId, {
+    deletedBy: ctx.adminId,
+    dataRequestId: id,
+  });
+  if (!result) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-    await tx.auditLog.create({
-      data: {
-        actorType: "platform_admin",
-        actorId: ctx.adminId,
-        action: "data_request.execute_deletion",
-        targetType: "tenant",
-        targetId: request.tenantId,
-        metadata: JSON.stringify({ dataRequestId: id, tenantName }),
-        ipAddress: getClientIp(req),
-      },
-    });
+  await prisma.auditLog.create({
+    data: {
+      actorType: "platform_admin",
+      actorId: ctx.adminId,
+      action: "data_request.execute_deletion",
+      targetType: "tenant",
+      targetId: request.tenantId,
+      metadata: JSON.stringify({ dataRequestId: id, tenantName, legalArchiveId: result.archiveId, files: result.files }),
+      ipAddress: getClientIp(req),
+    },
   });
 
-  return NextResponse.json(toSnakeCase({ success: true, tenant_id: request.tenantId }));
+  return NextResponse.json(
+    toSnakeCase({ success: true, tenant_id: request.tenantId, legal_archive_id: result.archiveId, files: result.files })
+  );
 });

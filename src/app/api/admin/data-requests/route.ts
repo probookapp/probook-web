@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withPlatformAdmin, withSuperAdmin, logAuditEvent, getClientIp } from "@/lib/admin-api-utils";
 import { prisma } from "@/lib/db";
+import { buildTenantExport } from "@/lib/tenant-data";
 import { toSnakeCase, parseListPagination, nextCursorOf } from "@/lib/api-utils";
 import { validateBody, isValidationError } from "@/lib/validate";
 import { createDataRequestSchema } from "@/lib/validations";
@@ -81,21 +82,10 @@ export const POST = withSuperAdmin(async (req: NextRequest, ctx) => {
   // For export type, process immediately
   if (request_type === "export") {
     try {
-      // Gather all tenant data
-      const tenant = await prisma.tenant.findUnique({
-        where: { id: tenant_id },
-        include: {
-          users: { select: { id: true, username: true, displayName: true, role: true, isActive: true, createdAt: true } },
-          clients: true,
-          products: true,
-          quotes: { include: { lines: true } },
-          invoices: { include: { lines: true, payments: true } },
-          expenses: true,
-          suppliers: true,
-          companySettings: true,
-          onboardingSteps: true,
-        },
-      });
+      // Every table the business owns (see lib/tenant-data.ts): the old
+      // export left out delivery notes, purchases, the till, stock, variants
+      // and credit notes.
+      const tenant = await buildTenantExport(tenant_id);
 
       const exportData = JSON.stringify(tenant, null, 2);
       const dataUrl = `data:application/json;base64,${Buffer.from(exportData).toString("base64")}`;

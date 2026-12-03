@@ -197,7 +197,7 @@
     },
     "noTenants": "No tenants found",
     "confirmDeleteTitle": "Confirm Delete",
-    "confirmDeleteMessage": "Are you sure you want to delete this tenant? This action cannot be undone and will remove all associated data.",
+    "confirmDeleteMessage": "Are you sure you want to delete this tenant? This action cannot be undone and will remove all associated data. Its accounting records stay archived for 10 years (Data requests → Legal archives).",
     "cancel": "Cancel",
     "notFound": "Tenant not found",
     "unnamedTenant": "Unnamed Tenant",
@@ -235,7 +235,7 @@
       "noUsers": "No users found",
       "noOnboarding": "No onboarding data available",
       "completed": "Completed",
-      "confirmDeleteMessage": "Are you sure you want to delete tenant \"{{name}}\"? This action cannot be undone.",
+      "confirmDeleteMessage": "Are you sure you want to delete tenant \"{{name}}\"? This action cannot be undone. Its accounting records stay archived for 10 years (Data requests → Legal archives).",
       "subscriptionHistory": "Earlier subscriptions",
       "userActive": "Active",
       "userDisabled": "Disabled",
@@ -652,7 +652,8 @@
     "exportCsv": "Export CSV",
     "delete": "Delete",
     "deleteConfirm": "Delete invoice {{invoiceNumber}}? No payment is attached to it; this cannot be undone.",
-    "paymentDate": "Payment date"
+    "paymentDate": "Payment date",
+    "discountNote": "{{gross}} − {{discount}} (coupon {{code}})"
   },
   "users": {
     "title": "Users",
@@ -718,14 +719,30 @@
     "mark_completed": "Mark as completed",
     "mark_failed": "Mark as failed",
     "execute_deletion": "Execute deletion",
-    "execute_warning": "This permanently deletes tenant \"{{name}}\" and ALL of its data (users, clients, products, invoices, everything). This cannot be undone.",
+    "execute_warning": "This permanently deletes the tenant “{{name}}”: users, catalogue, quotes, stock, settings and files (logo, photos). Its accounting records (invoices, credit notes, payments, till journal and closures, purchases, expenses) are archived for 10 years, as the law requires. This cannot be undone.",
     "execute_confirm_label": "Type the tenant name \"{{name}}\" to confirm",
     "request_type": "Request Type",
     "type_export": "Data Export",
     "type_deletion": "Data Deletion",
     "notes": "Notes",
     "searchPlaceholder": "Search by tenant...",
-    "exportCsv": "Export CSV"
+    "exportCsv": "Export CSV",
+    "archives": {
+      "title": "Legal archives",
+      "help": "What remains of a deleted business: its accounting records, kept 10 years as the law requires, then erased automatically. Every download is logged.",
+      "empty": "No deleted business.",
+      "nothing": "No accounting records.",
+      "dates": "Deleted {{deleted}} · kept until {{until}}",
+      "kinds": {
+        "invoices": "Invoices: {{count}}",
+        "credit_notes": "Credit notes: {{count}}",
+        "payments": "Payments: {{count}}",
+        "pos_transactions": "Tickets: {{count}}",
+        "pos_closures": "Closures: {{count}}",
+        "purchase_orders": "Purchases: {{count}}",
+        "expenses": "Expenses: {{count}}"
+      }
+    }
   },
   "system": {
     "title": "System Health",

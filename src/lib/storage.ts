@@ -118,6 +118,42 @@ export async function deleteStoredImage(storedUrl: string | null | undefined): P
   }
 }
 
+/**
+ * Remove every object a business stored (all under "<tenantId>/"). Returns how
+ * many were deleted. Used when the business itself is deleted: its logo and
+ * product photos would otherwise stay public in the bucket forever.
+ */
+export async function deleteTenantFiles(tenantId: string): Promise<number> {
+  if (inlineDriver() || !tenantId || tenantId.includes("/")) return 0;
+  const { accountId, accessKeyId, secretAccessKey, bucket } = config();
+  const s3 = client(accessKeyId, secretAccessKey);
+  const prefix = `${tenantId}/`;
+  let deleted = 0;
+  let token: string | null = null;
+  do {
+    const params = new URLSearchParams({ "list-type": "2", prefix });
+    if (token) params.set("continuation-token", token);
+    const list = await s3.fetch(`https://${accountId}.r2.cloudflarestorage.com/${bucket}?${params}`);
+    if (!list.ok) throw new Error(`Storage list failed: ${list.status} ${await list.text()}`);
+    const xml = await list.text();
+    const keys = [...xml.matchAll(/<Key>([^<]+)<\/Key>/g)].map((m) =>
+      m[1].replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+    );
+    for (const key of keys) {
+      // Only ever this business's folder, whatever the listing says.
+      if (!key.startsWith(prefix)) continue;
+      const res = await s3.fetch(objectUrl(accountId, bucket, key), { method: "DELETE" });
+      if (!res.ok && res.status !== 404) {
+        throw new Error(`Storage delete failed: ${res.status} ${await res.text()}`);
+      }
+      deleted++;
+    }
+    const truncated = /<IsTruncated>true<\/IsTruncated>/.test(xml);
+    token = truncated ? (xml.match(/<NextContinuationToken>([^<]+)<\/NextContinuationToken>/)?.[1] ?? null) : null;
+  } while (token);
+  return deleted;
+}
+
 /** True when two stored URLs point at the same object (versions aside). */
 export function sameStoredObject(a: string | null | undefined, b: string | null | undefined): boolean {
   if (!a || !b) return false;

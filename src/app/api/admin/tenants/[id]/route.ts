@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { situationOf } from "@/lib/tenant-situation";
 import { UNSETTLED_INVOICE_STATUSES } from "@/lib/subscription-invoices";
 import { toSnakeCase } from "@/lib/api-utils";
+import { deleteTenantWithRetention } from "@/lib/tenant-data";
 import {
   withPlatformAdmin,
   withSuperAdmin,
@@ -103,7 +104,9 @@ export const DELETE = withSuperAdmin(async (req, ctx) => {
     return NextResponse.json({ error: "Tenant not found" }, { status: 404 });
   }
 
-  await prisma.tenant.delete({ where: { id } });
+  // Same path as an executed deletion request: accounting records kept 10
+  // years, files removed from storage.
+  const result = await deleteTenantWithRetention(id!, { deletedBy: ctx.adminId });
 
   await logAuditEvent({
     actorType: "platform_admin",
@@ -111,7 +114,7 @@ export const DELETE = withSuperAdmin(async (req, ctx) => {
     action: "tenant.delete",
     targetType: "tenant",
     targetId: id,
-    metadata: { name: existing.name, slug: existing.slug },
+    metadata: { name: existing.name, slug: existing.slug, legalArchiveId: result?.archiveId, files: result?.files },
     ipAddress: getClientIp(req),
   });
 

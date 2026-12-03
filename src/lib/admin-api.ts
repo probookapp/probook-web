@@ -176,6 +176,8 @@ export const adminDataRequestsApi = {
   execute: (id: string, input: Record<string, unknown>) =>
     adminApiCall<unknown>("execute_admin_data_request", { id, input }),
   download: (id: string) => adminApiCall<unknown>("download_admin_data_request", { id }),
+  /** Accounting records kept 10 years after a business was deleted. */
+  legalArchives: () => adminApiCall<unknown[]>("get_admin_legal_archives"),
 };
 
 // Referrals commands

@@ -31,6 +31,7 @@ import { useSuperAdminOnly } from "@/features/admin/hooks/useSuperAdmin";
 import { useAdminLabels } from "@/features/admin/hooks/useAdminLabels";
 import { MobileCard, MobileCardList } from "@/features/admin/components/MobileCard";
 import { ListSearch, matchesQuery } from "@/features/admin/components/ListSearch";
+import { LegalArchivesCard } from "./LegalArchivesCard";
 import { exportToCsv } from "@/lib/csv-export";
 
 type DataRequest = Record<string, unknown>;
@@ -369,6 +370,8 @@ export function DataRequestsPage() {
       </Card>
 
       {/* Create Modal */}
+      <LegalArchivesCard />
+
       <Modal
         isOpen={isModalOpen}
         onClose={handleClose}

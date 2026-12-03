@@ -196,7 +196,7 @@
     },
     "noTenants": "Aucun locataire trouvé",
     "confirmDeleteTitle": "Confirmer la suppression",
-    "confirmDeleteMessage": "Êtes-vous sûr de vouloir supprimer ce locataire ? Cette action est irréversible et supprimera toutes les données associées.",
+    "confirmDeleteMessage": "Êtes-vous sûr de vouloir supprimer ce locataire ? Cette action est irréversible et supprimera toutes les données associées. Ses documents comptables restent archivés 10 ans (Demandes de données → Archives légales).",
     "cancel": "Annuler",
     "notFound": "Locataire introuvable",
     "unnamedTenant": "Locataire sans nom",
@@ -234,7 +234,7 @@
       "noUsers": "Aucun utilisateur trouvé",
       "noOnboarding": "Aucune donnée d'intégration disponible",
       "completed": "Terminé",
-      "confirmDeleteMessage": "Êtes-vous sûr de vouloir supprimer le locataire « {{name}} » ? Cette action est irréversible.",
+      "confirmDeleteMessage": "Êtes-vous sûr de vouloir supprimer le locataire « {{name}} » ? Cette action est irréversible. Ses documents comptables restent archivés 10 ans (Demandes de données → Archives légales).",
       "subscriptionHistory": "Abonnements précédents",
       "userActive": "Actif",
       "userDisabled": "Désactivé",
@@ -652,7 +652,8 @@
     "exportCsv": "Exporter CSV",
     "delete": "Supprimer",
     "deleteConfirm": "Supprimer la facture {{invoiceNumber}} ? Aucun paiement n'y est rattaché ; cette action est irréversible.",
-    "paymentDate": "Date de paiement"
+    "paymentDate": "Date de paiement",
+    "discountNote": "{{gross}} − {{discount}} (coupon {{code}})"
   },
   "users": {
     "title": "Utilisateurs",
@@ -718,14 +719,30 @@
     "mark_completed": "Marquer comme terminé",
     "mark_failed": "Marquer comme échoué",
     "execute_deletion": "Exécuter la suppression",
-    "execute_warning": "Ceci supprime définitivement le locataire « {{name}} » et TOUTES ses données (utilisateurs, clients, produits, factures, tout). Action irréversible.",
+    "execute_warning": "Ceci supprime définitivement le locataire « {{name}} » : utilisateurs, catalogue, devis, stock, réglages et fichiers (logo, photos). Ses documents comptables (factures, avoirs, paiements, journal et clôtures de caisse, achats, dépenses) sont archivés 10 ans, comme la loi l'exige. Action irréversible.",
     "execute_confirm_label": "Saisissez le nom du locataire « {{name}} » pour confirmer",
     "request_type": "Type de demande",
     "type_export": "Export de données",
     "type_deletion": "Suppression de données",
     "notes": "Notes",
     "searchPlaceholder": "Rechercher par locataire...",
-    "exportCsv": "Exporter CSV"
+    "exportCsv": "Exporter CSV",
+    "archives": {
+      "title": "Archives légales",
+      "help": "Ce qui reste d'une entreprise supprimée : ses documents comptables, conservés 10 ans comme l'exige la loi, puis effacés automatiquement. Chaque téléchargement est journalisé.",
+      "empty": "Aucune entreprise supprimée.",
+      "nothing": "Aucun document comptable.",
+      "dates": "Supprimée le {{deleted}} · conservée jusqu'au {{until}}",
+      "kinds": {
+        "invoices": "Factures : {{count}}",
+        "credit_notes": "Avoirs : {{count}}",
+        "payments": "Paiements : {{count}}",
+        "pos_transactions": "Tickets : {{count}}",
+        "pos_closures": "Clôtures : {{count}}",
+        "purchase_orders": "Achats : {{count}}",
+        "expenses": "Dépenses : {{count}}"
+      }
+    }
   },
   "system": {
     "title": "État du système",

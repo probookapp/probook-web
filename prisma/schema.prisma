@@ -2048,3 +2048,30 @@ model StockTransferLine {
   @@index([transferId])
   @@map("stock_transfer_lines")
 }
+
+// ========== Legal Archives ==========
+
+/// What the law requires keeping after a business is deleted: its accounting
+/// documents (invoices, credit notes, payments, till journal and closures,
+/// purchases, expenses) and the issuer identity printed on them, frozen as
+/// JSON for 10 years (Algerian commercial code art. 12, French L123-22).
+/// Deliberately no relation to Tenant: the tenant row is gone, this stays.
+/// The daily cleanup cron deletes a row once retainUntil has passed.
+model LegalArchive {
+  id            String   @id @default(uuid())
+  tenantId      String   @map("tenant_id")
+  tenantName    String   @map("tenant_name")
+  tenantSlug    String   @map("tenant_slug")
+  /// JSON text of the retained records.
+  data          String
+  /// Counts per kind, for the list without reading `data`.
+  summary       Json
+  /// Who deleted the business, and through which path (request or direct).
+  deletedBy     String   @map("deleted_by")
+  dataRequestId String?  @map("data_request_id")
+  retainUntil   DateTime @map("retain_until")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([retainUntil])
+  @@map("legal_archives")
+}
