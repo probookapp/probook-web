@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { Pool } from "pg";
 import { signUp } from "./helpers";
-import { apiGet, apiPost } from "./api-helpers";
+import { apiGet, apiPost, apiPut } from "./api-helpers";
 import { adminGet } from "./admin-helpers";
 import { assertTestDatabase } from "./assert-test-db";
 import { setupPlatformAdmin, adminPost, adminPut, createTestPlan } from "./admin-helpers";
@@ -229,6 +229,27 @@ test.describe("offer quotas", () => {
     });
     expect(refused.status).toBe(403);
     expect(refused.body.code).toBe("USER_QUOTA_REACHED");
+
+    // Deactivating frees a seat, taken by a new hire; reactivating the first
+    // account would make three — refused like a creation.
+    const trialUser = duringTrial.body as { id: string; username: string; display_name: string };
+    const body = (isActive: boolean) => ({
+      username: trialUser.username,
+      display_name: trialUser.display_name,
+      role: "employee",
+      is_active: isActive,
+    });
+    expect((await apiPut(page, `/api/auth/users/${trialUser.id}`, body(false))).status).toBe(200);
+    const hire = await apiPost(page, "/api/auth/users", {
+      username: `hire_${Date.now()}`,
+      display_name: "Nouvelle recrue",
+      password: "Test1234!",
+      role: "employee",
+    });
+    expect(hire.status).toBe(200);
+    const back = await apiPut(page, `/api/auth/users/${trialUser.id}`, body(true));
+    expect(back.status).toBe(403);
+    expect(back.body.code).toBe("USER_QUOTA_REACHED");
 
     // And the team they already have is still readable.
     const roster = await apiGet(page, "/api/auth/users");

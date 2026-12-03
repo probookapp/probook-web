@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { withAdmin } from "@/lib/api-utils";
 import { hashPassword } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { getUserQuotaUsage } from "@/lib/plan-quotas";
 import { validateBody, isValidationError } from "@/lib/validate";
 import { updateUserSchema } from "@/lib/validations";
 import { buildPermissionRows, serializeUser } from "../permissions";
@@ -43,6 +44,27 @@ export const PUT = withAdmin(async (req, { tenantId, params }) => {
 
   if (await isUsernameTaken(username, id)) {
     return usernameTakenResponse(username, tenantId);
+  }
+
+  // Reactivating an account takes a seat back: the offer's ceiling applies, as
+  // it does to creating one. Without this, deactivate-then-reactivate went
+  // round the limit.
+  if (is_active === true) {
+    const current = await prisma.user.findFirst({ where: { id, tenantId }, select: { isActive: true } });
+    if (current && !current.isActive) {
+      const { used, limit } = await getUserQuotaUsage(tenantId);
+      if (limit !== null && used >= limit) {
+        return NextResponse.json(
+          {
+            error: `Your plan covers ${limit} user account(s). Deactivate one, or move to a larger plan.`,
+            code: "USER_QUOTA_REACHED",
+            limit,
+            used,
+          },
+          { status: 403 }
+        );
+      }
+    }
   }
 
   const updateData: { username: string; displayName: string; role: string; isActive: boolean; passwordHash?: string } = {
