@@ -2,9 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { toSnakeCase } from "@/lib/api-utils";
 import { withPlatformAdmin, withSuperAdmin, logAuditEvent, getClientIp } from "@/lib/admin-api-utils";
-import { SUBSCRIPTION_INVOICE_STATUSES, UNSETTLED_INVOICE_STATUSES } from "@/lib/subscription-invoices";
+import { SUBSCRIPTION_INVOICE_STATUSES, UNSETTLED_INVOICE_STATUSES, resolvePaidAt } from "@/lib/subscription-invoices";
 
 const ALLOWED_STATUSES: readonly string[] = SUBSCRIPTION_INVOICE_STATUSES;
+const PAYMENT_METHODS = ["cash", "bank_transfer", "online"];
 
 export const GET = withPlatformAdmin(async (_req, ctx) => {
   const id = ctx.params?.id;
@@ -35,6 +36,8 @@ export const PUT = withSuperAdmin(async (req: NextRequest, ctx) => {
     status?: string;
     period_start?: string;
     period_end?: string;
+    payment_method?: string;
+    paid_at?: string;
   };
 
   if (body.status && !ALLOWED_STATUSES.includes(body.status)) {
@@ -47,6 +50,16 @@ export const PUT = withSuperAdmin(async (req: NextRequest, ctx) => {
   }
 
   const nextStatus = body.status ?? existing.status;
+  // How and when it was paid can be corrected after the fact: a payment
+  // recorded as cash that came by transfer used to be fixable only in the DB.
+  if (body.payment_method !== undefined && !PAYMENT_METHODS.includes(body.payment_method)) {
+    return NextResponse.json({ error: "Invalid payment method" }, { status: 400 });
+  }
+  let paidAt: Date | null = null;
+  if (nextStatus === "paid") {
+    paidAt = body.paid_at !== undefined ? resolvePaidAt(body.paid_at) : existing.paidAt ?? new Date();
+    if (!paidAt) return NextResponse.json({ error: "Invalid payment date" }, { status: 400 });
+  }
   const updated = await prisma.subscriptionInvoice.update({
     where: { id },
     data: {
@@ -54,7 +67,11 @@ export const PUT = withSuperAdmin(async (req: NextRequest, ctx) => {
       currency: body.currency ?? existing.currency,
       status: nextStatus,
       // paidAt reflects paid state; refund/unpaid clears it.
-      paidAt: nextStatus === "paid" ? existing.paidAt ?? new Date() : null,
+      paidAt,
+      paymentMethod:
+        nextStatus === "paid" || nextStatus === "refunded"
+          ? body.payment_method ?? existing.paymentMethod
+          : null,
       periodStart: body.period_start ? new Date(body.period_start) : existing.periodStart,
       periodEnd: body.period_end ? new Date(body.period_end) : existing.periodEnd,
     },

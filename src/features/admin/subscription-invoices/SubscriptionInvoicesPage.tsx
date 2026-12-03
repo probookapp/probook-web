@@ -142,7 +142,13 @@ export function SubscriptionInvoicesPage() {
   const [createForm, setCreateForm] = useState(emptyCreate);
   const [createOpen, setCreateOpen] = useState(false);
   const [editInvoice, setEditInvoice] = useState<Invoice | null>(null);
-  const [editForm, setEditForm] = useState({ amount: "", currency: REFERENCE_CURRENCY, status: "unpaid" });
+  const [editForm, setEditForm] = useState({
+    amount: "",
+    currency: REFERENCE_CURRENCY,
+    status: "unpaid",
+    payment_method: "cash",
+    paid_at: "",
+  });
   const [refundTarget, setRefundTarget] = useState<Invoice | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Invoice | null>(null);
 
@@ -223,6 +229,8 @@ export function SubscriptionInvoicesPage() {
       amount: String(Number(invoice.amount || 0) / 100),
       currency: String(invoice.currency || REFERENCE_CURRENCY),
       status: String(invoice.status || "unpaid"),
+      payment_method: String(invoice.payment_method || "cash"),
+      paid_at: isoDay(invoice.paid_at),
     });
   };
 
@@ -235,6 +243,9 @@ export function SubscriptionInvoicesPage() {
           amount: Math.round(parseFloat(editForm.amount || "0") * 100),
           currency: editForm.currency,
           status: editForm.status,
+          ...(editForm.status === "paid"
+            ? { payment_method: editForm.payment_method, paid_at: editForm.paid_at || todayIso() }
+            : {}),
         },
       });
     } catch {
@@ -823,6 +834,27 @@ export function SubscriptionInvoicesPage() {
               { value: "void", label: labels.status("void") },
             ]}
           />
+          {editForm.status === "paid" && (
+            <div className="grid grid-cols-2 gap-3">
+              <Select
+                name="edit-payment-method"
+                label={t("subscriptionInvoices.paymentMethodLabel")}
+                value={editForm.payment_method}
+                onChange={(e) => setEditForm((p) => ({ ...p, payment_method: e.target.value }))}
+                options={[
+                  { value: "cash", label: t("subscriptionInvoices.method.cash") },
+                  { value: "bank_transfer", label: t("subscriptionInvoices.method.bank_transfer") },
+                ]}
+              />
+              <DateInput
+                name="edit-paid-at"
+                label={t("subscriptionInvoices.paymentDate")}
+                value={editForm.paid_at || todayIso()}
+                max={todayIso()}
+                onChange={(e) => setEditForm((p) => ({ ...p, paid_at: e.target.value }))}
+              />
+            </div>
+          )}
           <div className="flex justify-end gap-3 pt-2">
             <Button variant="secondary" onClick={() => setEditInvoice(null)}>
               {t("subscriptionInvoices.cancel")}

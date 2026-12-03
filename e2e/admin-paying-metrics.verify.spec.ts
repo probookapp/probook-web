@@ -171,6 +171,15 @@ test("complimentary subscriptions carry no invoice; never-owed invoices can be d
   expect(september?.revenue.DZD ?? 0).toBeGreaterThanOrEqual(1200000);
   expect((await adminDelete(page, `/api/admin/subscription-invoices/${paid.body.id}`)).status).toBe(409);
 
+  // How and when it was paid can be corrected afterwards.
+  const corrected = await adminPut(page, `/api/admin/subscription-invoices/${paid.body.id}`, {
+    payment_method: "cash",
+    paid_at: "2026-09-14",
+  });
+  expect(corrected.status).toBe(200);
+  expect(corrected.body.payment_method).toBe("cash");
+  expect(String(corrected.body.paid_at)).toContain("2026-09-14");
+
   const unpaid = await adminPost(page, "/api/admin/subscription-invoices", {
     subscription_id: billed.body.id,
     amount: 1200000,
