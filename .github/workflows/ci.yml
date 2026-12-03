@@ -35,6 +35,14 @@ jobs:
       - run: npx vitest run --coverage
 
   e2e:
+    # Split over two machines, each with its own database and app: the tests
+    # take ~20 of the ~22 minutes, while install, build and browsers take ~2,
+    # so redoing those per machine costs little and halves the wait.
+    name: e2e (${{ matrix.shard }}/2)
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     # Pinned, not ubuntu-latest: when latest moved to 26.04 the job died in
     # `playwright install` ("does not support chromium on ubuntu26.04-x64").
     # Move this together with a Playwright upgrade that supports the new image.
@@ -123,15 +131,27 @@ jobs:
       - name: Run e2e suite
         run: |
           if [ "$FULL_SUITE" = "true" ]; then
-            npx dotenv -e .env.test -- npx playwright test
+            npx dotenv -e .env.test -- npx playwright test --shard=${{ matrix.shard }}/2
           else
-            npx dotenv -e .env.test -- npx playwright test --grep-invert @sweep
+            npx dotenv -e .env.test -- npx playwright test --grep-invert @sweep --shard=${{ matrix.shard }}/2
           fi
       # Not just failure(): a run killed by timeout-minutes is "cancelled", and
       # that is exactly the run whose report says which test hung.
       - uses: actions/upload-artifact@v6
         if: ${{ !success() }}
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 7
+
+  # One stable check named "e2e" whatever the number of shards, green only
+  # when every shard passed: what a branch rule or a glance at the PR reads.
+  e2e-result:
+    name: e2e
+    if: ${{ always() }}
+    needs: e2e
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "shards: ${{ needs.e2e.result }}"
+          test "${{ needs.e2e.result }}" = "success"
