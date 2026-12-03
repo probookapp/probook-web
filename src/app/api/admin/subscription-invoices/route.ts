@@ -75,6 +75,7 @@ export const POST = withSuperAdmin(async (req: NextRequest, ctx) => {
     period_end?: string;
     paid_at?: string;
     payment_method?: string;
+    send_email?: boolean;
   };
 
   if (!body.subscription_id || body.amount == null) {
@@ -121,7 +122,7 @@ export const POST = withSuperAdmin(async (req: NextRequest, ctx) => {
   });
 
   // Recorded as paid: issued now (numbered, frozen, sent to the business).
-  const issue = status === "paid" ? await issueIfPossible(created.id) : null;
+  const issue = status === "paid" ? await issueIfPossible(created.id, { sendEmail: typeof body.send_email === "boolean" ? body.send_email : undefined }) : null;
   if (status === "paid") await onTenantPaid(created.tenantId);
   const fresh = issue
     ? await prisma.subscriptionInvoice.findUnique({ where: { id: created.id }, select: { legalNumber: true, issuedAt: true } })

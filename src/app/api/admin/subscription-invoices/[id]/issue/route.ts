@@ -9,7 +9,8 @@ import { issueIfPossible } from "@/lib/platform-invoices";
 export const POST = withSuperAdmin(async (req, ctx) => {
   const id = ctx.params?.id;
   if (!id) return NextResponse.json({ error: "Missing id" }, { status: 400 });
-  const issue = await issueIfPossible(id);
+  const body = (await req.json().catch(() => ({}))) as { send_email?: boolean };
+  const issue = await issueIfPossible(id, { sendEmail: typeof body.send_email === "boolean" ? body.send_email : undefined });
   if (!issue.issued) {
     const status = issue.reason === "not_found" ? 404 : 409;
     return NextResponse.json({ error: "Cannot issue this invoice", code: issue.reason, missing: issue.missing }, { status });

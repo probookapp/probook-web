@@ -15,6 +15,8 @@ export const POST = withSuperAdmin(async (req, ctx) => {
   const body = await req.json().catch(() => ({})) as {
     payment_method?: string | null;
     paid_at?: string | null;
+    /** Whether to e-mail the invoice once issued; the billing default when absent. */
+    send_email?: boolean;
   };
   const paidAt = resolvePaidAt(body.paid_at);
   if (!paidAt) {
@@ -67,7 +69,7 @@ export const POST = withSuperAdmin(async (req, ctx) => {
   });
 
   // Paid is when it becomes a legal invoice: numbered, frozen, sent.
-  const issue = await issueIfPossible(invoice.id);
+  const issue = await issueIfPossible(invoice.id, { sendEmail: typeof body.send_email === "boolean" ? body.send_email : undefined });
   await onTenantPaid(invoice.tenantId);
   const fresh = await prisma.subscriptionInvoice.findUnique({
     where: { id: invoice.id },

@@ -2121,6 +2121,9 @@ model PlatformBillingSettings {
   vatExemptionMention String?  @map("vat_exemption_mention")
   /// Droit de timbre on invoices settled in cash (Algeria).
   stampDutyOnCash     Boolean  @default(true) @map("stamp_duty_on_cash")
+  /// Send each issued invoice to the customer by e-mail unless told otherwise
+  /// for that invoice; it can always be sent (again) by hand.
+  emailInvoices       Boolean  @default(true) @map("email_invoices")
   invoicePrefix       String   @default("PB") @map("invoice_prefix")
   footerNote          String?  @map("footer_note")
   updatedAt           DateTime @updatedAt @map("updated_at")

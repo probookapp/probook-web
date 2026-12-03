@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { formatDate, getLocale } from "@/lib/utils";
-import { CheckCircle, Plus, Pencil, RotateCcw, Download, Trash2, FileDown, Stamp } from "lucide-react";
+import { CheckCircle, Plus, Pencil, RotateCcw, Download, Trash2, FileDown, Stamp, Mail } from "lucide-react";
 import { exportToCsv } from "@/lib/csv-export";
 import {
   Button,
@@ -143,6 +143,24 @@ export function SubscriptionInvoicesPage() {
   const [markPaidModal, setMarkPaidModal] = useState<Invoice | null>(null);
   const [paymentMethod, setPaymentMethod] = useState("cash");
   const [paidAt, setPaidAt] = useState("");
+  // E-mail the invoice once issued: starts at the billing page's default, the
+  // admin can untick it for this one.
+  const { data: billing } = useQuery({ queryKey: ["admin-billing-settings"], queryFn: adminBillingSettingsApi.get });
+  const emailDefault = billing?.email_invoices !== false;
+  const [sendEmail, setSendEmail] = useState<boolean | null>(null);
+  const sendEmailValue = sendEmail ?? emailDefault;
+  const emailToggle = (name: string) => (
+    <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+      <input
+        type="checkbox"
+        name={name}
+        checked={sendEmailValue}
+        onChange={(e) => setSendEmail(e.target.checked)}
+        className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+      />
+      {t("subscriptionInvoices.sendEmail")}
+    </label>
+  );
   const [createForm, setCreateForm] = useState(emptyCreate);
   const [createOpen, setCreateOpen] = useState(false);
   const [editInvoice, setEditInvoice] = useState<Invoice | null>(null);
@@ -216,7 +234,11 @@ export function SubscriptionInvoicesPage() {
         period_start: createForm.period_start || undefined,
         period_end: createForm.period_end || undefined,
         ...(createForm.status === "paid"
-          ? { paid_at: createForm.paid_at || todayIso(), payment_method: createForm.payment_method }
+          ? {
+              paid_at: createForm.paid_at || todayIso(),
+              payment_method: createForm.payment_method,
+              send_email: sendEmailValue,
+            }
           : {}),
       });
     } catch {
@@ -248,7 +270,11 @@ export function SubscriptionInvoicesPage() {
           currency: editForm.currency,
           status: editForm.status,
           ...(editForm.status === "paid"
-            ? { payment_method: editForm.payment_method, paid_at: editForm.paid_at || todayIso() }
+            ? {
+                payment_method: editForm.payment_method,
+                paid_at: editForm.paid_at || todayIso(),
+                send_email: sendEmailValue,
+              }
             : {}),
         },
       });
@@ -274,7 +300,7 @@ export function SubscriptionInvoicesPage() {
       // One summary toast: a per-row failure would otherwise raise the global
       // error toast once per invoice in the batch.
       const { ok, failed } = await runBulk(selection.selected, (id) =>
-        markPaid.mutateAsync({ id, payment_method: paymentMethod, paid_at: paidAt || undefined })
+        markPaid.mutateAsync({ id, payment_method: paymentMethod, paid_at: paidAt || undefined, send_email: sendEmailValue })
       );
       if (failed === 0) toast.success(t("bulk.done", { count: ok }));
       else toast.warning(t("bulk.partial", { ok, failed }));
@@ -286,6 +312,7 @@ export function SubscriptionInvoicesPage() {
   };
 
   const handleOpenMarkPaid = (invoice: Invoice) => {
+    setSendEmail(null);
     setMarkPaidModal(invoice);
     setPaymentMethod("cash");
     setPaidAt(todayIso());
@@ -304,6 +331,7 @@ export function SubscriptionInvoicesPage() {
         id: String(markPaidModal.id),
         payment_method: paymentMethod,
         paid_at: paidAt || undefined,
+        send_email: sendEmailValue,
       });
     } catch {
       return;
@@ -358,9 +386,18 @@ export function SubscriptionInvoicesPage() {
       </span>
     );
 
+  const handleSend = async (invoice: Invoice) => {
+    try {
+      await adminBillingSettingsApi.sendInvoice(String(invoice.id));
+      toast.success(t("subscriptionInvoices.sent", { number: String(invoice.legal_number) }));
+    } catch {
+      // The admin error toast says why (no address, mail refused).
+    }
+  };
+
   const handleIssue = async (invoice: Invoice) => {
     try {
-      await adminBillingSettingsApi.issueInvoice(String(invoice.id));
+      await adminBillingSettingsApi.issueInvoice(String(invoice.id), { send_email: emailDefault });
       queryClient.invalidateQueries({ queryKey: ["admin-subscription-invoices"] });
     } catch {
       // The admin error toast says why (seller identity incomplete).
@@ -380,6 +417,15 @@ export function SubscriptionInvoicesPage() {
         onSelect: () => downloadSubscriptionInvoice(invoice.issued_data),
         primary: true,
         hidden: !issued || !invoice.issued_data,
+      },
+      {
+        key: "send",
+        label: t("subscriptionInvoices.sendByEmail"),
+        icon: Mail,
+        onSelect: () => handleSend(invoice),
+        disabled: !superOnly.allowed,
+        disabledReason: superOnly.icon.title,
+        hidden: !issued,
       },
       {
         // Paid before the seller identity was complete: issued on demand.
@@ -742,6 +788,7 @@ export function SubscriptionInvoicesPage() {
             max={todayIso()}
             onChange={(e) => setPaidAt(e.target.value)}
           />
+          {emailToggle("mark-paid-send-email")}
 
           <div className="flex justify-end gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
             <Button
@@ -841,6 +888,7 @@ export function SubscriptionInvoicesPage() {
               />
             </div>
           )}
+          {createForm.status === "paid" && emailToggle("create-send-email")}
           <div className="flex justify-end gap-3 pt-2">
             <Button variant="secondary" onClick={() => setCreateOpen(false)}>
               {t("subscriptionInvoices.cancel")}
@@ -907,6 +955,7 @@ export function SubscriptionInvoicesPage() {
               />
             </div>
           )}
+          {editForm.status === "paid" && editInvoice?.status !== "paid" && emailToggle("edit-send-email")}
           <div className="flex justify-end gap-3 pt-2">
             <Button variant="secondary" onClick={() => setEditInvoice(null)}>
               {t("subscriptionInvoices.cancel")}

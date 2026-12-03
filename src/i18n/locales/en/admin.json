@@ -659,7 +659,10 @@
     "downloadPdf": "Download invoice",
     "issue": "Issue invoice",
     "notIssued": "not issued",
-    "paymentRequest": "payment request"
+    "paymentRequest": "payment request",
+    "sendEmail": "E-mail the invoice to the customer",
+    "sendByEmail": "Send by e-mail",
+    "sent": "Invoice {{number}} sent."
   },
   "users": {
     "title": "Users",
@@ -1027,7 +1030,9 @@
       "vat_exemption_mention": "Exemption mention",
       "stamp_duty_on_cash": "Stamp duty on cash payments",
       "invoice_prefix": "Number prefix",
-      "footer_note": "Invoice footer note"
-    }
+      "footer_note": "Invoice footer note",
+      "email_invoices": "E-mail invoices automatically"
+    },
+    "emailHelp": "Ticked by default when marking paid; untick it for one invoice and send it later from its menu."
   }
 }

@@ -53,6 +53,7 @@ export function BillingSettingsPage() {
     input.vat_exempt = Boolean(form.vat_exempt);
     input.vat_exemption_mention = str("vat_exemption_mention");
     input.stamp_duty_on_cash = Boolean(form.stamp_duty_on_cash);
+    input.email_invoices = Boolean(form.email_invoices);
     input.invoice_prefix = str("invoice_prefix") || "PB";
     input.footer_note = str("footer_note");
     try {
@@ -159,6 +160,7 @@ export function BillingSettingsPage() {
             />
           )}
           {check("stamp_duty_on_cash", t("billingSettings.fields.stamp_duty_on_cash"), t("billingSettings.stampHelp"))}
+          {check("email_invoices", t("billingSettings.fields.email_invoices"), t("billingSettings.emailHelp"))}
           <Textarea
             name="billing-footer_note"
             label={t("billingSettings.fields.footer_note")}

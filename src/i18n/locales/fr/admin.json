@@ -659,7 +659,10 @@
     "downloadPdf": "Télécharger la facture",
     "issue": "Émettre la facture",
     "notIssued": "non émise",
-    "paymentRequest": "demande de paiement"
+    "paymentRequest": "demande de paiement",
+    "sendEmail": "Envoyer la facture au client par e-mail",
+    "sendByEmail": "Envoyer par e-mail",
+    "sent": "Facture {{number}} envoyée."
   },
   "users": {
     "title": "Utilisateurs",
@@ -1027,7 +1030,9 @@
       "vat_exemption_mention": "Mention d'exonération",
       "stamp_duty_on_cash": "Droit de timbre sur les paiements en espèces",
       "invoice_prefix": "Préfixe des numéros",
-      "footer_note": "Mention en pied de facture"
-    }
+      "footer_note": "Mention en pied de facture",
+      "email_invoices": "Envoyer automatiquement les factures par e-mail"
+    },
+    "emailHelp": "Coché par défaut au moment de marquer payé ; vous pouvez le décocher pour une facture, et l'envoyer plus tard depuis son menu."
   }
 }

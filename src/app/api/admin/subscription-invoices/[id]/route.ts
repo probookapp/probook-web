@@ -40,6 +40,7 @@ export const PUT = withSuperAdmin(async (req: NextRequest, ctx) => {
     period_end?: string;
     payment_method?: string;
     paid_at?: string;
+    send_email?: boolean;
   };
 
   if (body.status && !ALLOWED_STATUSES.includes(body.status)) {
@@ -56,7 +57,7 @@ export const PUT = withSuperAdmin(async (req: NextRequest, ctx) => {
   if (existing.legalNumber) {
     const onlyRefund =
       body.status === "refunded" &&
-      Object.keys(body).every((k) => k === "status");
+      Object.keys(body).every((k) => k === "status" || k === "send_email");
     if (!onlyRefund) {
       return NextResponse.json(
         { error: "This invoice has been issued and can no longer be changed.", code: "INVOICE_ISSUED" },
@@ -108,7 +109,8 @@ export const PUT = withSuperAdmin(async (req: NextRequest, ctx) => {
   });
 
   // Becoming paid here issues it, like the mark-paid action does.
-  const issue = nextStatus === "paid" && !existing.legalNumber ? await issueIfPossible(id!) : null;
+  const issue =
+    nextStatus === "paid" && !existing.legalNumber ? await issueIfPossible(id!, { sendEmail: typeof body.send_email === "boolean" ? body.send_email : undefined }) : null;
   if (nextStatus === "paid" && existing.status !== "paid") await onTenantPaid(existing.tenantId);
   const fresh = issue
     ? await prisma.subscriptionInvoice.findUnique({ where: { id }, select: { legalNumber: true, issuedAt: true } })

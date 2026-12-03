@@ -67,8 +67,13 @@ test("a paid invoice is issued once the seller identity is complete, then frozen
 
   // Complete it, then issue: a continuous yearly number and a frozen snapshot.
   await adminPut(page, "/api/admin/billing-settings", SELLER);
-  const issued = await adminPost(page, `/api/admin/subscription-invoices/${paid.body.id}/issue`);
+  // Issued without the e-mail: the admin chose not to send it…
+  const issued = await adminPost(page, `/api/admin/subscription-invoices/${paid.body.id}/issue`, { send_email: false });
   expect(issued.status).toBe(200);
+  expect((issued.body.issue as AnyRecord).emailed).toBe(false);
+  // …and sends it later from the invoice's menu.
+  const sent = await adminPost(page, `/api/admin/subscription-invoices/${paid.body.id}/send`);
+  expect(sent.status).toBe(200);
   const legal = String(issued.body.legal_number);
   expect(legal).toMatch(new RegExp(`^PB-${new Date().getUTCFullYear()}-\\d{4,}$`));
   const data = issued.body.issued_data as AnyRecord;
@@ -106,8 +111,13 @@ test("a paid invoice is issued once the seller identity is complete, then frozen
     amount: 1_600_000,
     status: "paid",
     payment_method: "bank_transfer",
+    send_email: true,
   });
+  expect((next.body.issue as AnyRecord).emailed).toBe(true);
   const n1 = Number(legal.split("-").pop());
   const n2 = Number(String(next.body.legal_number).split("-").pop());
   expect(n2).toBeGreaterThan(n1);
+
+  const request = await adminPost(page, "/api/admin/subscription-invoices", { subscription_id: sub.body.id, amount: 1 });
+  expect((await adminPost(page, `/api/admin/subscription-invoices/${request.body.id}/send`)).status).toBe(409);
 });

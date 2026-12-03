@@ -231,5 +231,7 @@ export const adminBillingSettingsApi = {
   get: () => adminApiCall<Record<string, unknown>>("get_billing_settings"),
   update: (input: Record<string, unknown>) =>
     adminApiCall<Record<string, unknown>>("update_billing_settings", { input }),
-  issueInvoice: (id: string) => adminApiCall<unknown>("issue_subscription_invoice", { id }),
+  issueInvoice: (id: string, input?: { send_email?: boolean }) =>
+    adminApiCall<unknown>("issue_subscription_invoice", { id, input }),
+  sendInvoice: (id: string) => adminApiCall<unknown>("send_subscription_invoice", { id }),
 };

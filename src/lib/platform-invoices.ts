@@ -176,13 +176,13 @@ export async function issueSubscriptionInvoice(tx: Tx, invoiceId: string): Promi
  * Tell the business its invoice is ready, after the issuing transaction has
  * committed. Best effort: a mail failure never undoes an issued invoice.
  */
-export async function notifyInvoiceIssued(invoiceId: string): Promise<void> {
+export async function notifyInvoiceIssued(invoiceId: string): Promise<boolean> {
   try {
     const invoice = await prisma.subscriptionInvoice.findUnique({
       where: { id: invoiceId },
       select: { legalNumber: true, tenantId: true },
     });
-    if (!invoice?.legalNumber) return;
+    if (!invoice?.legalNumber) return false;
     const tenant = await prisma.tenant.findUnique({
       where: { id: invoice.tenantId },
       select: { ownerUserId: true, companySettings: { select: { email: true } } },
@@ -191,7 +191,7 @@ export async function notifyInvoiceIssued(invoiceId: string): Promise<void> {
       ? await prisma.user.findUnique({ where: { id: tenant.ownerUserId }, select: { email: true } })
       : null;
     const to = owner?.email || tenant?.companySettings?.email;
-    if (!to) return;
+    if (!to) return false;
     const url = `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/fr/settings#probook-invoices`;
     await sendEmail({
       to,
@@ -201,8 +201,10 @@ export async function notifyInvoiceIssued(invoiceId: string): Promise<void> {
 <p>Vous pouvez la télécharger depuis vos réglages : <a href="${url}">Mes factures Probook</a>.</p>
 <p>Merci de votre confiance,<br/>L'équipe Probook</p>`,
     });
+    return true;
   } catch (error) {
     console.error("Invoice notification failed:", error);
+    return false;
   }
 }
 
@@ -211,8 +213,14 @@ export async function notifyInvoiceIssued(invoiceId: string): Promise<void> {
  * the business. Returns why it was not issued (seller identity incomplete)
  * so the admin screen can say so; the payment itself stands either way.
  */
-export async function issueIfPossible(invoiceId: string): Promise<IssueResult> {
+export async function issueIfPossible(
+  invoiceId: string,
+  opts: { sendEmail?: boolean } = {}
+): Promise<IssueResult & { emailed?: boolean }> {
   const result = await prisma.$transaction((tx) => issueSubscriptionInvoice(tx, invoiceId));
-  if (result.issued && !result.alreadyIssued) await notifyInvoiceIssued(invoiceId);
-  return result;
+  if (!result.issued || result.alreadyIssued) return result;
+  // E-mailing is a choice: per invoice when the admin said, else the default
+  // set on the billing page. It can be sent later from the invoice's menu.
+  const send = opts.sendEmail ?? (await getBillingSettings())?.emailInvoices ?? true;
+  return { ...result, emailed: send ? await notifyInvoiceIssued(invoiceId) : false };
 }

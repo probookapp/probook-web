@@ -44,8 +44,17 @@ export function useMarkInvoicePaid() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, payment_method, paid_at }: { id: string; payment_method: string; paid_at?: string }) =>
-      adminSubscriptionInvoicesApi.markPaid(id, { payment_method, paid_at }),
+    mutationFn: ({
+      id,
+      payment_method,
+      paid_at,
+      send_email,
+    }: {
+      id: string;
+      payment_method: string;
+      paid_at?: string;
+      send_email?: boolean;
+    }) => adminSubscriptionInvoicesApi.markPaid(id, { payment_method, paid_at, send_email }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-subscription-invoices"] });
     },

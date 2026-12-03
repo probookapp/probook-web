@@ -31,6 +31,7 @@ const billingSettingsSchema = z.object({
   vat_exempt: z.boolean().optional(),
   vat_exemption_mention: text,
   stamp_duty_on_cash: z.boolean().optional(),
+  email_invoices: z.boolean().optional(),
   invoice_prefix: z
     .string()
     .trim()
@@ -60,6 +61,7 @@ const FIELDS: Record<string, string> = {
   vat_exempt: "vatExempt",
   vat_exemption_mention: "vatExemptionMention",
   stamp_duty_on_cash: "stampDutyOnCash",
+  email_invoices: "emailInvoices",
   invoice_prefix: "invoicePrefix",
   footer_note: "footerNote",
 };
@@ -68,7 +70,7 @@ async function respond() {
   const settings = await getBillingSettings();
   return NextResponse.json(
     toSnakeCase({
-      ...(settings ?? { id: "default", vatRate: 19, pricesIncludeVat: true, vatExempt: false, stampDutyOnCash: true, invoicePrefix: "PB" }),
+      ...(settings ?? { id: "default", vatRate: 19, pricesIncludeVat: true, vatExempt: false, stampDutyOnCash: true, emailInvoices: true, invoicePrefix: "PB" }),
       // What still blocks issuing invoices, in snake_case keys.
       missing: missingSellerFields(settings).map((k) => k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`)),
     })

@@ -354,7 +354,12 @@ const COMMAND_MAP: Record<string, EndpointDef> = {
   get_referral_program: { method: "GET", path: "/api/admin/referrals/program" },
   update_referral_program: { method: "PUT", path: "/api/admin/referrals/program", body: (a) => a.input },
   update_billing_settings: { method: "PUT", path: "/api/admin/billing-settings", body: (a) => a.input },
-  issue_subscription_invoice: { method: "POST", path: (a) => `/api/admin/subscription-invoices/${a.id}/issue` },
+  issue_subscription_invoice: {
+    method: "POST",
+    path: (a) => `/api/admin/subscription-invoices/${a.id}/issue`,
+    body: (a) => a.input ?? {},
+  },
+  send_subscription_invoice: { method: "POST", path: (a) => `/api/admin/subscription-invoices/${a.id}/send` },
   delete_admin_legal_archive: { method: "DELETE", path: (a) => `/api/admin/legal-archives/${a.id}` },
   create_admin_data_request: {
     method: "POST",
