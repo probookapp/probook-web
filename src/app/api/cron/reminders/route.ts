@@ -1,8 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import * as Sentry from "@sentry/nextjs";
 import { prisma } from "@/lib/db";
 import { sweepTenantReminders, markExpiredQuotes } from "@/lib/reminder-sweep";
-import { isCronAuthorized } from "@/lib/cron-auth";
+import { cronJob } from "@/lib/cron-monitor";
 import { sendDueReminders } from "@/lib/reminder-send";
 
 // Daily reminders job (vercel.json schedules this at 08:00). Sweeps EVERY
@@ -21,11 +21,7 @@ import { sendDueReminders } from "@/lib/reminder-send";
 // checks the user's permissions and can fall back to a mailto: draft. A
 // suspended account sends nothing.
 
-export const GET = async (req: NextRequest) => {
-  if (!isCronAuthorized(req, "reminders")) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
+export const GET = cronJob("reminders", async () => {
   try {
     // Only the accounts that have something to chase: an overdue invoice, a
     // quote about to expire, or a reminder still waiting to go out. Visiting
@@ -97,4 +93,4 @@ export const GET = async (req: NextRequest) => {
     Sentry.captureException(error, { tags: { route: "/api/cron/reminders" } });
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
-};
+});

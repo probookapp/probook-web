@@ -1,17 +1,25 @@
 import { test, expect } from "@playwright/test";
 import { signUp } from "./helpers";
 import { apiGet, apiPost, setupClient, setupIssuedInvoice } from "./api-helpers";
+import vercelConfig from "../vercel.json";
+import { Pool } from "pg";
+import { assertTestDatabase } from "./assert-test-db";
+
+assertTestDatabase(process.env.DATABASE_URL);
+const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+test.afterAll(() => pool.end());
 
 /**
  * The scheduled jobs.
  *
- * vercel.json schedules three of them, and none had ever run: the middleware
+ * vercel.json schedules them, and the first three had never run: the middleware
  * required a session cookie on every /api/* route, and Vercel Cron sends only a
  * bearer. The 401 came back before the route was reached, so reminders were
  * never created, expired quotes never flipped and old sessions never cleaned.
  * These tests call the jobs the way the scheduler does — no cookie.
  */
-const JOBS = ["/api/cron/cleanup", "/api/cron/reminders", "/api/cron/subscriptions"];
+// Every job vercel.json schedules: a new one is covered without being listed.
+const JOBS = vercelConfig.crons.map((c) => c.path);
 
 /**
  * The header Vercel Cron sends.
@@ -37,6 +45,30 @@ test.describe("Scheduled jobs", () => {
       expect(res.status(), await res.text()).toBe(200);
     });
   }
+
+  test("a run is recorded, for the health check to notice a job that stopped", async ({ request }) => {
+    const before = Date.now();
+    const res = await request.get("/api/cron/cleanup", asScheduler);
+    expect(res.status(), await res.text()).toBe(200);
+    // Prisma writes these timestamp-without-zone columns in UTC; read them so.
+    const { rows } = await pool.query(
+      `SELECT EXTRACT(EPOCH FROM last_started_at AT TIME ZONE 'UTC') * 1000 AS started,
+              EXTRACT(EPOCH FROM last_succeeded_at AT TIME ZONE 'UTC') * 1000 AS succeeded,
+              last_duration_ms
+         FROM cron_runs WHERE job = 'cleanup'`
+    );
+    expect(rows).toHaveLength(1);
+    expect(Number(rows[0].succeeded)).toBeGreaterThanOrEqual(before - 1000);
+    expect(Number(rows[0].started)).toBeLessThanOrEqual(Number(rows[0].succeeded));
+    expect(rows[0].last_duration_ms).toBeGreaterThanOrEqual(0);
+  });
+
+  test("the uptime check answers without a session", async ({ request }) => {
+    const health = await request.get("/api/health");
+    expect(health.status(), await health.text()).toBe(200);
+    expect(await health.json()).toEqual({ status: "ok" });
+    expect(health.headers()["cache-control"]).toContain("no-store");
+  });
 
   test("a wrong secret is refused wherever the check is on", async ({ request }) => {
     // `cron-auth` waves everything through when NODE_ENV is not production, so

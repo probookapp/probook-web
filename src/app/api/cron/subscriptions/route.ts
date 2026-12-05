@@ -1,7 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import * as Sentry from "@sentry/nextjs";
 import { prisma } from "@/lib/db";
-import { isCronAuthorized } from "@/lib/cron-auth";
+import { cronJob } from "@/lib/cron-monitor";
 
 // Daily job (vercel.json schedules this at 02:00): flip active subscriptions
 // whose paid period has ended to "expired". The client already treats a
@@ -9,11 +9,7 @@ import { isCronAuthorized } from "@/lib/cron-auth";
 // this only keeps the DB and admin views consistent. Tenants are left as-is
 // (not suspended), so an expired tenant falls back to demo mode and can renew.
 
-export const GET = async (req: NextRequest) => {
-  if (!isCronAuthorized(req, "subscriptions")) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
+export const GET = cronJob("subscriptions", async () => {
   try {
     const now = new Date();
     const expired = await prisma.subscription.updateMany({
@@ -26,4 +22,4 @@ export const GET = async (req: NextRequest) => {
     Sentry.captureException(error, { tags: { route: "/api/cron/subscriptions" } });
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
-};
+});

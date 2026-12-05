@@ -211,6 +211,12 @@ export async function proxy(req: NextRequest) {
       return NextResponse.next();
     }
 
+    // The uptime check is polled from outside, with no session: it only
+    // answers "up" or "down" (see the route).
+    if (pathname === "/api/health") {
+      return NextResponse.next();
+    }
+
     // "Who am I?" is asked on every page, public ones included, and a visitor
     // is a valid answer: the route returns null without a session. Gating it
     // here turned each visit to the landing, the FAQ or the guide into two 401s

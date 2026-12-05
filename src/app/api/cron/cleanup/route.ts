@@ -1,7 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import * as Sentry from "@sentry/nextjs";
 import { prisma } from "@/lib/db";
-import { isCronAuthorized } from "@/lib/cron-auth";
+import { cronJob } from "@/lib/cron-monitor";
 
 // Daily housekeeping job (vercel.json schedules this at 03:00).
 //
@@ -19,11 +19,7 @@ import { isCronAuthorized } from "@/lib/cron-auth";
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const RATE_LIMIT_LOG_RETENTION_DAYS = 30;
 
-export const GET = async (req: NextRequest) => {
-  if (!isCronAuthorized(req, "cleanup")) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
+export const GET = cronJob("cleanup", async () => {
   try {
     const now = new Date();
     const rateLimitCutoff = new Date(
@@ -72,4 +68,4 @@ export const GET = async (req: NextRequest) => {
     Sentry.captureException(error, { tags: { route: "/api/cron/cleanup" } });
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
-};
+});

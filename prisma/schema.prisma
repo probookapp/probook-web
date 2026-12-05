@@ -38,6 +38,7 @@ model Tenant {
   supplierReturns      SupplierReturn[]
   quotes               Quote[]
   invoices             Invoice[]
+  recurringInvoices    RecurringInvoice[]
   payments             Payment[]
   deliveryNotes        DeliveryNote[]
   expenses             Expense[]
@@ -613,12 +614,15 @@ model Invoice {
   vatExemptionNote     String?   @map("vat_exemption_note")
   // Client-minted dedupe key so offline replays / lost-response retries cannot create the document twice.
   idempotencyKey       String?   @map("idempotency_key")
+  // The recurring series this invoice belongs to (see RecurringInvoice).
+  recurringInvoiceId   String?   @map("recurring_invoice_id")
   createdAt            DateTime  @default(now()) @map("created_at")
   updatedAt            DateTime  @updatedAt @map("updated_at")
 
-  tenant          Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  client          Client           @relation(fields: [clientId], references: [id])
-  quote           Quote?           @relation("QuoteInvoices", fields: [quoteId], references: [id])
+  tenant           Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  client           Client            @relation(fields: [clientId], references: [id])
+  quote            Quote?            @relation("QuoteInvoices", fields: [quoteId], references: [id])
+  recurringInvoice RecurringInvoice? @relation(fields: [recurringInvoiceId], references: [id], onDelete: SetNull)
   lines           InvoiceLine[]
   payments        Payment[]
   deliveryNotes   DeliveryNote[]   @relation("InvoiceDeliveryNotes")
@@ -631,7 +635,52 @@ model Invoice {
   @@index([tenantId])
   @@index([tenantId, status])
   @@index([clientId])
+  @@index([recurringInvoiceId])
   @@map("invoices")
+}
+
+/// A schedule that produces a new invoice at a fixed rhythm.
+///
+/// The series is the set of invoices pointing at it, and the newest of them is
+/// the model for the next one: correcting a draft the schedule produced (a new
+/// price, an extra line) carries over to every later invoice, the way a
+/// business would expect, while an issued invoice stays frozen.
+///
+/// The n-th date is computed from the anchor, never from the previous date, so
+/// a monthly series anchored on the 31st lands on the 30th in April and back
+/// on the 31st in May instead of drifting to the 28th for good.
+model RecurringInvoice {
+  id             String    @id @default(uuid())
+  tenantId       String    @map("tenant_id")
+  frequency      String // WEEKLY | MONTHLY | QUARTERLY | YEARLY
+  interval       Int       @default(1) // every N weeks / months / quarters / years
+  // The date of occurrence number anchorCount. Moved when the rhythm is
+  // edited or the series resumes after a pause.
+  anchorDate     DateTime  @map("anchor_date") @db.Date
+  anchorCount    Int       @default(0) @map("anchor_count")
+  // Null once the series has ended.
+  nextRunDate    DateTime? @map("next_run_date") @db.Date
+  endDate        DateTime? @map("end_date") @db.Date
+  // How many invoices the schedule produces before it ends (the model
+  // invoice it started from is not counted). Null: no limit.
+  maxOccurrences Int?      @map("max_occurrences")
+  generatedCount Int       @default(0) @map("generated_count")
+  // Issue each invoice as soon as it is produced, rather than leaving a draft.
+  autoIssue      Boolean   @default(false) @map("auto_issue")
+  status         String    @default("ACTIVE") // ACTIVE | PAUSED | ENDED
+  lastRunAt      DateTime? @map("last_run_at")
+  // Why the last run could not issue (or produce) its invoice, if it failed.
+  lastError      String?   @map("last_error")
+  createdById    String?   @map("created_by_id")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  invoices Invoice[]
+
+  @@index([tenantId])
+  @@index([status, nextRunDate])
+  @@map("recurring_invoices")
 }
 
 model InvoiceLine {
@@ -2197,4 +2246,20 @@ model PlatformCreditNoteCounter {
   last Int @default(0)
 
   @@map("platform_credit_note_counters")
+}
+
+// ========== Scheduled jobs ==========
+
+/// When each scheduled job (vercel.json) last ran. /api/health reports a job
+/// that has not succeeded for longer than its schedule allows, so the uptime
+/// monitor also catches a job that silently stopped running.
+model CronRun {
+  /// The job's name, the last segment of its /api/cron/ path.
+  job             String    @id
+  lastStartedAt   DateTime? @map("last_started_at")
+  lastSucceededAt DateTime? @map("last_succeeded_at")
+  lastFailedAt    DateTime? @map("last_failed_at")
+  lastDurationMs  Int?      @map("last_duration_ms")
+
+  @@map("cron_runs")
 }
