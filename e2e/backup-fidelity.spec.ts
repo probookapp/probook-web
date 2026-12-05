@@ -1107,4 +1107,85 @@ test.describe("backup export/restore fidelity", () => {
     ]);
     expect((await apiGet(page, `/api/products/${pack.id}`)).body.is_bundle).toBe(true);
   });
+
+  test("staff debts come back from a restore; the till journal is exported and left as it is", async ({
+    page,
+  }) => {
+    await signUp(page);
+    await apiPut(page, "/api/settings", { fiscal_profile: "FR" });
+
+    const register = await setupRegister(page, "Till 1");
+    const session = await openSession(page, register.id as string, 5000);
+    const sale = await apiPost(page, "/api/pos/transactions", {
+      register_id: register.id,
+      session_id: session.id,
+      lines: [{ designation: "Coffee", quantity: 2, unit_price: 10, tax_rate: 10 }],
+      payments: [{ payment_method: "CASH", amount: 22, cash_given: 22, change_given: 0 }],
+    });
+    expect(sale.status, JSON.stringify(sale.body)).toBe(200);
+    const closed = await apiPost(page, "/api/pos/sessions/close", {
+      session_id: session.id,
+      actual_cash: 3522,
+    });
+    expect(closed.status).toBe(200);
+
+    const employee = await apiPost(page, "/api/auth/users", {
+      username: `cashier_${Date.now()}`,
+      display_name: "Cashier One",
+      password: "Cashier123!",
+      role: "employee",
+      permissions: ["pos"],
+    });
+    expect(employee.status).toBe(200);
+    const employeeId = employee.body.id as string;
+    const charge = await apiPost(page, `/api/pos/sessions/${session.id}/shortage`, {
+      mode: "staff",
+      user_id: employeeId,
+      reason: "Missing at closing",
+    });
+    expect(charge.status, JSON.stringify(charge.body)).toBe(200);
+    const repaid = await apiPost(page, "/api/pos/staff-repayments", {
+      user_id: employeeId,
+      amount: 500,
+      date: today(),
+      method: "retenue",
+      notes: "December pay",
+    });
+    expect(repaid.status).toBe(200);
+
+    const before = await exportBackup(page);
+    expect((before.staff_debts as Json[]).length).toBe(1);
+    expect((before.staff_repayments as Json[]).length).toBe(1);
+    const journal = before.pos_journal_entries as Json[];
+    expect(journal.length).toBeGreaterThan(0);
+    // The journal's JSON travels as recorded (the seal covers its exact keys),
+    // so a sale line keeps its recorded keys rather than coming out snake_cased.
+    const payloads = JSON.stringify(journal.map((e) => e.payload));
+    expect(payloads).toContain('"unitPrice"');
+    expect(payloads).not.toContain('"unit_price"');
+    const statusBefore = (await apiGet(page, "/api/pos/fiscal/status")).body as Json;
+    expect(statusBefore.chain_ok).toBe(true);
+
+    const result = await restoreBackup(page, before);
+    const counts = result.imported as Json;
+    expect(counts.staff_debts).toBe(1);
+    expect(counts.staff_repayments).toBe(1);
+    expect(counts.pos_journal_entries).toBeUndefined();
+
+    const after = await exportBackup(page);
+    for (const key of ["staff_debts", "staff_repayments", "pos_journal_entries", "pos_closures"]) {
+      expect(normalize(sortedById(after[key])), `${key} did not round-trip`).toEqual(
+        normalize(sortedById(before[key]))
+      );
+    }
+    // The debt still points at its session, and the balance is what it was.
+    expect((after.staff_debts as Json[])[0].pos_session_id).toBe(session.id);
+    const balance = await apiGet(page, `/api/pos/staff-balances/${employeeId}`);
+    expect(balance.body.balance).toBe(1000);
+
+    // The journal is the same chain, still whole.
+    const statusAfter = (await apiGet(page, "/api/pos/fiscal/status")).body as Json;
+    expect(statusAfter.chain_ok).toBe(true);
+    expect(statusAfter.entry_count).toBe(statusBefore.entry_count);
+  });
 });

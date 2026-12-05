@@ -392,6 +392,26 @@ const TABLES: Record<string, TableSpec> = {
       },
     },
   },
+  // Before the invoices, which point at their series.
+  recurring_invoices: {
+    fields: {
+      id,
+      frequency: "string!",
+      interval: "count",
+      anchor_date: "date",
+      anchor_count: "number",
+      next_run_date: "date",
+      end_date: "date",
+      max_occurrences: "count",
+      generated_count: "count",
+      auto_issue: "boolean",
+      status: "string",
+      last_run_at: "date",
+      last_error: "string",
+      created_by_id: "string",
+      created_at: "date",
+    },
+  },
   invoices: {
     fields: {
       id,
@@ -426,6 +446,7 @@ const TABLES: Record<string, TableSpec> = {
       vat_exemption: "string",
       vat_exemption_note: "string",
       idempotency_key: "string",
+      recurring_invoice_id: "string",
       logo_snapshot: "string",
       created_at: "date",
     },
@@ -701,6 +722,32 @@ const TABLES: Record<string, TableSpec> = {
       amount: "number",
       reason: "string!",
       reference: "string",
+      created_at: "date",
+    },
+  },
+  // Staff debts and repayments: an unknown employee skips the row, so user_id
+  // stays optional like the other user-owned rows.
+  staff_debts: {
+    fields: {
+      id,
+      user_id: "string",
+      pos_session_id: "string",
+      amount: "number",
+      date: "date",
+      reason: "string",
+      created_by_id: "string",
+      created_at: "date",
+    },
+  },
+  staff_repayments: {
+    fields: {
+      id,
+      user_id: "string",
+      amount: "number",
+      date: "date",
+      method: "string!",
+      notes: "string",
+      created_by_id: "string",
       created_at: "date",
     },
   },

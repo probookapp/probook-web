@@ -48,6 +48,12 @@ import { DEFAULT_CURRENCY } from "@/lib/currencies";
  *     Restoring a faithful backup therefore yields byte-identical hashes, while
  *     a file with doctored figures yields hashes that match the doctored data —
  *     the hash can no longer be used to make tampered numbers look verified.
+ *
+ * THE TILL JOURNAL IS NEVER TOUCHED. It is the till's tamper-evident record
+ * (lib/pos-journal.ts), append-only down to a database trigger that refuses any
+ * UPDATE or DELETE: the business's own journal, always at least as long as the
+ * one in the backup, stays as it is. The export carries the journal and its
+ * closures for the record; the restore reads neither.
  */
 
 type Row = Record<string, unknown>;
@@ -184,6 +190,7 @@ export const POST = withAdmin(async (req: NextRequest, ctx) => {
       const printerConfigs = list(src, "pos_printer_configs");
       const quotes = list(src, "quotes");
       const invoices = list(src, "invoices");
+      const recurringInvoices = list(src, "recurring_invoices");
       const payments = list(src, "payments");
       const deliveryNotes = list(src, "delivery_notes");
       const creditNotes = list(src, "credit_notes");
@@ -201,8 +208,13 @@ export const POST = withAdmin(async (req: NextRequest, ctx) => {
       const expenseCategories = list(src, "expense_categories");
       const reminders = list(src, "reminders");
       const userPermissions = list(src, "user_permissions");
+      const staffDebts = list(src, "staff_debts");
+      const staffRepayments = list(src, "staff_repayments");
 
       // ─── 1. Wipe tenant data (exact reverse of the create order below) ───
+      // The till journal and its closures are left alone: see the header.
+      await tx.staffRepayment.deleteMany({ where: { tenantId } });
+      await tx.staffDebt.deleteMany({ where: { tenantId } });
       await tx.reminder.deleteMany({ where: { tenantId } });
       await tx.expense.deleteMany({ where: { tenantId } });
       // Older backups carry no headings: keep the tenant's own then, or every
@@ -255,6 +267,7 @@ export const POST = withAdmin(async (req: NextRequest, ctx) => {
       await tx.deliveryNote.deleteMany({ where: { tenantId } });
       await tx.invoiceLine.deleteMany({ where: { invoice: { tenantId } } });
       await tx.invoice.deleteMany({ where: { tenantId } });
+      await tx.recurringInvoice.deleteMany({ where: { tenantId } });
       await tx.quoteLine.deleteMany({ where: { quote: { tenantId } } });
       await tx.quote.deleteMany({ where: { tenantId } });
       // Labels go with the documents; their join rows cascade.
@@ -735,6 +748,42 @@ export const POST = withAdmin(async (req: NextRequest, ctx) => {
       }
       if (quotes.length) imported.quotes = quotes.length;
 
+      // ─── 12a. Recurring series, before the invoices that belong to them ───
+      // A restore is not the scheduler: a series whose next date has passed
+      // while the backup sat in a drawer would print every missed invoice the
+      // next night, so active series come back paused, for the user to resume
+      // (resuming skips the dates the pause covered).
+      const restoredSeries = new Set<string>();
+      if (recurringInvoices.length) {
+        await tx.recurringInvoice.createMany({
+          data: recurringInvoices.map((r) => {
+            const createdAt = dateOrNull(r, "created_at") ?? new Date();
+            const status = str(r, "status") ?? "ACTIVE";
+            const id = idOf(r);
+            if (id) restoredSeries.add(id);
+            return {
+              id,
+              tenantId,
+              frequency: reqStr(r, "frequency"),
+              interval: Math.max(1, int(r, "interval", 1)),
+              anchorDate: dateOrNull(r, "anchor_date") ?? createdAt,
+              anchorCount: int(r, "anchor_count", 0),
+              nextRunDate: dateOrNull(r, "next_run_date"),
+              endDate: dateOrNull(r, "end_date"),
+              maxOccurrences: numOrNull(r, "max_occurrences"),
+              generatedCount: int(r, "generated_count", 0),
+              autoIssue: bool(r, "auto_issue"),
+              status: status === "ACTIVE" ? "PAUSED" : status,
+              lastRunAt: dateOrNull(r, "last_run_at"),
+              lastError: str(r, "last_error"),
+              createdById: str(r, "created_by_id"),
+              createdAt,
+            };
+          }),
+        });
+        imported.recurring_invoices = recurringInvoices.length;
+      }
+
       // ─── 12. Invoices (+lines) ───
       for (const inv of invoices) {
         const lines = list(inv, "lines");
@@ -817,6 +866,12 @@ export const POST = withAdmin(async (req: NextRequest, ctx) => {
             // Offline-replay dedupe key: restored verbatim so a queued retry
             // from before the backup still cannot double-create the document.
             idempotencyKey: str(inv, "idempotency_key"),
+            // Only a series that came back too: anything else would fail its
+            // foreign key and roll the whole restore back.
+            recurringInvoiceId: (() => {
+              const seriesId = str(inv, "recurring_invoice_id");
+              return seriesId && restoredSeries.has(seriesId) ? seriesId : null;
+            })(),
             shippingCost,
             shippingTaxRate: num(inv, "shipping_tax_rate", 20),
             downPaymentPercent: num(inv, "down_payment_percent", 0),
@@ -1275,6 +1330,55 @@ export const POST = withAdmin(async (req: NextRequest, ctx) => {
             })),
           });
           imported.pos_cash_movements = restorableMovements.length;
+        }
+      }
+
+      // ─── 17e. Staff debts and repayments ───
+      // An employee the restore does not know skips the row; a till session it
+      // does not know only loses the link (the debt itself still stands).
+      if (staffDebts.length || staffRepayments.length) {
+        const [tenantUsers, tenantSessions] = await Promise.all([
+          tx.user.findMany({ where: { tenantId }, select: { id: true } }),
+          tx.posSession.findMany({ where: { tenantId }, select: { id: true } }),
+        ]);
+        const userIds = new Set(tenantUsers.map((u) => u.id));
+        const sessionIds = new Set(tenantSessions.map((s) => s.id));
+        const known = (set: Set<string>, id: string | null) => (id && set.has(id) ? id : null);
+        const owedBy = (row: Row) => known(userIds, str(row, "user_id")) !== null;
+
+        const debts = staffDebts.filter(owedBy);
+        if (debts.length) {
+          await tx.staffDebt.createMany({
+            data: debts.map((d) => ({
+              id: idOf(d),
+              tenantId,
+              userId: reqStr(d, "user_id"),
+              posSessionId: known(sessionIds, str(d, "pos_session_id")),
+              amount: num(d, "amount", 0),
+              date: reqDate(d, "date"),
+              reason: str(d, "reason"),
+              createdById: known(userIds, str(d, "created_by_id")),
+              createdAt: reqDate(d, "created_at"),
+            })),
+          });
+          imported.staff_debts = debts.length;
+        }
+        const repayments = staffRepayments.filter(owedBy);
+        if (repayments.length) {
+          await tx.staffRepayment.createMany({
+            data: repayments.map((r) => ({
+              id: idOf(r),
+              tenantId,
+              userId: reqStr(r, "user_id"),
+              amount: num(r, "amount", 0),
+              date: reqDate(r, "date"),
+              method: reqStr(r, "method"),
+              notes: str(r, "notes"),
+              createdById: known(userIds, str(r, "created_by_id")),
+              createdAt: reqDate(r, "created_at"),
+            })),
+          });
+          imported.staff_repayments = repayments.length;
         }
       }
 

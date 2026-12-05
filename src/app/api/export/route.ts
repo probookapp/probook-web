@@ -38,9 +38,15 @@ import { getProductQuantities } from "@/lib/stock";
  * (unit_price, tax_rate, issue_date, ...) silently fell back to a default on
  * re-import. The restore now accepts both spellings, so old files still work.
  *
- * NOTHING is deliberately excluded any more, with one exception: auth material
- * other than the password hash (TOTP secrets, backup codes, reset tokens, live
- * sessions) is never exported — it is device/session state, not tenant data.
+ * Every table of the business's own data is exported. Left out on purpose:
+ *  - auth material other than the password hash (TOTP secrets, backup codes,
+ *    reset tokens, live sessions): device/session state, not tenant data;
+ *  - what Probook keeps ABOUT the business rather than FOR it: subscription,
+ *    platform invoices, entitlements, referral, audit and login logs, data
+ *    requests, onboarding progress.
+ * The till journal and its closures are exported for the record only: they
+ * are append-only, so a restore leaves the business's journal as it is (see
+ * /api/import/backup).
  */
 
 type Row = Record<string, unknown>;
@@ -88,6 +94,7 @@ export const GET = withAdmin(async (req, { tenantId }) => {
     stockTransfers,
     quotes,
     invoices,
+    recurringInvoices,
     payments,
     deliveryNotes,
     creditNotes,
@@ -100,6 +107,10 @@ export const GET = withAdmin(async (req, { tenantId }) => {
     posSessions,
     posTransactions,
     posCashMovements,
+    posJournalEntries,
+    posClosures,
+    staffDebts,
+    staffRepayments,
     expenses,
     expenseCategories,
     suppliers,
@@ -137,6 +148,7 @@ export const GET = withAdmin(async (req, { tenantId }) => {
       where: { tenantId },
       include: { lines: { orderBy: { position: "asc" } } },
     }),
+    prisma.recurringInvoice.findMany({ where: { tenantId } }),
     prisma.payment.findMany({ where: { tenantId } }),
     prisma.deliveryNote.findMany({
       where: { tenantId },
@@ -164,6 +176,10 @@ export const GET = withAdmin(async (req, { tenantId }) => {
       include: { lines: { orderBy: { position: "asc" } }, payments: true },
     }),
     prisma.posCashMovement.findMany({ where: { tenantId } }),
+    prisma.posJournalEntry.findMany({ where: { tenantId }, orderBy: { sequence: "asc" } }),
+    prisma.posClosure.findMany({ where: { tenantId } }),
+    prisma.staffDebt.findMany({ where: { tenantId } }),
+    prisma.staffRepayment.findMany({ where: { tenantId } }),
     prisma.expense.findMany({ where: { tenantId } }),
     prisma.expenseCategory.findMany({ where: { tenantId } }),
     prisma.supplier.findMany({ where: { tenantId } }),
@@ -292,6 +308,7 @@ export const GET = withAdmin(async (req, { tenantId }) => {
     stock_transfers: rows(stockTransfers),
     quotes: quotesClean,
     invoices: invoicesClean,
+    recurring_invoices: rows(recurringInvoices),
     payments: rows(payments),
     delivery_notes: rows(deliveryNotes),
     credit_notes: rows(creditNotes),
@@ -304,6 +321,18 @@ export const GET = withAdmin(async (req, { tenantId }) => {
     pos_sessions: rows(posSessions),
     pos_transactions: rows(posTransactions),
     pos_cash_movements: rows(posCashMovements),
+    // The journal's JSON travels as recorded: toSnakeCase would rename the
+    // keys inside it, and the entry's seal covers those exact keys.
+    pos_journal_entries: rows(posJournalEntries).map((row, i) => ({
+      ...row,
+      payload: posJournalEntries[i].payload,
+    })),
+    pos_closures: rows(posClosures).map((row, i) => ({
+      ...row,
+      breakdown: posClosures[i].breakdown,
+    })),
+    staff_debts: rows(staffDebts),
+    staff_repayments: rows(staffRepayments),
     expenses: rows(expenses),
     expense_categories: rows(expenseCategories),
     suppliers: rows(suppliers),
