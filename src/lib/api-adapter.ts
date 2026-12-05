@@ -306,6 +306,23 @@ const COMMAND_MAP: Record<string, EndpointDef> = {
     body: (a) => a.deliveryNoteIds,
   },
 
+  // Recurring invoices
+  get_recurring_invoices: { method: "GET", path: "/api/recurring-invoices" },
+  create_recurring_invoice: {
+    method: "POST",
+    path: "/api/recurring-invoices",
+    body: (a) => a.input,
+  },
+  update_recurring_invoice: {
+    method: "PUT",
+    path: (a) => `/api/recurring-invoices/${a.id}`,
+    body: (a) => a.input,
+  },
+  delete_recurring_invoice: {
+    method: "DELETE",
+    path: (a) => `/api/recurring-invoices/${a.id}`,
+  },
+
   // Credit Notes
   get_credit_notes: { method: "GET", path: "/api/credit-notes", query: listQuery() },
   get_credit_note: { method: "GET", path: (a) => `/api/credit-notes/${a.id}` },

@@ -7,6 +7,7 @@ import { EXPENSE_PAYMENT_METHODS, STAFF_REPAYMENT_METHODS } from "./payment-meth
 import { INVOICE_PAYMENT_METHODS, OPERATION_NATURES, VAT_EXEMPTIONS } from "./legal-mentions";
 import { CASH_MOVEMENT_TYPES } from "./pos-cash-movements";
 import { TAG_COLORS, TAG_MAX_LENGTH, normalizeTagName } from "./tag-colors";
+import { MAX_RECURRING_INTERVAL, RECURRING_FREQUENCIES } from "./recurring-schedule";
 
 // ─── Shared helpers ─────────────────────────────────────────────────────────
 
@@ -1163,4 +1164,33 @@ export const importBackupSchema = z.object({
   settings: z.any().optional(),
   // v3.1 content-addressed media: { "<sha256hex>": "<base64>" }.
   assets: z.any().optional(),
+});
+
+// Recurring invoices. Dates are calendar days ("YYYY-MM-DD"); the end
+// conditions are optional and may both be set (whichever comes first).
+const calendarDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Expected a date (YYYY-MM-DD)");
+const recurringRhythm = {
+  frequency: z.enum(RECURRING_FREQUENCIES),
+  interval: z.coerce.number().int().min(1).max(MAX_RECURRING_INTERVAL).optional(),
+  next_run_date: calendarDay,
+  end_date: calendarDay.nullable().optional(),
+  max_occurrences: z.coerce.number().int().min(1).max(1000).nullable().optional(),
+  auto_issue: z.boolean().optional(),
+};
+
+export const createRecurringInvoiceSchema = z.object({
+  invoice_id: requiredString("Invoice ID"),
+  ...recurringRhythm,
+});
+
+// Absent keeps the stored value. Changing the rhythm or the next date
+// re-anchors the series; status pauses or resumes it.
+export const updateRecurringInvoiceSchema = z.object({
+  frequency: recurringRhythm.frequency.optional(),
+  interval: recurringRhythm.interval,
+  next_run_date: calendarDay.optional(),
+  end_date: recurringRhythm.end_date,
+  max_occurrences: recurringRhythm.max_occurrences,
+  auto_issue: recurringRhythm.auto_issue,
+  status: z.enum(["ACTIVE", "PAUSED"]).optional(),
 });

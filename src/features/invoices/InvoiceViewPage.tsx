@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useParams, useRouter } from "@/lib/navigation";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Pencil, CheckCircle, Send, ShieldCheck, ShieldAlert, Truck, Mail, Undo2, FileCode2 } from "lucide-react";
+import { ArrowLeft, Pencil, CheckCircle, Send, ShieldCheck, ShieldAlert, Truck, Mail, Undo2, FileCode2, Repeat, AlertTriangle } from "lucide-react";
 import {
   Button,
   Card,
@@ -16,6 +16,8 @@ import { EmailDialog } from "@/components/email";
 import { PDFViewer } from "@/features/pdf/PDFViewerLazy";
 import { PaymentsList } from "./components";
 import { CreateCreditNoteModal } from "./components/CreateCreditNoteModal";
+import { RecurringInvoiceModal } from "./components/RecurringInvoiceModal";
+import { useRecurringRhythmLabel } from "./components/recurring-labels";
 import { useInvoice, useMarkInvoicePaid, useIssueInvoice, useVerifyInvoiceIntegrity, useConvertInvoiceToDeliveryNote } from "./hooks/useInvoices";
 import { useDemoMode } from "@/components/providers/DemoModeProvider";
 import { useCompanySettings, useLogoBase64 } from "@/features/settings";
@@ -34,12 +36,15 @@ export function InvoiceViewPage() {
   const router = useRouter();
   const [showEmailDialog, setShowEmailDialog] = useState(false);
   const [showCreditNoteModal, setShowCreditNoteModal] = useState(false);
+  const [showRecurringModal, setShowRecurringModal] = useState(false);
+  const rhythmLabel = useRecurringRhythmLabel();
   const [facturxPending, setFacturxPending] = useState(false);
   const { data: logoBase64 } = useLogoBase64();
 
   const { isDemoMode, showSubscribePrompt } = useDemoMode();
   const { hasPermission } = useAuthStore();
   const canEdit = hasPermission("invoices", "edit");
+  const canCreate = hasPermission("invoices", "create");
   const { data: invoice, isLoading } = useInvoice(id ?? "");
   const { data: company } = useCompanySettings();
   const { data: isIntegrityValid } = useVerifyInvoiceIntegrity(id ?? "");
@@ -203,6 +208,17 @@ export function InvoiceViewPage() {
               {t("invoices:creditNotes.create")}
             </Button>
           )}
+          {/* A deposit bills part of one quote: it has nothing to repeat. */}
+          {canCreate && !invoice.recurring_invoice_id && !invoice.is_down_payment_invoice && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => (isDemoMode ? showSubscribePrompt() : setShowRecurringModal(true))}
+            >
+              <Repeat className="h-4 w-4 me-2" />
+              {t("invoices:recurring.makeRecurring")}
+            </Button>
+          )}
         </div>
       </div>
 
@@ -346,6 +362,45 @@ export function InvoiceViewPage() {
 
           <PaymentsList invoice={invoice} />
 
+          {invoice.recurring_invoice && (
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Repeat className="h-4 w-4" />
+                  {t("invoices:recurring.panelTitle")}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-0 space-y-1 text-sm">
+                <p className="font-medium">
+                  {rhythmLabel(invoice.recurring_invoice.frequency, invoice.recurring_invoice.interval)}
+                  {" · "}
+                  {invoice.recurring_invoice.auto_issue
+                    ? t("invoices:recurring.modeAuto")
+                    : t("invoices:recurring.modeDraft")}
+                </p>
+                <p className="text-(--color-text-secondary)">
+                  {invoice.recurring_invoice.status === "ACTIVE" && invoice.recurring_invoice.next_run_date
+                    ? t("invoices:recurring.panelNext", { date: formatDate(invoice.recurring_invoice.next_run_date) })
+                    : t(`invoices:recurring.status.${invoice.recurring_invoice.status}`)}
+                </p>
+                {invoice.recurring_invoice.last_error && (
+                  <p className="flex items-start gap-1 text-xs text-warning-700 dark:text-warning-300">
+                    <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+                    <span>{t(`invoices:recurring.lastErrors.${invoice.recurring_invoice.last_error}`)}</span>
+                  </p>
+                )}
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="mt-2"
+                  onClick={() => router.push("/invoices/recurring")}
+                >
+                  {t("invoices:recurring.manage")}
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+
           {invoice.integrity_hash && (
             <Card>
               <CardHeader>
@@ -393,6 +448,12 @@ export function InvoiceViewPage() {
         invoice={invoice}
         isOpen={showCreditNoteModal}
         onClose={() => setShowCreditNoteModal(false)}
+      />
+
+      <RecurringInvoiceModal
+        invoice={invoice}
+        isOpen={showRecurringModal}
+        onClose={() => setShowRecurringModal(false)}
       />
 
       {/* Email Dialog */}

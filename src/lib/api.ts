@@ -57,6 +57,9 @@ import type {
   UpdateInvoiceInput,
   CreditNote,
   CreateCreditNoteInput,
+  RecurringInvoice,
+  CreateRecurringInvoiceInput,
+  UpdateRecurringInvoiceInput,
   CreatePosRefundInput,
   Payment,
   CreatePaymentInput,
@@ -294,6 +297,15 @@ export const invoiceApi = {
 };
 
 // Credit Note commands
+export const recurringInvoiceApi = {
+  getAll: () => apiCall<RecurringInvoice[]>("get_recurring_invoices"),
+  create: (input: CreateRecurringInvoiceInput) =>
+    apiCall<RecurringInvoice>("create_recurring_invoice", { input }),
+  update: (id: string, input: UpdateRecurringInvoiceInput) =>
+    apiCall<RecurringInvoice>("update_recurring_invoice", { id, input }),
+  delete: (id: string) => apiCall<void>("delete_recurring_invoice", { id }),
+};
+
 export const creditNoteApi = {
   getAll: () => apiCall<CreditNote[]>("get_credit_notes"),
   getPage: (p: CursorPageParams) =>

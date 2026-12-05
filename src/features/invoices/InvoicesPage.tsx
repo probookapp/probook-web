@@ -12,6 +12,7 @@ import {
   Copy,
   Download,
   Undo2,
+  Repeat,
   Archive,
   ArchiveRestore,
   Tag as TagIcon,
@@ -250,6 +251,12 @@ export function InvoicesPage() {
             label: t("invoices:creditNotes.title"),
             icon: Undo2,
             onSelect: () => router.push("/invoices/credit-notes"),
+          },
+          {
+            key: "recurring",
+            label: t("invoices:recurring.title"),
+            icon: Repeat,
+            onSelect: () => router.push("/invoices/recurring"),
           },
           {
             key: "labels",

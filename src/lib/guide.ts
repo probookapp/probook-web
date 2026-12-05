@@ -79,6 +79,7 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
       "invoices/[id]/edit",
       "invoices/credit-notes",
       "invoices/credit-notes/[id]",
+      "invoices/recurring",
     ],
   },
   {

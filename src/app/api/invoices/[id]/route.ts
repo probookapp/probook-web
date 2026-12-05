@@ -47,6 +47,18 @@ export const GET = withAuth(async (req, { tenantId, session, params }) => {
       client: true,
       payments: true,
       ...TAGS_INCLUDE,
+      // The series it belongs to, for the "recurring" panel on the invoice.
+      recurringInvoice: {
+        select: {
+          id: true,
+          frequency: true,
+          interval: true,
+          nextRunDate: true,
+          status: true,
+          autoIssue: true,
+          lastError: true,
+        },
+      },
     },
   });
   if (!invoice) return NextResponse.json({ error: "Not found" }, { status: 404 });

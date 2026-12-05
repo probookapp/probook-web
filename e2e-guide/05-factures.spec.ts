@@ -94,6 +94,25 @@ test("Chapitre 5 — Facturer, encaisser, corriger", async ({ page }) => {
   await tour.click(tour.button(t("common:filters.all")));
   await expect(tour.row(CLIENT.name)).toBeVisible();
 
+  // ─── facture récurrente ───
+  await tour.say("Un client facturé chaque mois ? La facture peut se répéter toute seule.");
+  await tour.clickRowAction(CLIENT.name, t("common:buttons.view"));
+  await tour.click(tour.button(t("invoices:recurring.makeRecurring")));
+  const recurring = tour.dialog();
+  await tour.say("On choisit le rythme et la date de la prochaine facture : l'aperçu affiche les dates à venir.");
+  await tour.choose(recurring.locator('select[name="recurring-frequency"]'), "MONTHLY");
+  await tour.say(
+    "Par défaut, Probook prépare un brouillon à vérifier. Il peut aussi émettre chaque facture tout seul."
+  );
+  await tour.click(recurring.getByRole("button", { name: t("common:buttons.save") }));
+  await expect(page.getByText(t("invoices:recurring.panelTitle"), { exact: true })).toBeVisible();
+  await tour.say(
+    "Chaque matin, Probook prépare les factures arrivées à échéance, en reprenant la dernière facture de la série."
+  );
+  await tour.goto("invoices/recurring");
+  await expect(tour.row(CLIENT.name)).toBeVisible();
+  await tour.say("Toutes les séries se retrouvent ici : on les modifie, on les met en pause ou on les arrête.");
+
   // ─── relevé client ───
   await tour.say("Côté client, tout cela se retrouve dans le relevé de compte.");
   await tour.goto("clients");

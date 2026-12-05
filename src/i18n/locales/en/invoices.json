@@ -195,5 +195,88 @@
     "download": "Download as Factur-X",
     "hint": "Electronic invoice in Factur-X format (PDF/A-3 with EN 16931 data), readable by e-invoicing platforms.",
     "failed": "The Factur-X invoice could not be generated."
+  },
+  "recurring": {
+    "title": "Recurring invoices",
+    "subtitle": "Invoices Probook prepares for you on a fixed schedule",
+    "listTitle": "Series",
+    "makeRecurring": "Make recurring",
+    "manage": "Manage recurring invoices",
+    "createTitle": "Recurring invoice",
+    "createSubtitle": "On each date, Probook prepares a new invoice for {{client}} from the latest invoice in the series. Correct a draft and the next ones will follow.",
+    "editTitle": "Edit recurrence",
+    "frequency": "Frequency",
+    "frequencies": {
+      "WEEKLY": "Weekly",
+      "MONTHLY": "Monthly",
+      "QUARTERLY": "Quarterly",
+      "YEARLY": "Yearly"
+    },
+    "every": {
+      "WEEKLY": "Every {{n}} weeks",
+      "MONTHLY": "Every {{n}} months",
+      "QUARTERLY": "Every {{n}} quarters",
+      "YEARLY": "Every {{n}} years"
+    },
+    "intervalLabel": {
+      "WEEKLY": "Every … weeks",
+      "MONTHLY": "Every … months",
+      "QUARTERLY": "Every … quarters",
+      "YEARLY": "Every … years"
+    },
+    "nextDate": "Next invoice on",
+    "end": "End of the series",
+    "endModes": {
+      "never": "Never",
+      "date": "On a date",
+      "count": "After a number of invoices"
+    },
+    "endDate": "Last invoice no later than",
+    "maxOccurrences": "Number of invoices to generate",
+    "autoIssue": "Issue each invoice automatically",
+    "autoIssueHint": "Otherwise Probook prepares a draft for you to check and issue. Issuing freezes the invoice and takes the items out of stock.",
+    "preview": "Next invoices: {{dates}}",
+    "previewNone": "With these settings, no invoice will be generated.",
+    "saved": "Recurrence saved",
+    "created": "The invoice is now recurring",
+    "failed": "Could not save the recurrence",
+    "errors": {
+      "DATE_IN_PAST": "The next invoice cannot be dated in the past.",
+      "END_BEFORE_START": "The end date is before the next invoice.",
+      "ALREADY_RECURRING": "This invoice already belongs to a series.",
+      "DOWN_PAYMENT": "A down payment invoice cannot recur."
+    },
+    "status": {
+      "ACTIVE": "Active",
+      "PAUSED": "Paused",
+      "ENDED": "Ended"
+    },
+    "lastErrors": {
+      "NO_MODEL_INVOICE": "Every invoice in the series was deleted: there is nothing left to copy.",
+      "VARIANT_REQUIRED": "The latest invoice could not be issued: choose the variant of the items concerned, then issue it.",
+      "ISSUE_FAILED": "The latest invoice could not be issued automatically: it is waiting for you as a draft."
+    },
+    "columns": {
+      "client": "Client",
+      "rhythm": "Schedule",
+      "next": "Next",
+      "mode": "Mode",
+      "lastInvoice": "Latest invoice",
+      "status": "Status"
+    },
+    "modeAuto": "Issued automatically",
+    "modeDraft": "Draft to review",
+    "pause": "Pause",
+    "resume": "Resume",
+    "stop": "Stop the series",
+    "viewLastInvoice": "View the latest invoice",
+    "stopTitle": "Stop the series",
+    "confirmStop": "No more invoices will be generated. The invoices already created stay as they are.",
+    "stopped": "Series stopped",
+    "paused": "Series paused",
+    "resumed": "Series resumed",
+    "none": "No recurring invoices. Open an invoice and choose “Make recurring”.",
+    "panelTitle": "Recurring invoice",
+    "panelNext": "Next invoice on {{date}}"
   }
 }

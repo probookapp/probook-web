@@ -689,11 +689,68 @@ export interface Invoice {
   parent_quote_id: string | null;
   /** Free labels, flattened out of the join rows by the API. */
   tags?: Tag[];
+  /** The recurring series this invoice belongs to, if any. */
+  recurring_invoice_id?: string | null;
+  /** Sent by GET /api/invoices/[id] only. */
+  recurring_invoice?: RecurringInvoiceSummary | null;
   lines: InvoiceLine[];
   payments: Payment[];
   created_at: string;
   updated_at: string;
 }
+
+// Recurring invoices (see src/lib/recurring-schedule.ts)
+export type RecurringFrequency = "WEEKLY" | "MONTHLY" | "QUARTERLY" | "YEARLY";
+export type RecurringStatus = "ACTIVE" | "PAUSED" | "ENDED";
+/** Why the last run could not produce or issue its invoice. */
+export type RecurringRunError = "NO_MODEL_INVOICE" | "VARIANT_REQUIRED" | "ISSUE_FAILED";
+
+export interface RecurringInvoiceSummary {
+  id: string;
+  frequency: RecurringFrequency;
+  interval: number;
+  next_run_date: string | null;
+  status: RecurringStatus;
+  auto_issue: boolean;
+  last_error: RecurringRunError | null;
+}
+
+export interface RecurringInvoice extends RecurringInvoiceSummary {
+  anchor_date: string;
+  end_date: string | null;
+  max_occurrences: number | null;
+  generated_count: number;
+  last_run_at: string | null;
+  created_at: string;
+  /** The newest invoice of the series: the model for the next one. */
+  last_invoice: {
+    id: string;
+    invoice_number: string;
+    issue_date: string;
+    total: number;
+    status: InvoiceStatus;
+    client: { id: string; name: string } | null;
+  } | null;
+  invoice_count: number;
+}
+
+export interface RecurringRhythmInput {
+  frequency: RecurringFrequency;
+  interval: number;
+  /** "YYYY-MM-DD" */
+  next_run_date: string;
+  end_date: string | null;
+  max_occurrences: number | null;
+  auto_issue: boolean;
+}
+
+export interface CreateRecurringInvoiceInput extends RecurringRhythmInput {
+  invoice_id: string;
+}
+
+export type UpdateRecurringInvoiceInput = Partial<RecurringRhythmInput> & {
+  status?: "ACTIVE" | "PAUSED";
+};
 
 export interface InvoiceLine {
   id: string;

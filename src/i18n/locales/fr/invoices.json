@@ -195,5 +195,88 @@
     "download": "Télécharger en Factur-X",
     "hint": "Facture électronique au format Factur-X (PDF/A-3 avec données EN 16931), lisible par les plateformes de facturation électronique.",
     "failed": "La facture Factur-X n'a pas pu être générée."
+  },
+  "recurring": {
+    "title": "Factures récurrentes",
+    "subtitle": "Les factures que Probook prépare pour vous, à date fixe",
+    "listTitle": "Séries",
+    "makeRecurring": "Rendre récurrente",
+    "manage": "Gérer les récurrences",
+    "createTitle": "Facture récurrente",
+    "createSubtitle": "À chaque échéance, Probook prépare une nouvelle facture pour {{client}} en reprenant la dernière facture de la série. Corrigez un brouillon et la suite en tiendra compte.",
+    "editTitle": "Modifier la récurrence",
+    "frequency": "Fréquence",
+    "frequencies": {
+      "WEEKLY": "Hebdomadaire",
+      "MONTHLY": "Mensuelle",
+      "QUARTERLY": "Trimestrielle",
+      "YEARLY": "Annuelle"
+    },
+    "every": {
+      "WEEKLY": "Toutes les {{n}} semaines",
+      "MONTHLY": "Tous les {{n}} mois",
+      "QUARTERLY": "Tous les {{n}} trimestres",
+      "YEARLY": "Tous les {{n}} ans"
+    },
+    "intervalLabel": {
+      "WEEKLY": "Toutes les … semaines",
+      "MONTHLY": "Tous les … mois",
+      "QUARTERLY": "Tous les … trimestres",
+      "YEARLY": "Tous les … ans"
+    },
+    "nextDate": "Prochaine facture le",
+    "end": "Fin de la série",
+    "endModes": {
+      "never": "Sans fin",
+      "date": "À une date",
+      "count": "Après un nombre de factures"
+    },
+    "endDate": "Dernière facture au plus tard le",
+    "maxOccurrences": "Nombre de factures à générer",
+    "autoIssue": "Émettre chaque facture automatiquement",
+    "autoIssueHint": "Sinon, Probook prépare un brouillon que vous vérifiez puis émettez. L'émission fige la facture et sort les articles du stock.",
+    "preview": "Prochaines factures : {{dates}}",
+    "previewNone": "Avec ces réglages, aucune facture ne sera générée.",
+    "saved": "Récurrence enregistrée",
+    "created": "La facture est désormais récurrente",
+    "failed": "Impossible d'enregistrer la récurrence",
+    "errors": {
+      "DATE_IN_PAST": "La prochaine facture ne peut pas être datée dans le passé.",
+      "END_BEFORE_START": "La date de fin précède la prochaine facture.",
+      "ALREADY_RECURRING": "Cette facture fait déjà partie d'une série.",
+      "DOWN_PAYMENT": "Une facture d'acompte ne peut pas être récurrente."
+    },
+    "status": {
+      "ACTIVE": "Active",
+      "PAUSED": "En pause",
+      "ENDED": "Terminée"
+    },
+    "lastErrors": {
+      "NO_MODEL_INVOICE": "Toutes les factures de la série ont été supprimées : il n'y a plus rien à reproduire.",
+      "VARIANT_REQUIRED": "La dernière facture n'a pas pu être émise : choisissez la variante des articles concernés, puis émettez-la.",
+      "ISSUE_FAILED": "La dernière facture n'a pas pu être émise automatiquement : elle vous attend en brouillon."
+    },
+    "columns": {
+      "client": "Client",
+      "rhythm": "Rythme",
+      "next": "Prochaine",
+      "mode": "Mode",
+      "lastInvoice": "Dernière facture",
+      "status": "État"
+    },
+    "modeAuto": "Émise automatiquement",
+    "modeDraft": "Brouillon à vérifier",
+    "pause": "Mettre en pause",
+    "resume": "Reprendre",
+    "stop": "Arrêter la série",
+    "viewLastInvoice": "Voir la dernière facture",
+    "stopTitle": "Arrêter la série",
+    "confirmStop": "Plus aucune facture ne sera générée. Les factures déjà créées restent intactes.",
+    "stopped": "Série arrêtée",
+    "paused": "Série mise en pause",
+    "resumed": "Série reprise",
+    "none": "Aucune facture récurrente. Ouvrez une facture et choisissez « Rendre récurrente ».",
+    "panelTitle": "Facture récurrente",
+    "panelNext": "Prochaine facture le {{date}}"
   }
 }
