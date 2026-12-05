@@ -47,7 +47,7 @@ interface ModalProps {
   onClose: () => void;
   title: string;
   children: ReactNode;
-  size?: "sm" | "md" | "lg" | "xl";
+  size?: "sm" | "md" | "lg" | "xl" | "2xl";
   /** Unsaved input held by the owner itself; a form rendered inside can report it with useModalDirty instead. */
   isDirty?: boolean;
   /**
@@ -122,6 +122,7 @@ export function Modal({
                 "w-full sm:max-w-md": size === "md",
                 "w-full sm:max-w-lg": size === "lg",
                 "w-full sm:max-w-2xl": size === "xl",
+                "w-full sm:max-w-4xl": size === "2xl",
               }
             )}
           >

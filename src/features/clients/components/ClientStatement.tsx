@@ -129,10 +129,10 @@ export function ClientStatement({ isOpen, onClose, clientId, clientName }: Clien
   const hasData = !!statement && statement.entries.length > 0;
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={`${t("statement.title")} — ${clientName}`} size="xl">
+    <Modal isOpen={isOpen} onClose={onClose} title={`${t("statement.title")} — ${clientName}`} size="2xl">
       <div className="space-y-4">
         {/* Date range + exports */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
           <div className="flex flex-col gap-3 sm:flex-row">
             <div className="w-full sm:w-40">
               <DateInput
@@ -151,7 +151,7 @@ export function ClientStatement({ isOpen, onClose, clientId, clientName }: Clien
               />
             </div>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button variant="secondary" size="sm" onClick={handleExportCsv} disabled={!hasData}>
               <Download className="h-4 w-4 me-2" />
               {tCommon("buttons.exportCsv")}
