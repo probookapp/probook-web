@@ -291,6 +291,11 @@
       "Et une facture soldée peut être rangée sans jamais être supprimée.",
       "Elle quitte la liste de travail mais garde son numéro, son montant, et continue de compter dans la TVA et l'export comptable.",
       "Et on la ressort quand on veut : archiver, ce n'est pas supprimer.",
+      "Un client facturé chaque mois ? La facture peut se répéter toute seule.",
+      "On choisit le rythme et la date de la prochaine facture : l'aperçu affiche les dates à venir.",
+      "Par défaut, Probook prépare un brouillon à vérifier. Il peut aussi émettre chaque facture tout seul.",
+      "Chaque matin, Probook prépare les factures arrivées à échéance, en reprenant la dernière facture de la série.",
+      "Toutes les séries se retrouvent ici : on les modifie, on les met en pause ou on les arrête.",
       "Côté client, tout cela se retrouve dans le relevé de compte.",
       "Factures, règlements et avoirs, avec le solde dû en bas — prêt à être envoyé au client."
     ],
@@ -313,6 +318,11 @@
       "And a settled invoice can be filed away without ever being deleted.",
       "It leaves the working list but keeps its number and its amount, and still counts towards VAT and the accounting export.",
       "And you can bring it back whenever you like: archiving is not deleting.",
+      "A client you bill every month? The invoice can repeat itself.",
+      "Choose the schedule and the date of the next invoice: the preview shows the coming dates.",
+      "By default, Probook prepares a draft for you to check. It can also issue each invoice by itself.",
+      "Every morning, Probook prepares the invoices that are due, starting from the latest invoice in the series.",
+      "Every series is listed here: edit it, pause it or stop it.",
       "On the client's side, all of this appears in the account statement.",
       "Invoices, payments and credit notes, with the balance due at the bottom — ready to send to the client."
     ],
@@ -335,6 +345,11 @@
       "والفاتورة المسدّدة يمكن حفظها جانباً دون أن تُحذف أبداً.",
       "تغادر قائمة العمل لكنها تحتفظ برقمها ومبلغها، وتبقى محسوبة في الرسم وفي التصدير المحاسبي.",
       "ونُخرجها متى شئنا: الأرشفة ليست حذفاً.",
+      "زبون تفوتره كل شهر؟ يمكن للفاتورة أن تتكرر من تلقاء نفسها.",
+      "نختار الوتيرة وتاريخ الفاتورة القادمة: تعرض المعاينة التواريخ المقبلة.",
+      "افتراضيًا، يُحضّر Probook مسودة للمراجعة. ويمكنه أيضًا إصدار كل فاتورة تلقائيًا.",
+      "كل صباح، يُحضّر Probook الفواتير التي حلّ موعدها، انطلاقًا من آخر فاتورة في السلسلة.",
+      "تجد كل السلاسل هنا: نعدّلها أو نوقفها مؤقتًا أو نوقفها نهائيًا.",
       "من جهة الزبون، كل هذا يظهر في كشف الحساب.",
       "الفواتير والدفعات وإشعارات الدائن، مع الرصيد المستحق في الأسفل — جاهز للإرسال إلى الزبون."
     ]
