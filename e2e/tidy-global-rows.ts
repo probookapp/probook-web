@@ -20,7 +20,8 @@ import { assertTestDatabase } from "./assert-test-db";
  *
  * Plans are retired rather than deleted, because a subscription may still point
  * at one; feature flags are deleted outright, and their plan/tenant links
- * cascade away with them.
+ * cascade away with them. Announcements too: a spec that fails before its own
+ * cleanup left "Trial 1796301228999" on top of every page the guide filmed.
  */
 export async function tidyGlobalRows(): Promise<void> {
   assertTestDatabase(process.env.DATABASE_URL);
@@ -35,11 +36,17 @@ export async function tidyGlobalRows(): Promise<void> {
     const flags = await client.query(
       `DELETE FROM feature_flags WHERE key ~ '[0-9]{13}'`
     );
+    const announcements = await client.query(
+      `DELETE FROM announcements WHERE title ~ '[0-9]{13}'`
+    );
 
     const retired = plans.rowCount ?? 0;
     const removed = flags.rowCount ?? 0;
-    if (retired || removed) {
-      console.log(`[tidy] retired ${retired} test plan(s), removed ${removed} test feature flag(s)`);
+    const banners = announcements.rowCount ?? 0;
+    if (retired || removed || banners) {
+      console.log(
+        `[tidy] retired ${retired} test plan(s), removed ${removed} test feature flag(s) and ${banners} test announcement(s)`
+      );
     }
   } finally {
     await client.end();
