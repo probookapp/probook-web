@@ -5,6 +5,7 @@ import { getSession, getAdminSession, getImpersonationData, getSessionToken, has
 import { prisma } from "./db";
 import { checkRateLimit } from "./rate-limiter";
 import { featureForPath } from "./feature-keys";
+import { logRequest, type RequestFacts } from "./log";
 
 // Throttle lastActiveAt updates: only write if >1 hour since last update
 const lastActiveCache = new Map<string, number>();
@@ -97,7 +98,11 @@ const WRITE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 export function withAuth(
   handler: (req: NextRequest, ctx: AuthContext) => Promise<NextResponse>
 ) {
-  return async (req: NextRequest, context?: { params?: Promise<Record<string, string>> }) => {
+  const run = async (
+    req: NextRequest,
+    context: { params?: Promise<Record<string, string>> } | undefined,
+    facts: RequestFacts
+  ) => {
     // Hoisted so the catch block can tag Sentry events with the tenant.
     let resolvedTenantId: string | undefined;
     try {
@@ -167,6 +172,8 @@ export function withAuth(
       }
 
       resolvedTenantId = tenantId;
+      facts.tenantId = tenantId;
+      facts.userId = session.userId;
 
       // Rate limiting
       const endpoint = new URL(req.url).pathname;
@@ -231,6 +238,20 @@ export function withAuth(
         { error: "Internal server error" },
         { status: 500 }
       );
+    }
+  };
+
+  // Every answer, refusals included, leaves one structured line (lib/log.ts).
+  return async (req: NextRequest, context?: { params?: Promise<Record<string, string>> }) => {
+    const startedAt = performance.now();
+    const facts: RequestFacts = {};
+    let status = 500;
+    try {
+      const res = await run(req, context, facts);
+      status = res.status;
+      return res;
+    } finally {
+      logRequest(req, status, startedAt, facts);
     }
   };
 }
