@@ -714,7 +714,7 @@ export function QuoteFormPage() {
                             aria-label={t("quotes:lines.vatRate")}
                             placeholder={denseLines ? t("quotes:lines.vatRate") : undefined}
                             type="number"
-                            step="0.1"
+                            step="any"
                             {...register(`lines.${index}.tax_rate`)}
                           />
                         )}
@@ -902,7 +902,7 @@ export function QuoteFormPage() {
               <Input
                 label={t("quotes:shipping.vatRate")}
                 type="number"
-                step="0.1"
+                step="any"
                 {...register("shipping_tax_rate")}
               />
               <Input

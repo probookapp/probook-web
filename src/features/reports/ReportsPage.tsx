@@ -26,8 +26,11 @@ import {
   RotateCcw,
   Wallet,
   Settings2,
+  HandCoins,
+  Info,
 } from "lucide-react";
 import { CashJournalOpeningModal } from "./components/CashJournalOpeningModal";
+import { UnclassifiedOperationsModal } from "./components/UnclassifiedOperationsModal";
 import { paymentMethodLabelKey } from "@/lib/payment-methods";
 import { useAuthStore } from "@/stores/useAuthStore";
 import type { MoneyBucketKey } from "@/types";
@@ -60,7 +63,7 @@ import {
 import { useTableColumns, type TableColumnsState } from "@/hooks/useTableColumns";
 import { useRouter } from "@/lib/navigation";
 import type { ReportPDFColumn } from "@/features/pdf/ReportPDF";
-import { formatCurrency, formatDate } from "@/lib/utils";
+import { formatCurrency, formatDate, formatDateISO } from "@/lib/utils";
 import { locationsApi } from "@/lib/api";
 import { API_BASE_URL } from "@/lib/config";
 import { claimDownloadTab, deliverPdf } from "@/features/pdf/pdf-delivery";
@@ -75,6 +78,7 @@ import {
   useProfitMargin,
   useInvoiceMargin,
   useCashJournal,
+  useUnclassifiedOperations,
   useSupplierSpend,
   useInventoryValuation,
   usePosDailyReport,
@@ -241,6 +245,9 @@ function ReportTabsPicker({ tabs }: { tabs: TableColumnsState }) {
 
 export function ReportsPage() {
   const { t } = useTranslation(["reports", "common", "pos"]);
+  // "3 · 12 · 1": invoices, till tickets and credit notes behind a revenue row.
+  const documentCounts = (row: { invoice_count: number; pos_count?: number; credit_note_count?: number }) =>
+    `${row.invoice_count} · ${row.pos_count ?? 0} · ${row.credit_note_count ?? 0}`;
   const [selectedReport, setActiveReport] = useState<ReportType>("revenue");
 
   const reports = [
@@ -272,17 +279,18 @@ export function ReportsPage() {
   const activeReport: ReportType = visibleReports.some((r) => r.id === selectedReport)
     ? selectedReport
     : (visibleReports[0]?.id ?? selectedReport);
-  const [startDate, setStartDate] = useState(() => {
+  // Local days, and never empty: a cleared field used to send no date, and
+  // each report then picked its own fallback (this year, or all history), so
+  // the same screen showed figures that did not match.
+  const [defaultStart] = useState(() => {
     const date = new Date();
     date.setMonth(date.getMonth() - 12);
-    return date.toISOString().split("T")[0];
+    return formatDateISO(date);
   });
-  const [endDate, setEndDate] = useState(() => {
-    return new Date().toISOString().split("T")[0];
-  });
-  const [posDate, setPosDate] = useState(() => {
-    return new Date().toISOString().split("T")[0];
-  });
+  const [defaultEnd] = useState(() => formatDateISO(new Date()));
+  const [startDate, setStartDate] = useState(defaultStart);
+  const [endDate, setEndDate] = useState(defaultEnd);
+  const [posDate, setPosDate] = useState(defaultEnd);
   const [reportLocation, setReportLocation] = useState<string>("");
 
   const { data: locations } = useQuery({
@@ -323,7 +331,12 @@ export function ReportsPage() {
   // "" = every bucket; otherwise only the cash, the cheques or the bank.
   const [journalBucket, setJournalBucket] = useState<"" | MoneyBucketKey>("");
   const [openingOpen, setOpeningOpen] = useState(false);
+  const [reclassifyOpen, setReclassifyOpen] = useState(false);
+  // Every operation with no known method, whatever its date: one dated before
+  // the period still leaves a balance short.
+  const { data: unclassifiedOps = [] } = useUnclassifiedOperations(activeReport === "cashJournal");
   const canEditSettings = useAuthStore((s) => s.hasPermission("settings", "edit"));
+  const isAdmin = useAuthStore((s) => s.currentUser?.role === "admin");
   const { data: invoiceMarginData, isPending: isLoadingInvoiceMargin } = useInvoiceMargin(
     startDate,
     endDate,
@@ -704,13 +717,13 @@ export function ReportsPage() {
                     { header: t("reports:revenueByPeriod.period"), flex: 2 },
                     { header: t("reports:revenueByPeriod.revenueHt"), align: "right" },
                     { header: t("reports:revenueByPeriod.revenueTtc"), align: "right" },
-                    { header: t("reports:revenueByPeriod.invoiceCount"), align: "right" },
+                    { header: t("reports:documentCounts"), align: "right" },
                   ],
                   (revenueData || []).map((row) => [
                     row.period,
                     formatCurrency(row.revenue_before_tax),
                     formatCurrency(row.revenue_total),
-                    String(row.invoice_count),
+                    documentCounts(row),
                   ]),
                   "ca_par_periode",
                   [
@@ -746,7 +759,7 @@ export function ReportsPage() {
                   <TableHead>{t("reports:revenueByPeriod.period")}</TableHead>
                   <TableHead className="text-end">{t("reports:revenueByPeriod.revenueHt")}</TableHead>
                   <TableHead className="text-end">{t("reports:revenueByPeriod.revenueTtc")}</TableHead>
-                  <TableHead className="text-end">{t("reports:revenueByPeriod.invoiceCount")}</TableHead>
+                  <TableHead className="text-end">{t("reports:documentCounts")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -760,7 +773,7 @@ export function ReportsPage() {
                       <TableNumericCell>
                         {formatCurrency(row.revenue_total)}
                       </TableNumericCell>
-                      <TableCell className="text-end">{row.invoice_count}</TableCell>
+                      <TableCell className="text-end whitespace-nowrap tabular-nums">{documentCounts(row)}</TableCell>
                     </TableRow>
                   ))
                 ) : (
@@ -808,13 +821,13 @@ export function ReportsPage() {
                     { header: t("reports:revenueByClient.client"), flex: 2 },
                     { header: t("reports:revenueByClient.revenueHt"), align: "right" },
                     { header: t("reports:revenueByClient.revenueTtc"), align: "right" },
-                    { header: t("reports:revenueByClient.invoiceCount"), align: "right" },
+                    { header: t("reports:documentCounts"), align: "right" },
                   ],
                   (clientData || []).map((row) => [
-                    row.client_name,
+                    row.client_name ?? t("reports:revenueByClient.counterSales"),
                     formatCurrency(row.revenue_before_tax),
                     formatCurrency(row.revenue_total),
-                    String(row.invoice_count),
+                    documentCounts(row),
                   ]),
                   "ca_par_client"
                 )
@@ -826,21 +839,23 @@ export function ReportsPage() {
                   <TableHead>{t("reports:revenueByClient.client")}</TableHead>
                   <TableHead className="text-end">{t("reports:revenueByClient.revenueHt")}</TableHead>
                   <TableHead className="text-end">{t("reports:revenueByClient.revenueTtc")}</TableHead>
-                  <TableHead className="text-end">{t("reports:revenueByClient.invoiceCount")}</TableHead>
+                  <TableHead className="text-end">{t("reports:documentCounts")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {clientData && clientData.length > 0 ? (
                   clientData.map((row) => (
-                    <TableRow key={row.client_id}>
-                      <TableCell className="font-medium">{row.client_name}</TableCell>
+                    <TableRow key={row.client_id ?? "counter"}>
+                      <TableCell className="font-medium">
+                        {row.client_name ?? t("reports:revenueByClient.counterSales")}
+                      </TableCell>
                       <TableNumericCell>
                         {formatCurrency(row.revenue_before_tax)}
                       </TableNumericCell>
                       <TableNumericCell>
                         {formatCurrency(row.revenue_total)}
                       </TableNumericCell>
-                      <TableCell className="text-end">{row.invoice_count}</TableCell>
+                      <TableCell className="text-end whitespace-nowrap tabular-nums">{documentCounts(row)}</TableCell>
                     </TableRow>
                   ))
                 ) : (
@@ -1080,6 +1095,21 @@ export function ReportsPage() {
               </div>
             )}
 
+            {/* Money recorded as "Autre" sits in no balance: offer to place it. */}
+            {unclassifiedOps.length > 0 && (
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-lg border border-warning-200 bg-warning-50 p-3 text-sm text-warning-800 dark:border-warning-800 dark:bg-warning-950 dark:text-warning-200">
+                <span>
+                  {t("reports:cashJournal.unclassified", {
+                    count: unclassifiedOps.length,
+                    amount: formatCurrency(unclassifiedOps.reduce((s, o) => s + Math.abs(o.amount), 0)),
+                  })}
+                </span>
+                <Button size="sm" onClick={() => setReclassifyOpen(true)} className="shrink-0">
+                  {t("reports:cashJournal.reclassify.open")}
+                </Button>
+              </div>
+            )}
+
             {/* One card per place the money sits: what it opened on, what came
                 in and went out, what it holds now. */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -1146,6 +1176,13 @@ export function ReportsPage() {
                 )}
               </p>
               <div className="flex flex-wrap gap-2">
+                {/* The owner's drawings and contributions: their own ledger. */}
+                {isAdmin && (
+                  <Button variant="secondary" size="sm" onClick={() => router.push("/treasury")}>
+                    <HandCoins className="h-4 w-4 me-2" />
+                    {t("reports:treasury.open")}
+                  </Button>
+                )}
                 {canEditSettings && journal?.start && (
                   <Button variant="secondary" size="sm" onClick={() => setOpeningOpen(true)}>
                     <Settings2 className="h-4 w-4 me-2" />
@@ -1229,15 +1266,8 @@ export function ReportsPage() {
               </TableBody>
             </Table>
 
-            {/* Money whose method places it nowhere is listed but not counted:
-                guessing "cash" would make the drawer lie. */}
-            {(journal?.unclassified.count ?? 0) > 0 && !journalBucket && (
-              <p className="text-xs text-(--color-text-secondary)">
-                {t("reports:cashJournal.unclassified", {
-                  count: journal!.unclassified.count,
-                  amount: formatCurrency(Math.abs(journal!.unclassified.total)),
-                })}
-              </p>
+            {reclassifyOpen && (
+              <UnclassifiedOperationsModal open={reclassifyOpen} onClose={() => setReclassifyOpen(false)} />
             )}
 
             {openingOpen && (
@@ -1261,7 +1291,10 @@ export function ReportsPage() {
         };
         const totalMarginPct = totals.revenue !== 0 ? (totals.margin / totals.revenue) * 100 : 0;
         const expensesTotal = invoiceMarginData?.expenses_total ?? 0;
-        const netProfit = totals.margin - expensesTotal;
+        // The expenses are the whole business's: the counter's margin is taken
+        // into account too, or a shop selling at the till reads as a loss.
+        const till = invoiceMarginData?.till ?? { revenue: 0, cost: 0, margin: 0, ticket_count: 0 };
+        const netProfit = totals.margin + till.margin - expensesTotal;
         const col = invoiceMarginColumns.show;
         const signed = (n: number) =>
           n >= 0 ? "text-success-600 dark:text-success-400" : "text-danger-600 dark:text-danger-400";
@@ -1302,6 +1335,7 @@ export function ReportsPage() {
                   [
                     { label: t("reports:invoiceMargin.revenue"), value: formatCurrency(totals.revenue) },
                     { label: t("reports:invoiceMargin.totalMargin"), value: formatCurrency(totals.margin) },
+                    { label: t("reports:invoiceMargin.tillMargin"), value: formatCurrency(till.margin) },
                     { label: t("reports:invoiceMargin.expenses"), value: formatCurrency(expensesTotal) },
                     { label: t("reports:invoiceMargin.netProfit"), value: formatCurrency(netProfit) },
                     { label: t("reports:invoiceMargin.totalRemaining"), value: formatCurrency(totals.remaining) },
@@ -1393,11 +1427,20 @@ export function ReportsPage() {
                 )}
               </TableBody>
             </Table>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-(--color-border-primary)">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 pt-4 border-t border-(--color-border-primary)">
               <div className="p-4 bg-(--color-bg-secondary) rounded-lg">
                 <p className="text-sm text-(--color-text-secondary)">{t("reports:invoiceMargin.totalMargin")}</p>
                 <p className={`text-lg sm:text-2xl font-bold ${signed(totals.margin)}`}>
                   <FitAmount>{formatCurrency(totals.margin)}</FitAmount>
+                </p>
+              </div>
+              <div className="p-4 bg-(--color-bg-secondary) rounded-lg">
+                <p className="text-sm text-(--color-text-secondary)">
+                  {t("reports:invoiceMargin.tillMargin")}
+                  {till.ticket_count > 0 && ` (${till.ticket_count})`}
+                </p>
+                <p className={`text-lg sm:text-2xl font-bold ${signed(till.margin)}`}>
+                  <FitAmount>{`+ ${formatCurrency(till.margin)}`}</FitAmount>
                 </p>
               </div>
               <div className="p-4 bg-(--color-bg-secondary) rounded-lg">
@@ -2446,7 +2489,7 @@ export function ReportsPage() {
                 name="report-pos-date"
                 label={t("reports:date")}
                 value={posDate}
-                onChange={(e) => setPosDate(e.target.value)}
+                onChange={(e) => setPosDate(e.target.value || defaultEnd)}
               />
             </div>
           </CardContent>
@@ -2502,7 +2545,7 @@ export function ReportsPage() {
                   name="report-start-date"
                   label={t("reports:from")}
                   value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
+                  onChange={(e) => setStartDate(e.target.value || defaultStart)}
                 />
               </div>
               <div className="flex-1 sm:flex-none sm:w-44">
@@ -2511,7 +2554,7 @@ export function ReportsPage() {
                   name="report-end-date"
                   label={t("reports:to")}
                   value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
+                  onChange={(e) => setEndDate(e.target.value || defaultEnd)}
                 />
               </div>
             </div>
@@ -2524,6 +2567,19 @@ export function ReportsPage() {
           <CardTitle>
             {reports.find((r) => r.id === activeReport)?.label}
           </CardTitle>
+          {/* What the report counts, by which date, and what it leaves out:
+              the reports answer different questions, and a figure that differs
+              from one tab to the next is only confusing until it says why. */}
+          <details className="group mt-2 text-sm">
+            <summary className="flex cursor-pointer list-none items-center gap-1.5 text-(--color-text-secondary) hover:text-(--color-text-primary)">
+              <Info className="h-4 w-4 shrink-0" />
+              {t("reports:about.toggle")}
+            </summary>
+            <div className="mt-2 space-y-2 rounded-lg bg-(--color-bg-secondary) p-3 text-(--color-text-secondary)">
+              <p>{t(`reports:about.${activeReport}`)}</p>
+              <p className="text-xs">{t("reports:about.common")}</p>
+            </div>
+          </details>
         </CardHeader>
         <CardContent>{renderReport()}</CardContent>
       </Card>

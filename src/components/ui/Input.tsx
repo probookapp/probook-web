@@ -23,6 +23,16 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
     const generatedId = useId();
     const inputId = id || name || generatedId;
     const isNumeric = NUMERIC_TYPES.has(type ?? "") || inputMode === "decimal" || inputMode === "numeric";
+    // A focused number field turns the mouse wheel into its own up/down arrows:
+    // scrolling the page past it quietly moved a 19 % VAT rate to 19.1 %. Let
+    // go of the field instead, so the wheel scrolls the page as expected.
+    const onWheel: InputHTMLAttributes<HTMLInputElement>["onWheel"] =
+      type === "number"
+        ? (event) => {
+            if (document.activeElement === event.currentTarget) event.currentTarget.blur();
+            props.onWheel?.(event);
+          }
+        : props.onWheel;
 
     return (
       <div className="w-full">
@@ -43,6 +53,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
             cn(FIELD_HEIGHT, isNumeric && "font-mono tabular-nums", className)
           )}
           {...props}
+          onWheel={onWheel}
         />
         {error && <p className={fieldError}>{error}</p>}
       </div>

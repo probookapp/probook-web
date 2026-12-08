@@ -5,6 +5,7 @@ import { Users } from "lucide-react";
 import { Button, Input, Select, Textarea, ModalFooter, useModalDirty } from "@/components/ui";
 import { useFiscalProfile, useIdentifierFields } from "@/hooks/useFiscalProfile";
 import { LEGAL_FORMS } from "@/lib/legal-mentions";
+import { usePaymentMethodOptions } from "@/hooks/usePaymentMethodOptions";
 import { createClientSchema, type ClientFormData } from "../schemas/clientSchema";
 import type { Client } from "@/types";
 
@@ -23,6 +24,10 @@ export function ClientForm({ client, onSubmit, onCancel, onManageContacts, isLoa
   // NIF / RC / NIS / article d'imposition in Algeria, SIRET + VAT in France.
   const identifiers = useIdentifierFields();
   const profile = useFiscalProfile();
+  const paymentMethodOptions = usePaymentMethodOptions({
+    placeholder: t("fields.noDefaultPaymentMethod"),
+    current: client?.default_payment_method,
+  });
   const {
     register,
     handleSubmit,
@@ -46,6 +51,7 @@ export function ClientForm({ client, onSubmit, onCancel, onManageContacts, isLoa
       legal_form: client?.legal_form ?? "",
       activity: client?.activity ?? "",
       notes: client?.notes ?? "",
+      default_payment_method: client?.default_payment_method ?? "",
     },
   });
   // A private individual has no legal form, activity or company identifiers
@@ -148,6 +154,15 @@ export function ClientForm({ client, onSubmit, onCancel, onManageContacts, isLoa
         {...register("city")}
         error={errors.city?.message}
       />
+
+      <div>
+        <Select
+          label={t("fields.defaultPaymentMethod")}
+          options={paymentMethodOptions}
+          {...register("default_payment_method")}
+        />
+        <p className="mt-1 text-xs text-(--color-text-secondary)">{t("fields.defaultPaymentMethodHint")}</p>
+      </div>
 
       <Textarea
         label={t("fields.notes")}

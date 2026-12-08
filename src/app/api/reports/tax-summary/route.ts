@@ -6,6 +6,7 @@ import { num } from "@/lib/money";
 import { resolveDocumentDiscount } from "@/lib/document-totals";
 import { PAYABLE_PURCHASE_STATUSES } from "@/lib/purchase-status";
 import { stampDutyApplies } from "@/lib/stamp-duty";
+import { reportRange } from "@/lib/report-range";
 
 /** A payment method counts toward stamp duty (droit de timbre) when it is cash. */
 
@@ -33,20 +34,8 @@ function addToRate(
 export const GET = withAuth(async (req, { tenantId, session }) => {
   const denied = await requirePermission(session, "reports", "view");
   if (denied) return denied;
-  const { searchParams } = new URL(req.url);
-  const startDate = searchParams.get("startDate");
-  const endDate = searchParams.get("endDate");
-
-  const range: { gte: Date; lt: Date } =
-    startDate && endDate
-      ? {
-          gte: new Date(startDate),
-          lt: new Date(new Date(endDate).getTime() + 86400000), // include end date
-        }
-      : (() => {
-          const year = new Date().getFullYear();
-          return { gte: new Date(year, 0, 1), lt: new Date(year + 1, 0, 1) };
-        })();
+  const period = await reportRange(tenantId, req.url);
+  const range = period.dates;
 
   // Read first: the currency decides the rounding step used when re-deriving a
   // document's discount, and the stamp-duty block below needs the same row.
@@ -127,7 +116,9 @@ export const GET = withAuth(async (req, { tenantId, session }) => {
   // under-report collected VAT. Scale by the transaction-level discount ratio
   // (finalAmount / total) so a discounted ticket counts what was actually taken.
   const posTransactions = await prisma.posTransaction.findMany({
-    where: { tenantId, transactionDate: range, status: { not: "CANCELLED" } },
+    // By the business's local day; a ticket turned into an invoice is declared
+    // with that invoice.
+    where: { tenantId, transactionDate: period.instants, status: { not: "CANCELLED" }, invoiceId: null },
     include: { lines: true },
   });
   for (const tx of posTransactions) {

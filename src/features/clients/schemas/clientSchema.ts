@@ -25,6 +25,8 @@ export const createClientSchema = (t: (key: string) => string) => z.object({
   legal_form: z.string().nullable().optional(),
   activity: z.string().nullable().optional(),
   notes: z.string().nullable().optional(),
+  // How this client usually pays; "" = no habit (src/lib/payment-methods.ts).
+  default_payment_method: z.string().nullable().optional(),
 });
 
 export type ClientFormData = z.infer<ReturnType<typeof createClientSchema>>;

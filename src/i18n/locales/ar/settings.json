@@ -34,7 +34,9 @@
     "invoicePrefix": "بادئة الفاتورة",
     "quotePrefix": "بادئة عرض السعر",
     "currency": "العملة",
-    "deliveryNotePrefix": "بادئة إشعار التسليم"
+    "deliveryNotePrefix": "بادئة إشعار التسليم",
+    "defaultPaymentMethod": "طريقة الدفع الافتراضية",
+    "defaultPaymentMethodHint": "تُستعمل عندما لا يحدد المستند ولا العميل أو المورد طريقة دفع (مثلًا عند «تحديد كمدفوعة»)."
   },
   "numbering": {
     "title": "ترقيم المستندات",

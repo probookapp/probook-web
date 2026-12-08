@@ -47,6 +47,7 @@ export const POST = withAuth(async (req, { tenantId, session }) => {
       address: body.address || null,
       notes: body.notes || null,
       openingBalance: body.opening_balance ?? 0,
+      defaultPaymentMethod: body.default_payment_method ?? null,
     },
   });
   return NextResponse.json(toSnakeCase(supplier));

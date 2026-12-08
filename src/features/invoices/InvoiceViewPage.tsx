@@ -17,6 +17,7 @@ import { PDFViewer } from "@/features/pdf/PDFViewerLazy";
 import { PaymentsList } from "./components";
 import { CreateCreditNoteModal } from "./components/CreateCreditNoteModal";
 import { RecurringInvoiceModal } from "./components/RecurringInvoiceModal";
+import { MarkPaidModal } from "./components/MarkPaidModal";
 import { useRecurringRhythmLabel } from "./components/recurring-labels";
 import { useInvoice, useMarkInvoicePaid, useIssueInvoice, useVerifyInvoiceIntegrity, useConvertInvoiceToDeliveryNote } from "./hooks/useInvoices";
 import { useDemoMode } from "@/components/providers/DemoModeProvider";
@@ -36,6 +37,7 @@ export function InvoiceViewPage() {
   const router = useRouter();
   const [showEmailDialog, setShowEmailDialog] = useState(false);
   const [showCreditNoteModal, setShowCreditNoteModal] = useState(false);
+  const [showMarkPaid, setShowMarkPaid] = useState(false);
   const [showRecurringModal, setShowRecurringModal] = useState(false);
   const rhythmLabel = useRecurringRhythmLabel();
   const [facturxPending, setFacturxPending] = useState(false);
@@ -60,9 +62,10 @@ export function InvoiceViewPage() {
     );
   }
 
-  const handleMarkPaid = async () => {
+  const handleMarkPaid = async (paymentMethod: string) => {
     if (isDemoMode) { showSubscribePrompt(); return; }
-    await markPaid.mutateAsync(invoice.id);
+    await markPaid.mutateAsync({ id: invoice.id, paymentMethod });
+    setShowMarkPaid(false);
   };
 
   const handleIssue = async () => {
@@ -180,7 +183,7 @@ export function InvoiceViewPage() {
                 {t("invoices:actions.sendByEmail")}
               </Button>
               {canEdit && (
-                <Button size="sm" onClick={handleMarkPaid} isLoading={markPaid.isPending}>
+                <Button size="sm" onClick={() => setShowMarkPaid(true)}>
                   <CheckCircle className="h-4 w-4 me-2" />
                   {t("invoices:actions.markAsPaid")}
                 </Button>
@@ -442,6 +445,13 @@ export function InvoiceViewPage() {
           )}
         </div>
       </div>
+
+      <MarkPaidModal
+        invoice={showMarkPaid ? invoice : null}
+        onClose={() => setShowMarkPaid(false)}
+        onConfirm={handleMarkPaid}
+        isLoading={markPaid.isPending}
+      />
 
       {/* Create Credit Note Modal */}
       <CreateCreditNoteModal

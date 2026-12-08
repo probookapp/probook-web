@@ -30,7 +30,15 @@ export type MovementKind =
   /** A till shortage charged to an employee: gone from the drawer, owed back. */
   | "staff_debt"
   /** An employee paying back such a shortage in money (not wage deductions). */
-  | "staff_repayment";
+  | "staff_repayment"
+  /** Cash put into or taken out of a till drawer by hand. */
+  | "till_movement"
+  /** Cash handed back to a customer at the till: a refund, a cancelled ticket. */
+  | "till_refund"
+  /** The owner taking money out of the business: not an expense, no profit effect. */
+  | "owner_withdrawal"
+  /** The owner putting money into the business: not a sale. */
+  | "owner_contribution";
 
 export interface CashMovement {
   id: string;

@@ -72,6 +72,7 @@ export const GUIDE_FEATURES: GuideFeature[] = [
   },
   { route: "expenses", label: "Dépenses et postes de charge", chapter: "09-livraisons-depenses" },
   { route: "reports", label: "Rapports", chapter: "10-rapports" },
+  { route: "treasury", label: "Prélèvements et apports du gérant", chapter: "10-rapports" },
   { route: "settings", label: "Paramètres de l'entreprise", chapter: "11-parametres" },
   { route: "phonebook", label: "Annuaire", chapter: "02-clients" },
 ];

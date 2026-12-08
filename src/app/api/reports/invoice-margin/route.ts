@@ -4,27 +4,17 @@ import { requirePermission } from "@/lib/permissions-server";
 import { prisma } from "@/lib/db";
 import { num } from "@/lib/money";
 import { invoiceMarginReport } from "@/lib/invoice-margin";
+import { reportRange } from "@/lib/report-range";
+import { loadSales } from "@/lib/report-sales";
 
 /** Margin, payments and balance of each invoice issued in the period, with the period's expenses. */
 export const GET = withAuth(async (req, { tenantId, session }) => {
   const denied = await requirePermission(session, "reports", "view");
   if (denied) return denied;
-  const { searchParams } = new URL(req.url);
-  const startDate = searchParams.get("startDate");
-  const endDate = searchParams.get("endDate");
+  const period = await reportRange(tenantId, req.url);
+  const range = period.dates;
 
-  const range: { gte: Date; lt: Date } =
-    startDate && endDate
-      ? {
-          gte: new Date(startDate),
-          lt: new Date(new Date(endDate).getTime() + 86400000), // include end date
-        }
-      : (() => {
-          const year = new Date().getFullYear();
-          return { gte: new Date(year, 0, 1), lt: new Date(year + 1, 0, 1) };
-        })();
-
-  const [invoices, expenses] = await Promise.all([
+  const [invoices, expenses, tillSales] = await Promise.all([
     prisma.invoice.findMany({
       where: { tenantId, status: { in: ["PAID", "ISSUED"] }, issueDate: range },
       select: {
@@ -51,6 +41,7 @@ export const GET = withAuth(async (req, { tenantId, session }) => {
           where: { status: "ISSUED" },
           select: {
             subtotal: true,
+            total: true,
             restocked: true,
             lines: { select: { productId: true, quantity: true } },
           },
@@ -58,7 +49,10 @@ export const GET = withAuth(async (req, { tenantId, session }) => {
       },
     }),
     prisma.expense.findMany({ where: { tenantId, date: range }, select: { amount: true } }),
+    // The till's own sales and refunds, the same reading as the sales reports.
+    loadSales(tenantId, period, { kinds: ["pos", "credit_note"] }),
   ]);
+  const till = tillSales.filter((d) => d.kind === "pos" || d.tillRefund);
 
   const report = invoiceMarginReport(
     invoices.map((inv) => ({
@@ -81,11 +75,17 @@ export const GET = withAuth(async (req, { tenantId, session }) => {
       payments: inv.payments.map((p) => ({ amount: num(p.amount) })),
       creditNotes: inv.creditNotes.map((c) => ({
         subtotal: num(c.subtotal),
+        total: num(c.total),
         restocked: c.restocked,
         lines: c.lines,
       })),
     })),
-    expenses.map((e) => ({ amount: num(e.amount) }))
+    expenses.map((e) => ({ amount: num(e.amount) })),
+    {
+      revenue: till.reduce((s, d) => s + d.ht, 0),
+      cost: till.reduce((s, d) => s + d.cost, 0),
+      ticketCount: till.filter((d) => d.kind === "pos").length,
+    }
   );
 
   return NextResponse.json(toSnakeCase(report));

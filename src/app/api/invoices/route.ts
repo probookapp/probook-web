@@ -56,7 +56,7 @@ export const GET = withAuth(async (req, { tenantId, session }) => {
       take: page.limit,
       ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
       include: {
-        client: { select: { id: true, name: true } },
+        client: { select: { id: true, name: true, defaultPaymentMethod: true } },
         payments: { select: { amount: true } },
         ...TAGS_INCLUDE,
       },

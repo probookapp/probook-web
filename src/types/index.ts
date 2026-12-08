@@ -19,6 +19,8 @@ export interface Client {
   legal_form: string | null;
   activity: string | null;
   notes: string | null;
+  /** How this client usually pays (src/lib/payment-methods.ts PAYMENT_METHODS). */
+  default_payment_method?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -39,6 +41,7 @@ export interface CreateClientInput {
   legal_form?: string | null;
   activity?: string | null;
   notes?: string | null;
+  default_payment_method?: string | null;
 }
 
 export interface UpdateClientInput extends CreateClientInput {
@@ -893,6 +896,8 @@ export interface CompanySettings {
   logo_path: string | null;
   default_tax_rate: number;
   default_payment_terms: number;
+  /** src/lib/payment-methods.ts PAYMENT_METHODS: the fallback when nothing else names one. */
+  default_payment_method: string;
   invoice_prefix: string;
   quote_prefix: string;
   next_invoice_number: number;
@@ -955,6 +960,8 @@ export interface UpdateCompanySettingsInput {
   fiscal_profile?: string;
   default_tax_rate: number;
   default_payment_terms: number;
+  /** src/lib/payment-methods.ts PAYMENT_METHODS: the fallback when nothing else names one. */
+  default_payment_method: string;
   invoice_prefix: string;
   quote_prefix: string;
   next_invoice_number?: number;
@@ -1043,6 +1050,8 @@ export interface Supplier {
   notes: string | null;
   /** Owed before the app: positive = the business owed them, negative = they owed it. */
   opening_balance: number;
+  /** How the business usually pays this supplier (src/lib/payment-methods.ts PAYMENT_METHODS). */
+  default_payment_method?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -1054,6 +1063,7 @@ export interface CreateSupplierInput {
   address?: string | null;
   notes?: string | null;
   opening_balance?: number;
+  default_payment_method?: string | null;
 }
 
 export interface UpdateSupplierInput extends CreateSupplierInput {
@@ -1248,14 +1258,20 @@ export interface RevenueByPeriod {
   revenue_before_tax: number;
   revenue_total: number;
   invoice_count: number;
+  /** Till tickets and credit notes, counted in the same sales (src/lib/report-sales.ts). */
+  pos_count?: number;
+  credit_note_count?: number;
 }
 
 export interface RevenueByClient {
-  client_id: string;
-  client_name: string;
+  /** Null: till tickets sold without a client. */
+  client_id: string | null;
+  client_name: string | null;
   revenue_before_tax: number;
   revenue_total: number;
   invoice_count: number;
+  pos_count?: number;
+  credit_note_count?: number;
 }
 
 export interface ProductSales {
@@ -1331,7 +1347,11 @@ export interface CashJournalRow {
     | "supplier_payment"
     | "expense"
     | "staff_debt"
-    | "staff_repayment";
+    | "staff_repayment"
+    | "till_movement"
+    | "till_refund"
+    | "owner_withdrawal"
+    | "owner_contribution";
   /** Signed: positive came in, negative went out. */
   amount: number;
   method: string | null;
@@ -1339,6 +1359,19 @@ export interface CashJournalRow {
   party: string | null;
   link: string | null;
   bucket: MoneyBucketKey | null;
+}
+
+/** An operation with no known payment method, to be given its real one. */
+export interface UnclassifiedOperation {
+  kind: "payment" | "expense" | "supplier_payment";
+  id: string;
+  date: string;
+  /** Signed: positive came in, negative went out. */
+  amount: number;
+  method: string | null;
+  reference: string;
+  party: string | null;
+  link: string | null;
 }
 
 export interface CashJournalBucket {
@@ -1358,6 +1391,32 @@ export interface CashJournal {
   unclassified: { count: number; total: number };
 }
 
+/** An owner's drawing (OUT) or contribution (IN) — src/app/api/treasury-movements. */
+export interface TreasuryMovement {
+  id: string;
+  direction: "IN" | "OUT";
+  amount: number;
+  date: string;
+  reason: string;
+  method: string;
+  notes: string | null;
+  created_by_id: string | null;
+  created_by?: { display_name: string | null; username: string } | null;
+  /** Set when the cash came out of a till drawer during a session. */
+  pos_cash_movement_id: string | null;
+  pos_cash_movement?: { session_id: string; session?: { register?: { name: string } } } | null;
+  created_at: string;
+}
+
+export interface TreasuryMovementInput {
+  direction: "IN" | "OUT";
+  amount: number;
+  date: string;
+  reason: string;
+  method: string;
+  notes?: string | null;
+}
+
 export interface CashJournalOpeningInput {
   start: string;
   cash: number;
@@ -1369,6 +1428,8 @@ export interface InvoiceMarginReport {
   rows: InvoiceMarginRow[];
   expenses_total: number;
   expense_count: number;
+  /** Till sales of the same period, net of till refunds (src/lib/invoice-margin.ts). */
+  till: { revenue: number; cost: number; margin: number; ticket_count: number };
 }
 
 export interface SupplierSpendRow {
@@ -1827,6 +1888,8 @@ export interface CreateCashMovementInput {
   amount: number;
   reason: string;
   reference?: string | null;
+  /** The owner's drawing or contribution: also a treasury movement, never an expense. Admin only. */
+  owner?: boolean;
 }
 
 export type PrinterConnectionType = "Network";
@@ -2064,7 +2127,7 @@ export interface CursorPageParams {
  * aggregate replaces the payments array.
  */
 export type InvoiceListItem = Omit<Invoice, "lines" | "payments" | "client"> & {
-  client?: Pick<Client, "id" | "name"> | null;
+  client?: Pick<Client, "id" | "name" | "default_payment_method"> | null;
   paid_total: number;
 };
 

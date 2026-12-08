@@ -39,6 +39,7 @@ export const PUT = withAuth(async (req, { tenantId, session }) => {
   if (body.logo_path !== undefined) updateData.logoPath = body.logo_path;
   if (body.default_tax_rate !== undefined) updateData.defaultTaxRate = body.default_tax_rate;
   if (body.default_payment_terms !== undefined) updateData.defaultPaymentTerms = body.default_payment_terms;
+  if (body.default_payment_method) updateData.defaultPaymentMethod = body.default_payment_method;
   if (body.invoice_prefix !== undefined) updateData.invoicePrefix = body.invoice_prefix;
   if (body.quote_prefix !== undefined) updateData.quotePrefix = body.quote_prefix;
   if (body.next_invoice_number !== undefined) updateData.nextInvoiceNumber = body.next_invoice_number;

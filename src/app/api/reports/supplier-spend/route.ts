@@ -4,34 +4,23 @@ import { requirePermission } from "@/lib/permissions-server";
 import { prisma } from "@/lib/db";
 import { num } from "@/lib/money";
 import { PAYABLE_PURCHASE_STATUSES } from "@/lib/purchase-status";
+import { reportRange } from "@/lib/report-range";
 
 export const GET = withAuth(async (req, { tenantId, session }) => {
   const denied = await requirePermission(session, "reports", "view");
   if (denied) return denied;
-  const { searchParams } = new URL(req.url);
-  const startDate = searchParams.get("startDate");
-  const endDate = searchParams.get("endDate");
+  const dateFilter = (await reportRange(tenantId, req.url)).dates;
 
-  const dateFilter: { gte: Date; lt: Date } =
-    startDate && endDate
-      ? {
-          gte: new Date(startDate),
-          lt: new Date(new Date(endDate).getTime() + 86400000), // include end date
-        }
-      : (() => {
-          const year = new Date().getFullYear();
-          return { gte: new Date(year, 0, 1), lt: new Date(year + 1, 0, 1) };
-        })();
-
-  // Committed purchase orders: confirmed / partially-received, or fully paid.
+  // Purchases: orders whose goods came in, fully or partly — the same orders the
+  // VAT summary and the accounting export count. An order paid in advance but
+  // not yet received is an advance to the supplier, not a purchase, and a
+  // cancelled one bought nothing; counting them by "paid" put them here and
+  // nowhere else. The money itself shows in the cash journal.
   const orders = await prisma.purchaseOrder.findMany({
     where: {
       tenantId,
       orderDate: dateFilter,
-      OR: [
-        { status: { in: [...PAYABLE_PURCHASE_STATUSES] } },
-        { paymentStatus: "PAID" },
-      ],
+      status: { in: [...PAYABLE_PURCHASE_STATUSES] },
     },
     include: { supplier: true },
   });

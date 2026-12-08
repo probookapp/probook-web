@@ -63,8 +63,8 @@ describe("invoiceMarginRow", () => {
     const row = invoiceMarginRow(
       invoice({
         creditNotes: [
-          { subtotal: 300, restocked: true, lines: [{ productId: "p-1", quantity: 1 }] },
-          { subtotal: 100, restocked: false, lines: [{ productId: "p-2", quantity: 1 }] },
+          { subtotal: 300, total: 360, restocked: true, lines: [{ productId: "p-1", quantity: 1 }] },
+          { subtotal: 100, total: 120, restocked: false, lines: [{ productId: "p-2", quantity: 1 }] },
         ],
       })
     );

@@ -22,3 +22,13 @@ export type CashMovementType = (typeof CASH_MOVEMENT_TYPES)[number];
 export function addsToDrawer(type: string): boolean {
   return type === "IN";
 }
+
+/**
+ * What moved the drawer's cash. The cash journal reads MANUAL, REFUND and
+ * CANCEL movements; a PURCHASE is already there as its supplier payment and an
+ * OWNER drawing as its treasury movement, so reading those too would count the
+ * money twice.
+ */
+export const CASH_MOVEMENT_SOURCES = ["MANUAL", "REFUND", "CANCEL", "PURCHASE", "OWNER"] as const;
+export type CashMovementSource = (typeof CASH_MOVEMENT_SOURCES)[number];
+export const JOURNAL_CASH_MOVEMENT_SOURCES = ["MANUAL", "REFUND", "CANCEL"] as const;

@@ -127,6 +127,8 @@ import type {
   PosSessionListStatus,
   SettleShortageInput,
   StaffBalance,
+  TreasuryMovement,
+  TreasuryMovementInput,
   StaffLedger,
   CreateStaffRepaymentInput,
   DailyPosReport,
@@ -139,6 +141,7 @@ import type {
   DeliveryNoteListItem,
   CreditNoteListItem,
   PurchaseOrderListItem,
+  UnclassifiedOperation,
 } from "@/types";
 
 /** Normalize cursor-page params for apiCall (drops a null cursor). */
@@ -285,7 +288,10 @@ export const invoiceApi = {
   update: (input: UpdateInvoiceInput) => apiCall<Invoice>("update_invoice", { input }),
   delete: (id: string) => apiCall<void>("delete_invoice", { id }),
   batchDelete: (ids: string[]) => apiCall<number>("batch_delete_invoices", { ids }),
-  markAsPaid: (id: string) => apiCall<Invoice>("mark_invoice_paid", { id }),
+  // Without a method, the server takes the invoice's, its client's, then the
+  // business's usual one (src/app/api/invoices/[id]/mark-paid/route.ts).
+  markAsPaid: (id: string, paymentMethod?: string) =>
+    apiCall<Invoice>("mark_invoice_paid", { id, payment_method: paymentMethod }),
   archive: (id: string) => apiCall<Invoice>("archive_invoice", { id }),
   unarchive: (id: string) => apiCall<Invoice>("unarchive_invoice", { id }),
   issue: (id: string) => apiCall<Invoice>("issue_invoice", { id }),
@@ -544,6 +550,9 @@ export const reportApi = {
     apiCall<ProfitMarginRow[]>("get_profit_margin", { startDate, endDate }),
   getCashJournal: (startDate?: string, endDate?: string) =>
     apiCall<CashJournal>("get_cash_journal", { startDate, endDate }),
+  getUnclassifiedOperations: () => apiCall<UnclassifiedOperation[]>("get_unclassified_operations"),
+  reclassifyOperation: (input: { kind: UnclassifiedOperation["kind"]; id: string; method: string }) =>
+    apiCall<unknown>("reclassify_operation", { input }),
   updateCashJournalOpening: (input: CashJournalOpeningInput) =>
     apiCall<unknown>("update_cash_journal_opening", { input }),
   getInvoiceMargin: (startDate?: string, endDate?: string) =>
@@ -619,6 +628,16 @@ export const importApi = {
 };
 
 // Backup import
+/** The owner's drawings and contributions: treasury, never profit. Admin only. */
+export const treasuryApi = {
+  list: (startDate?: string, endDate?: string) =>
+    apiCall<TreasuryMovement[]>("get_treasury_movements", { startDate, endDate }),
+  create: (input: TreasuryMovementInput) => apiCall<TreasuryMovement>("create_treasury_movement", { input }),
+  update: (id: string, input: TreasuryMovementInput) =>
+    apiCall<TreasuryMovement>("update_treasury_movement", { id, input }),
+  delete: (id: string) => apiCall<void>("delete_treasury_movement", { id }),
+};
+
 export const backupApi = {
   importBackup: (data: Record<string, unknown>) =>
     apiCall<{ success: boolean; imported: Record<string, number> }>("import_backup", { data }),

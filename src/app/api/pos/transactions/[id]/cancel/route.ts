@@ -147,6 +147,7 @@ export const POST = withAuth(async (req, { tenantId, params, session }) => {
               movementType: "OUT",
               amount: Math.round(cashPaid * 100) / 100,
               reason: `Cancelled ticket ${transaction.ticketNumber}`,
+              source: "CANCEL",
               reference: transaction.ticketNumber,
             },
           });

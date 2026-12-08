@@ -109,6 +109,7 @@ export const DEMO_INVOICE_MARGIN: InvoiceMarginReport = (() => {
     })),
     expenses_total: report.expensesTotal,
     expense_count: report.expenseCount,
+    till: { revenue: 0, cost: 0, margin: 0, ticket_count: 0 },
   };
 })();
 

@@ -62,6 +62,7 @@ export const POST = withAuth(async (req, { tenantId, session }) => {
       legalForm: body.legal_form !== undefined ? body.legal_form || null : undefined,
       activity: body.activity !== undefined ? body.activity || null : undefined,
       notes: body.notes || null,
+      defaultPaymentMethod: body.default_payment_method ?? null,
     } satisfies Prisma.ClientUncheckedCreateInput,
   });
   markOnboardingStep(tenantId, "first_client");

@@ -25,7 +25,10 @@
     "isConsumer": "Particulier (client non professionnel)",
     "isConsumerHint": "Une facture à un particulier ne porte que son nom et son adresse, sans les clauses réservées aux professionnels.",
     "legalForm": "Forme juridique",
-    "activity": "Nature de l'activité"
+    "activity": "Nature de l'activité",
+    "defaultPaymentMethod": "Mode de paiement habituel",
+    "defaultPaymentMethodHint": "Proposé par défaut pour ses versements et quand une facture est marquée payée ; chaque versement peut en indiquer un autre.",
+    "noDefaultPaymentMethod": "Aucun (celui de l'entreprise)"
   },
   "contacts": {
     "title": "Contacts",

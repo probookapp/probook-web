@@ -278,5 +278,9 @@
     "none": "Aucune facture récurrente. Ouvrez une facture et choisissez « Rendre récurrente ».",
     "panelTitle": "Facture récurrente",
     "panelNext": "Prochaine facture le {{date}}"
+  },
+  "markPaid": {
+    "method": "Mode de paiement",
+    "methodHint": "Pré-rempli selon la facture, puis le client, puis vos paramètres. Vous pouvez le changer pour ce versement."
   }
 }

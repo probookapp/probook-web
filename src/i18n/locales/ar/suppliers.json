@@ -20,7 +20,10 @@
     "balance": "الرصيد",
     "openingBalance": "الرصيد الافتتاحي",
     "openingBalanceHint": "ما كان بينك وبين هذا المورد قبل استخدام التطبيق.",
-    "openingDirection": "اتجاه الرصيد الافتتاحي"
+    "openingDirection": "اتجاه الرصيد الافتتاحي",
+    "defaultPaymentMethod": "طريقة الدفع المعتادة",
+    "defaultPaymentMethodHint": "تُقترح افتراضيًا عند الدفع لهذا المورد، ويمكن اختيار طريقة أخرى لكل دفعة.",
+    "noDefaultPaymentMethod": "لا شيء (طريقة المؤسسة)"
   },
   "products": {
     "title": "المنتجات المرتبطة",

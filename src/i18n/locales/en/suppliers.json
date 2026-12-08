@@ -20,7 +20,10 @@
     "balance": "Balance",
     "openingBalance": "Opening balance",
     "openingBalanceHint": "What stood between you and this supplier before you used the app.",
-    "openingDirection": "Opening balance direction"
+    "openingDirection": "Opening balance direction",
+    "defaultPaymentMethod": "Usual payment method",
+    "defaultPaymentMethodHint": "Offered by default when you pay this supplier; each payment can still say otherwise.",
+    "noDefaultPaymentMethod": "None (the business's)"
   },
   "products": {
     "title": "Linked Products",

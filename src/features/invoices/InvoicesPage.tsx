@@ -50,6 +50,7 @@ import { ALL_STATUSES, ARCHIVED_FILTER, chipToQuery, INVOICE_STATUSES } from "@/
 import { useStatusFilter } from "@/hooks/useStatusFilter";
 import { useTagListFilter } from "@/hooks/useTagListFilter";
 import { TagsModal } from "@/components/documents/TagsModal";
+import { MarkPaidModal } from "./components/MarkPaidModal";
 import { useSelection } from "@/hooks/useSelection";
 import { useTableColumns } from "@/hooks/useTableColumns";
 import { useDocumentPdfDownload } from "@/features/pdf/useDocumentPdfDownload";
@@ -165,9 +166,9 @@ export function InvoicesPage() {
     setDeleteConfirmId(null);
   };
 
-  const handleMarkPaid = async (id: string) => {
+  const handleMarkPaid = async (id: string, paymentMethod: string) => {
     if (isDemoMode) { showSubscribePrompt(); return; }
-    await markPaid.mutateAsync(id);
+    await markPaid.mutateAsync({ id, paymentMethod });
     setMarkPaidId(null);
   };
 
@@ -493,27 +494,12 @@ export function InvoicesPage() {
         </div>
       </Modal>
 
-      <Modal
-        isOpen={!!markPaidId}
+      <MarkPaidModal
+        invoice={markPaidId ? (invoices?.find((i) => i.id === markPaidId) ?? { id: markPaidId, payment_method: null }) : null}
         onClose={() => setMarkPaidId(null)}
-        title={t("invoices:actions.markAsPaid")}
-        size="sm"
-      >
-        <p className="text-(--color-text-secondary) mb-6 wrap-anywhere">
-          {t("invoices:confirmMarkPaid")}
-        </p>
-        <div className="flex justify-end gap-3">
-          <Button variant="secondary" onClick={() => setMarkPaidId(null)}>
-            {t("common:buttons.cancel")}
-          </Button>
-          <Button
-            onClick={() => markPaidId && handleMarkPaid(markPaidId)}
-            isLoading={markPaid.isPending}
-          >
-            {t("common:buttons.confirm")}
-          </Button>
-        </div>
-      </Modal>
+        onConfirm={(method) => markPaidId && handleMarkPaid(markPaidId, method)}
+        isLoading={markPaid.isPending}
+      />
 
       {canDelete && (
         <>

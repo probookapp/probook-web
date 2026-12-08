@@ -64,6 +64,7 @@ const FULL_EXPORT = {
   posClosures: true,
   staffDebts: true,
   staffRepayments: true,
+  treasuryMovements: true,
   // Credit notes ride with the invoices they cancel.
   subscriptions: { include: { invoices: { include: { creditNotes: true } } } },
   subscriptionRequests: true,
@@ -101,6 +102,7 @@ const LEGAL_RETENTION = {
   posClosures: true,
   staffDebts: true,
   staffRepayments: true,
+  treasuryMovements: true,
   // Probook's own invoices to this business: our accounting records too.
   // Credit notes ride with the invoices they cancel.
   subscriptions: { include: { invoices: { include: { creditNotes: true } } } },

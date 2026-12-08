@@ -3,7 +3,7 @@ import { FISCAL_PROFILE_IDS } from "./fiscal-profiles";
 import { REFERENCE_CURRENCY } from "./currencies";
 import { EXPENSE_CATEGORY_MAX_LENGTH } from "./expense-categories";
 import { POS_PAYMENT_METHODS } from "./pos-payment-methods";
-import { EXPENSE_PAYMENT_METHODS, STAFF_REPAYMENT_METHODS } from "./payment-methods";
+import { EXPENSE_PAYMENT_METHODS, PAYMENT_METHODS, STAFF_REPAYMENT_METHODS, toPaymentMethod } from "./payment-methods";
 import { INVOICE_PAYMENT_METHODS, OPERATION_NATURES, VAT_EXEMPTIONS } from "./legal-mentions";
 import { CASH_MOVEMENT_TYPES } from "./pos-cash-movements";
 import { TAG_COLORS, TAG_MAX_LENGTH, normalizeTagName } from "./tag-colors";
@@ -119,6 +119,24 @@ export const updateUserSchema = z.object({
   permission_details: z.array(permissionDetailSchema).optional(),
 });
 
+/** A client's, supplier's or the business's usual payment method; "" clears it. */
+const optionalDefaultPaymentMethod = z
+  .enum(PAYMENT_METHODS)
+  .or(z.literal(""))
+  .nullable()
+  .optional()
+  .transform((v) => (v === "" ? null : v));
+
+/**
+ * A payment's method. Any vocabulary the app ever wrote (CASH, CHECK, …) is
+ * read into the payments' own; "autre"/"other" is refused, since no treasury
+ * balance would count the money.
+ */
+const paymentMethodField = z.preprocess(
+  (v) => (typeof v === "string" ? (toPaymentMethod(v) ?? v) : v),
+  z.enum(PAYMENT_METHODS, { message: "Payment method is required" })
+);
+
 // ─── Clients ────────────────────────────────────────────────────────────────
 
 export const clientSchema = z.object({
@@ -141,6 +159,7 @@ export const clientSchema = z.object({
   legal_form: optionalString,
   activity: optionalString,
   notes: optionalString,
+  default_payment_method: optionalDefaultPaymentMethod,
 });
 
 // ─── Products ───────────────────────────────────────────────────────────────
@@ -255,7 +274,8 @@ export const confirmPurchaseOrderSchema = z.object({
 export const supplierPaymentSchema = z.object({
   amount: z.coerce.number().min(0.01, "Amount must be positive"),
   payment_date: requiredString("Payment date"),
-  payment_method: z.string().default("CASH"),
+  // Omitted: the supplier's usual method, then the business's (see the route).
+  payment_method: z.string().optional(),
   purchase_order_id: optionalString,
   reference: optionalString,
   notes: optionalString,
@@ -328,6 +348,7 @@ export const supplierSchema = z.object({
   // Positive when the business owed the supplier before using the app,
   // negative when the supplier owed the business. Omitted keeps the stored one.
   opening_balance: signedMoney.optional(),
+  default_payment_method: optionalDefaultPaymentMethod,
 });
 
 // ─── Product Suppliers ──────────────────────────────────────────────────────
@@ -523,7 +544,8 @@ export const paymentSchema = z.object({
   invoice_id: requiredString("Invoice ID"),
   amount: z.coerce.number().min(0.01, "Amount must be positive"),
   payment_date: requiredString("Payment date"),
-  payment_method: requiredString("Payment method"),
+  // "autre" is no longer accepted: no treasury balance would count it.
+  payment_method: paymentMethodField,
   reference: optionalString,
   // Article 258 of the Algerian Code du timbre exempts a cheque-settled receipt
   // only if the quittance states the cheque's date, its number and the drawee.
@@ -635,6 +657,27 @@ export const posCashMovementSchema = z.object({
   amount: z.coerce.number().min(0.01, "Amount must be positive"),
   reason: requiredString("Reason"),
   reference: optionalString,
+  // The owner taking cash from (or putting cash into) the drawer: recorded as
+  // a treasury movement as well, never as an expense. Admin only.
+  owner: z.boolean().optional(),
+});
+
+/** Giving an operation recorded with no known method ("autre") a real one. */
+export const UNCLASSIFIED_KINDS = ["payment", "expense", "supplier_payment"] as const;
+export const reclassifyMethodSchema = z.object({
+  kind: z.enum(UNCLASSIFIED_KINDS),
+  id: z.string().min(1),
+  method: z.enum(PAYMENT_METHODS),
+});
+
+/** An owner's drawing (OUT) or contribution (IN): moves the treasury, not the profit. */
+export const treasuryMovementSchema = z.object({
+  direction: z.enum(CASH_MOVEMENT_TYPES, { message: "Must be IN or OUT" }),
+  amount: z.coerce.number().min(0.01, "Amount must be positive"),
+  date: requiredString("Date").refine((v) => /^\d{4}-\d{2}-\d{2}$/.test(v), "Date must be YYYY-MM-DD"),
+  reason: requiredString("Reason"),
+  method: z.enum(PAYMENT_METHODS, { message: "Payment method is required" }),
+  notes: optionalString,
 });
 
 /** Settling a closed session's shortage: written off, or charged to someone. */
@@ -678,6 +721,7 @@ export const settingsSchema = z.object({
   logo_path: optionalString,
   default_tax_rate: z.coerce.number().min(0).max(100).optional(),
   default_payment_terms: z.coerce.number().int().min(0).optional(),
+  default_payment_method: z.enum(PAYMENT_METHODS).optional(),
   invoice_prefix: optionalString,
   quote_prefix: optionalString,
   next_invoice_number: z.coerce.number().int().min(1).optional(),
@@ -991,7 +1035,9 @@ export const invoiceFromDeliveryNotesSchema = z.union([
 ]);
 
 export const invoiceMarkPaidSchema = z.object({
-  payment_method: z.string().default("other"),
+  // Omitted: the invoice's own mention, its client's usual method, then the
+  // business's — never "autre", which no treasury balance counts.
+  payment_method: z.string().optional(),
   reference: optionalString,
   notes: optionalString,
 }).optional();
@@ -1001,7 +1047,8 @@ export const invoiceMarkPaidSchema = z.object({
 export const updatePaymentSchema = z.object({
   amount: z.coerce.number().min(0.01, "Amount must be positive"),
   payment_date: requiredString("Payment date"),
-  payment_method: requiredString("Payment method"),
+  // "autre" is no longer accepted: no treasury balance would count it.
+  payment_method: paymentMethodField,
   reference: optionalString,
   notes: optionalString,
 });

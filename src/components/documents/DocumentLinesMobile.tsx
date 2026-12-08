@@ -276,7 +276,7 @@ export function DocumentLinesMobile({
                     key="vat-rate"
                     label={t(`${ns}:lines.vatRate`)}
                     type="number"
-                    step="0.1"
+                    step="any"
                     inputMode="decimal"
                     className="h-12 text-lg"
                     {...register(`lines.${editing}.tax_rate`)}

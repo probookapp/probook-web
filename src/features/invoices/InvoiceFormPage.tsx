@@ -45,6 +45,7 @@ import { isOfflineQueuedError } from "@/lib/offline-errors";
 import { getApiErrorMessage } from "@/lib/api-adapter";
 import { DEFAULT_IS_CASH_SALE, stampDutyApplies } from "@/lib/stamp-duty";
 import { INVOICE_PAYMENT_METHODS, OPERATION_NATURES, VAT_EXEMPTIONS } from "@/lib/legal-mentions";
+import { toInvoicePaymentMention } from "@/lib/payment-methods";
 import { stockShortfalls } from "@/lib/stock-shortfalls";
 import { useDocumentCatalog } from "@/hooks/useDocumentCatalog";
 
@@ -486,7 +487,18 @@ export function InvoiceFormPage() {
                     label={t("invoices:fields.client") + " *"}
                     options={clientOptions}
                     value={field.value}
-                    onChange={field.onChange}
+                    onChange={(clientId) => {
+                      field.onChange(clientId);
+                      // How this client usually pays fills an empty "mode de
+                      // paiement" (and so the cash-sale box); never one typed.
+                      const mention = toInvoicePaymentMention(
+                        clients?.find((c) => c.id === clientId)?.default_payment_method
+                      );
+                      if (mention && !getValues("payment_method")) {
+                        setValue("payment_method", mention, { shouldDirty: true });
+                        setValue("is_cash_sale", mention === "CASH", { shouldDirty: true });
+                      }
+                    }}
                     placeholder={t("common:labels.select")}
                     error={errors.client_id?.message}
                   />
@@ -831,7 +843,7 @@ export function InvoiceFormPage() {
                             aria-label={t("invoices:lines.vatRate")}
                             placeholder={denseLines ? t("invoices:lines.vatRate") : undefined}
                             type="number"
-                            step="0.1"
+                            step="any"
                             {...register(`lines.${index}.tax_rate`)}
                           />
                         )}
@@ -1021,7 +1033,7 @@ export function InvoiceFormPage() {
               <Input
                 label={t("invoices:shipping.vatRate")}
                 type="number"
-                step="0.1"
+                step="any"
                 {...register("shipping_tax_rate")}
               />
               <Input

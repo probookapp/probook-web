@@ -6,6 +6,7 @@ import { supplierPaymentSchema } from "@/lib/validations";
 import { requirePermission } from "@/lib/permissions-server";
 import { num } from "@/lib/money";
 import { getOrderSettled, refreshOrderPaymentStatus } from "@/lib/supplier-account";
+import { resolvePaymentMethod, toSupplierPaymentMethod } from "@/lib/payment-methods";
 
 export const GET = withAuth(async (req, { tenantId, params }) => {
   const payments = await prisma.supplierPayment.findMany({
@@ -34,9 +35,19 @@ export const POST = withAuth(async (req, { tenantId, params, session }) => {
   const supplierId = params?.id as string;
   const supplier = await prisma.supplier.findFirst({
     where: { tenantId, id: supplierId },
-    select: { id: true },
+    select: { id: true, defaultPaymentMethod: true },
   });
   if (!supplier) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
+  // The method picked, else how this supplier is usually paid, else the
+  // business's habit — stored in the supplier payments' own vocabulary.
+  // "OTHER" is no longer written: no treasury balance would count it.
+  const settings = body.payment_method
+    ? null
+    : await prisma.companySettings.findUnique({ where: { tenantId }, select: { defaultPaymentMethod: true } });
+  const paymentMethod = toSupplierPaymentMethod(
+    resolvePaymentMethod(body.payment_method, supplier.defaultPaymentMethod, settings?.defaultPaymentMethod)
+  );
 
   try {
     const payment = await prisma.$transaction(async (tx) => {
@@ -72,7 +83,7 @@ export const POST = withAuth(async (req, { tenantId, params, session }) => {
           purchaseOrderId: body.purchase_order_id || null,
           amount: body.amount,
           paymentDate: new Date(body.payment_date),
-          paymentMethod: body.payment_method || "CASH",
+          paymentMethod: paymentMethod ?? "CASH",
           reference: body.reference || null,
           notes: body.notes || null,
         },

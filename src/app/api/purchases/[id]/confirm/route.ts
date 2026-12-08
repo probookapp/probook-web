@@ -195,6 +195,7 @@ export const POST = withAuth(async (req, { tenantId, params, session }) => {
               movementType: "OUT",
               amount,
               reason: `Purchase Order ${order.orderNumber}`,
+              source: "PURCHASE",
             },
           });
           // The cash left the till to pay this supplier: record it on their

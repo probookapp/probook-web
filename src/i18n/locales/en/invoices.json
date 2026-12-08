@@ -278,5 +278,9 @@
     "none": "No recurring invoices. Open an invoice and choose “Make recurring”.",
     "panelTitle": "Recurring invoice",
     "panelNext": "Next invoice on {{date}}"
+  },
+  "markPaid": {
+    "method": "Payment method",
+    "methodHint": "Filled in from the invoice, then the client, then your settings. You can change it for this payment."
   }
 }

@@ -3,6 +3,7 @@ import { withAuth, toSnakeCase } from "@/lib/api-utils";
 import { requirePermission } from "@/lib/permissions-server";
 import { prisma } from "@/lib/db";
 import { num } from "@/lib/money";
+import { reportRange } from "@/lib/report-range";
 
 /**
  * Spending broken down by heading over a period.
@@ -15,20 +16,8 @@ import { num } from "@/lib/money";
 export const GET = withAuth(async (req, { tenantId, session }) => {
   const denied = await requirePermission(session, "reports", "view");
   if (denied) return denied;
-  const { searchParams } = new URL(req.url);
-  const startDate = searchParams.get("startDate");
-  const endDate = searchParams.get("endDate");
-
-  const range: { gte: Date; lt: Date } =
-    startDate && endDate
-      ? {
-          gte: new Date(startDate),
-          lt: new Date(new Date(endDate).getTime() + 86400000), // include end date
-        }
-      : (() => {
-          const year = new Date().getFullYear();
-          return { gte: new Date(year, 0, 1), lt: new Date(year + 1, 0, 1) };
-        })();
+  const period = await reportRange(tenantId, req.url);
+  const range = period.dates;
 
   const expenses = await prisma.expense.findMany({
     where: { tenantId, date: range },

@@ -34,7 +34,9 @@
     "invoicePrefix": "Préfixe de facture",
     "quotePrefix": "Préfixe de devis",
     "currency": "Devise",
-    "deliveryNotePrefix": "Préfixe de bon de livraison"
+    "deliveryNotePrefix": "Préfixe de bon de livraison",
+    "defaultPaymentMethod": "Mode de paiement par défaut",
+    "defaultPaymentMethodHint": "Utilisé quand ni le document, ni le client ou le fournisseur n'en indique un (par exemple avec « Marquer payée »)."
   },
   "numbering": {
     "title": "Numérotation des documents",

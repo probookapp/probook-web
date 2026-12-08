@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { withAuth, toSnakeCase } from "@/lib/api-utils";
 import { prisma } from "@/lib/db";
 import { num } from "@/lib/money";
+import { localMidnight, tenantTimeZone } from "@/lib/report-range";
 
 export const GET = withAuth(async (req, { tenantId }) => {
   const { searchParams } = new URL(req.url);
@@ -12,8 +13,12 @@ export const GET = withAuth(async (req, { tenantId }) => {
     return NextResponse.json({ error: "date parameter is required" }, { status: 400 });
   }
 
-  const dayStart = new Date(`${date}T00:00:00.000Z`);
-  const dayEnd = new Date(`${date}T23:59:59.999Z`);
+  // The business's own day: in UTC, a sale rung up at 00:30 in Algiers
+  // landed on the previous day's report.
+  const timeZone = await tenantTimeZone(tenantId);
+  const dayStart = localMidnight(date, timeZone);
+  const nextDay = new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+  const dayEnd = new Date(localMidnight(nextDay, timeZone).getTime() - 1);
 
   const baseWhere = {
     tenantId,

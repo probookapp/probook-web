@@ -5,6 +5,7 @@ import { requirePermission } from "@/lib/permissions-server";
 import { invoiceMarkPaidSchema } from "@/lib/validations";
 import { num } from "@/lib/money";
 import { journalInvoicePayment } from "@/lib/pos-journal";
+import { resolvePaymentMethod } from "@/lib/payment-methods";
 
 const EPSILON = 0.01;
 
@@ -31,7 +32,7 @@ export const POST = withAuth(async (req, { session, tenantId, params }) => {
   const result = await prisma.$transaction(async (tx) => {
     const invoice = await tx.invoice.findFirst({
       where: { tenantId, id: params?.id },
-      include: { payments: true },
+      include: { payments: true, client: { select: { defaultPaymentMethod: true } } },
     });
     if (!invoice) return null;
     // Same rule as the button, which only issued invoices show: a draft has to
@@ -53,13 +54,25 @@ export const POST = withAuth(async (req, { session, tenantId, params }) => {
     });
 
     if (flipped.count === 1 && remaining > EPSILON) {
+      // Nobody said how the balance was paid: take the invoice's own mention,
+      // then how this client usually pays, then the business's habit. Never
+      // "autre" — no treasury balance would count that money.
+      const settings = body?.payment_method
+        ? null
+        : await tx.companySettings.findUnique({ where: { tenantId }, select: { defaultPaymentMethod: true } });
+      const paymentMethod = resolvePaymentMethod(
+        body?.payment_method,
+        invoice.paymentMethod,
+        invoice.client?.defaultPaymentMethod,
+        settings?.defaultPaymentMethod
+      );
       const created = await tx.payment.create({
         data: {
           tenantId,
           invoiceId: invoice.id,
           amount: remaining,
           paymentDate: new Date(),
-          paymentMethod: body?.payment_method || "other",
+          paymentMethod,
           reference: body?.reference || null,
           notes: body?.notes || null,
         },

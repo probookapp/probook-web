@@ -14,21 +14,27 @@ import { formatCurrency, formatDateISO } from "@/lib/utils";
 import { isApiError } from "@/lib/api-adapter";
 import { invalidateSupplierAccount } from "../hooks/useSupplierAccount";
 import type { SupplierUnpaidOrder, CreateSupplierPaymentInput } from "@/types";
+import { useCompanySettings } from "@/features/settings/hooks/useSettings";
+import { resolvePaymentMethod, toSupplierPaymentMethod } from "@/lib/payment-methods";
 
 interface SupplierPaymentModalProps {
   open: boolean;
   onClose: () => void;
   supplierId: string;
   unpaidOrders: SupplierUnpaidOrder[];
+  /** How this supplier is usually paid (client vocabulary); the form starts on it. */
+  supplierDefaultMethod?: string | null;
 }
 
-const PAYMENT_METHODS = ["CASH", "BANK_TRANSFER", "CHECK", "OTHER"] as const;
+// No "OTHER": a payment of unknown method lands in no treasury balance.
+const PAYMENT_METHODS = ["CASH", "BANK_TRANSFER", "CHECK"] as const;
 
 export function SupplierPaymentModal({
   open,
   onClose,
   supplierId,
   unpaidOrders,
+  supplierDefaultMethod,
 }: SupplierPaymentModalProps) {
   const { t } = useTranslation("suppliers");
   const { t: tCommon } = useTranslation("common");
@@ -37,7 +43,12 @@ export function SupplierPaymentModal({
 
   const [amount, setAmount] = useState("");
   const [paymentDate, setPaymentDate] = useState(formatDateISO(new Date()));
-  const [paymentMethod, setPaymentMethod] = useState<string>("CASH");
+  const { data: settings } = useCompanySettings();
+  const defaultMethod =
+    toSupplierPaymentMethod(resolvePaymentMethod(supplierDefaultMethod, settings?.default_payment_method)) ?? "CASH";
+  // Null until the user picks: the default follows the supplier and settings.
+  const [pickedMethod, setPaymentMethod] = useState<string | null>(null);
+  const paymentMethod = pickedMethod ?? defaultMethod;
   const [purchaseOrderId, setPurchaseOrderId] = useState("");
   const [reference, setReference] = useState("");
   const [notes, setNotes] = useState("");
@@ -67,7 +78,7 @@ export function SupplierPaymentModal({
   const handleClose = () => {
     setAmount("");
     setPaymentDate(formatDateISO(new Date()));
-    setPaymentMethod("CASH");
+    setPaymentMethod(null);
     setPurchaseOrderId("");
     setReference("");
     setNotes("");
@@ -93,7 +104,7 @@ export function SupplierPaymentModal({
   const isDirty =
     amount !== "" ||
     paymentDate !== formatDateISO(new Date()) ||
-    paymentMethod !== "CASH" ||
+    pickedMethod !== null ||
     purchaseOrderId !== "" ||
     reference !== "" ||
     notes !== "";

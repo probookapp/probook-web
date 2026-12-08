@@ -49,6 +49,8 @@ import {
 import { CURRENCY_OPTIONS, DEFAULT_CURRENCY } from "@/lib/currencies";
 import { LEGAL_FORMS, companyComplianceIssues } from "@/lib/legal-mentions";
 import { useFeature, FEATURE_KEYS } from "@/hooks/useEntitlements";
+import { usePaymentMethodOptions } from "@/hooks/usePaymentMethodOptions";
+import { PAYMENT_METHODS, toPaymentMethod } from "@/lib/payment-methods";
 
 const FALLBACK_CURRENCY = DEFAULT_CURRENCY;
 
@@ -79,6 +81,7 @@ const createSettingsSchema = (t: (key: string) => string) => z.object({
   fiscal_profile: z.enum(FISCAL_PROFILE_IDS),
   default_tax_rate: z.coerce.number().min(0).max(100),
   default_payment_terms: z.coerce.number().min(0),
+  default_payment_method: z.enum(PAYMENT_METHODS),
   invoice_prefix: z.string().min(1, t("validation.invoicePrefixRequired")),
   quote_prefix: z.string().min(1, t("validation.quotePrefixRequired")),
   delivery_note_prefix: z.string().min(1, t("validation.deliveryNotePrefixRequired")).nullable().optional(),
@@ -202,6 +205,7 @@ export function SettingsPage() {
       fiscal_profile: DEFAULT_FISCAL_PROFILE,
       default_tax_rate: 0,
       default_payment_terms: 30,
+      default_payment_method: "especes",
       invoice_prefix: "INV-",
       quote_prefix: "QT-",
       delivery_note_prefix: "DN-",
@@ -243,6 +247,7 @@ export function SettingsPage() {
   const selectedProfileId = useWatch({ control, name: "fiscal_profile" });
   const activeProfile = getFiscalProfile(selectedProfileId);
   const taxRateOptions = vatRateOptions(selectedProfileId, settings?.default_tax_rate);
+  const paymentMethodOptions = usePaymentMethodOptions();
   const fiscalProfileOptions = FISCAL_PROFILE_IDS.map((id) => ({
     value: id,
     label: tCommon(`fiscalProfiles.${id}`),
@@ -279,6 +284,8 @@ export function SettingsPage() {
           : DEFAULT_FISCAL_PROFILE,
         default_tax_rate: settings.default_tax_rate,
         default_payment_terms: settings.default_payment_terms,
+        // An unknown stored value falls back to cash rather than failing the form.
+        default_payment_method: toPaymentMethod(settings.default_payment_method) ?? "especes",
         invoice_prefix: settings.invoice_prefix,
         quote_prefix: settings.quote_prefix,
         delivery_note_prefix: settings.delivery_note_prefix ?? "DN-",
@@ -725,6 +732,14 @@ export function SettingsPage() {
                 {...register("default_payment_terms")}
                 error={errors.default_payment_terms?.message}
               />
+              <div>
+                <Select
+                  label={t("billing.defaultPaymentMethod")}
+                  options={paymentMethodOptions}
+                  {...register("default_payment_method")}
+                />
+                <p className="mt-1 text-xs text-(--color-text-secondary)">{t("billing.defaultPaymentMethodHint")}</p>
+              </div>
               <Input
                 label={t("billing.invoicePrefix")}
                 {...register("invoice_prefix")}

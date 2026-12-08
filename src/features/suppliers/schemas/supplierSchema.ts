@@ -13,6 +13,8 @@ export const createSupplierSchema = (t: (key: string) => string) => z.object({
   phone: z.string().nullable().optional(),
   address: z.string().nullable().optional(),
   notes: z.string().nullable().optional(),
+  // How the business usually pays this supplier; "" = no habit.
+  default_payment_method: z.string().nullable().optional(),
   // What stood between the business and the supplier before the app, entered
   // as an unsigned amount and a direction: a minus sign is easy to miss.
   opening_amount: z

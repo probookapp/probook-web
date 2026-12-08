@@ -130,6 +130,7 @@ export function SuppliersPage() {
       phone: data.phone || null,
       address: data.address || null,
       notes: data.notes || null,
+      default_payment_method: data.default_payment_method || null,
       opening_balance:
         (Number(data.opening_amount) || 0) * (data.opening_direction === "credit" ? -1 : 1),
     };

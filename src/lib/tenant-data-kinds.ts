@@ -21,6 +21,7 @@ const ACCOUNTING_KINDS = [
   "posClosures",
   "staffDebts",
   "staffRepayments",
+  "treasuryMovements",
   "subscriptionInvoices",
 ] as const;
 

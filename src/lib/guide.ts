@@ -130,7 +130,7 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
     source: "desktop/10-rapports",
     group: "manage",
     format: "landscape",
-    routes: ["reports"],
+    routes: ["reports", "treasury"],
   },
   {
     slug: "settings",

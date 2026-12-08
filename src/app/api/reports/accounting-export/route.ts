@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { num } from "@/lib/money";
 import { resolveDocumentDiscount } from "@/lib/document-totals";
 import { PAYABLE_PURCHASE_STATUSES } from "@/lib/purchase-status";
+import { reportRange } from "@/lib/report-range";
 
 /**
  * Accountant-friendly dataset for a period: sales, purchases, payments and
@@ -14,22 +15,10 @@ import { PAYABLE_PURCHASE_STATUSES } from "@/lib/purchase-status";
 export const GET = withAuth(async (req, { tenantId, session }) => {
   const denied = await requirePermission(session, "reports", "view");
   if (denied) return denied;
-  const { searchParams } = new URL(req.url);
-  const startDate = searchParams.get("startDate");
-  const endDate = searchParams.get("endDate");
+  const period = await reportRange(tenantId, req.url);
+  const range = period.dates;
 
-  const range: { gte: Date; lt: Date } =
-    startDate && endDate
-      ? {
-          gte: new Date(startDate),
-          lt: new Date(new Date(endDate).getTime() + 86400000), // include end date
-        }
-      : (() => {
-          const year = new Date().getFullYear();
-          return { gte: new Date(year, 0, 1), lt: new Date(year + 1, 0, 1) };
-        })();
-
-  const [settings, invoices, posTransactions, creditNotes, orders, payments, expenses] = await Promise.all([
+  const [settings, invoices, posTransactions, creditNotes, orders, payments, expenses, supplierPayments] = await Promise.all([
     prisma.companySettings.findFirst({ where: { tenantId } }),
     prisma.invoice.findMany({
       where: { tenantId, status: { not: "DRAFT" }, issueDate: range },
@@ -40,7 +29,9 @@ export const GET = withAuth(async (req, { tenantId, session }) => {
       orderBy: [{ issueDate: "asc" }, { invoiceNumber: "asc" }],
     }),
     prisma.posTransaction.findMany({
-      where: { tenantId, transactionDate: range, status: { not: "CANCELLED" } },
+      // By the business's local day, not the UTC one; a ticket turned into an
+      // invoice is that invoice's sale, already listed above.
+      where: { tenantId, transactionDate: period.instants, status: { not: "CANCELLED" }, invoiceId: null },
       include: { client: true },
       orderBy: [{ transactionDate: "asc" }],
     }),
@@ -66,6 +57,12 @@ export const GET = withAuth(async (req, { tenantId, session }) => {
     prisma.expense.findMany({
       where: { tenantId, date: range },
       orderBy: [{ date: "asc" }],
+    }),
+    // Money paid out to suppliers: in the cash journal and the FEC, so here too.
+    prisma.supplierPayment.findMany({
+      where: { tenantId, paymentDate: range },
+      include: { supplier: { select: { name: true } }, purchaseOrder: { select: { orderNumber: true } } },
+      orderBy: [{ paymentDate: "asc" }],
     }),
   ]);
 
@@ -109,7 +106,7 @@ export const GET = withAuth(async (req, { tenantId, session }) => {
       const ratio = txTotal > 0 ? txFinalAmount / txTotal : 1;
       const grossHt = num(tx.subtotal);
       return {
-        date: toDay(tx.transactionDate),
+        date: period.day(tx.transactionDate),
         number: tx.ticketNumber,
         party: tx.client?.name ?? "POS",
         grossHt: round2(grossHt),
@@ -147,6 +144,14 @@ export const GET = withAuth(async (req, { tenantId, session }) => {
   const paymentRows = payments.map((p) => ({
     date: toDay(p.paymentDate),
     number: p.invoice?.invoiceNumber ?? "",
+    amount: num(p.amount),
+    method: p.paymentMethod,
+  }));
+
+  const supplierPaymentRows = supplierPayments.map((p) => ({
+    date: toDay(p.paymentDate),
+    number: p.purchaseOrder?.orderNumber ?? "",
+    supplier: p.supplier.name,
     amount: num(p.amount),
     method: p.paymentMethod,
   }));
@@ -203,6 +208,17 @@ export const GET = withAuth(async (req, { tenantId, session }) => {
       vat: 0,
       ttc: p.amount,
     })),
+    ...supplierPaymentRows.map((p) => ({
+      date: p.date,
+      type: "supplierPayment",
+      document: p.number,
+      party: p.supplier,
+      grossHt: 0,
+      discount: 0,
+      ht: 0,
+      vat: 0,
+      ttc: p.amount,
+    })),
     ...expenseRows.map((e) => ({
       date: e.date,
       type: "expense",
@@ -221,6 +237,7 @@ export const GET = withAuth(async (req, { tenantId, session }) => {
     refunds,
     purchases,
     payments: paymentRows,
+    supplierPayments: supplierPaymentRows,
     expenses: expenseRows,
     journal,
   };

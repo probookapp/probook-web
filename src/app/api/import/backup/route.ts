@@ -210,9 +210,11 @@ export const POST = withAdmin(async (req: NextRequest, ctx) => {
       const userPermissions = list(src, "user_permissions");
       const staffDebts = list(src, "staff_debts");
       const staffRepayments = list(src, "staff_repayments");
+      const treasuryMovements = list(src, "treasury_movements");
 
       // ─── 1. Wipe tenant data (exact reverse of the create order below) ───
       // The till journal and its closures are left alone: see the header.
+      await tx.treasuryMovement.deleteMany({ where: { tenantId } });
       await tx.staffRepayment.deleteMany({ where: { tenantId } });
       await tx.staffDebt.deleteMany({ where: { tenantId } });
       await tx.reminder.deleteMany({ where: { tenantId } });
@@ -595,6 +597,7 @@ export const POST = withAdmin(async (req: NextRequest, ctx) => {
             legalForm: str(c, "legal_form"),
             activity: str(c, "activity"),
             notes: str(c, "notes"),
+            defaultPaymentMethod: str(c, "default_payment_method"),
             createdAt: reqDate(c, "created_at"),
           })),
         });
@@ -631,6 +634,7 @@ export const POST = withAdmin(async (req: NextRequest, ctx) => {
             address: str(s, "address"),
             notes: str(s, "notes"),
             openingBalance: num(s, "opening_balance", 0),
+            defaultPaymentMethod: str(s, "default_payment_method"),
             createdAt: reqDate(s, "created_at"),
           })),
         });
@@ -1326,6 +1330,8 @@ export const POST = withAdmin(async (req: NextRequest, ctx) => {
               amount: num(m, "amount", 0),
               reason: reqStr(m, "reason"),
               reference: str(m, "reference"),
+              // Older backups predate the field: the movement was keyed in.
+              source: str(m, "source") ?? "MANUAL",
               createdAt: reqDate(m, "created_at"),
             })),
           });
@@ -1380,6 +1386,34 @@ export const POST = withAdmin(async (req: NextRequest, ctx) => {
           });
           imported.staff_repayments = repayments.length;
         }
+      }
+
+      // ─── 17f. Owner's drawings and contributions ───
+      // A drawer movement the restore does not know only loses the link.
+      if (treasuryMovements.length) {
+        const [tenantUsers, tenantMovements] = await Promise.all([
+          tx.user.findMany({ where: { tenantId }, select: { id: true } }),
+          tx.posCashMovement.findMany({ where: { tenantId }, select: { id: true } }),
+        ]);
+        const userIds = new Set(tenantUsers.map((u) => u.id));
+        const movementIds = new Set(tenantMovements.map((m) => m.id));
+        const known = (set: Set<string>, id: string | null) => (id && set.has(id) ? id : null);
+        await tx.treasuryMovement.createMany({
+          data: treasuryMovements.map((m) => ({
+            id: idOf(m),
+            tenantId,
+            direction: reqStr(m, "direction"),
+            amount: num(m, "amount", 0),
+            date: reqDate(m, "date"),
+            reason: reqStr(m, "reason"),
+            method: reqStr(m, "method"),
+            notes: str(m, "notes"),
+            createdById: known(userIds, str(m, "created_by_id")),
+            posCashMovementId: known(movementIds, str(m, "pos_cash_movement_id")),
+            createdAt: reqDate(m, "created_at"),
+          })),
+        });
+        imported.treasury_movements = treasuryMovements.length;
       }
 
       // ─── 18. Stock levels ───
@@ -1562,6 +1596,7 @@ export const POST = withAdmin(async (req: NextRequest, ctx) => {
           logoPath: media(s, "logo_path", assets),
           defaultTaxRate: num(s, "default_tax_rate", 20),
           defaultPaymentTerms: int(s, "default_payment_terms", 30),
+          defaultPaymentMethod: str(s, "default_payment_method") ?? "especes",
           invoicePrefix: str(s, "invoice_prefix") ?? "INV-",
           quotePrefix: str(s, "quote_prefix") ?? "QT-",
           nextInvoiceNumber: int(s, "next_invoice_number", 1),

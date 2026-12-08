@@ -202,6 +202,7 @@ export const POST = withAuth(async (req, { tenantId, session }) => {
             amount: cashOut,
             reason: `Refund for ticket ${transaction.ticketNumber}`,
             reference: cn.creditNoteNumber,
+            source: "REFUND",
           },
         });
       }

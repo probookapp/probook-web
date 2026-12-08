@@ -57,7 +57,7 @@ test("Chapitre 10 — Piloter l'activité avec les rapports", async ({ page }) =
   );
   await tour.click(tour.button(t("reports:invoiceMargin.title")));
   await tour.say("En bas, les dépenses de la période sont déduites de la marge : le bénéfice net se lit en un seul endroit.");
-  await tour.point(page.getByText(t("reports:invoiceMargin.netProfit")).first());
+  await tour.point(page.getByText(t("reports:invoiceMargin.netProfit"), { exact: true }).first());
 
   // ─── trésorerie ───
   await tour.say(
@@ -66,6 +66,20 @@ test("Chapitre 10 — Piloter l'activité avec les rapports", async ({ page }) =
   await tour.click(tour.button(t("reports:cashJournal.title")));
   await tour.say("On indique une fois le solde de départ : ce qu'il y avait en caisse le jour où l'on commence.");
   await tour.point(tour.button(t("reports:cashJournal.setOpening")));
+  await tour.say(
+    "Sous chaque rapport, « Comment ce rapport est calculé » dit exactement ce qu'il compte : quelles pièces, à quelle date. C'est là que se comprend un écart entre deux onglets."
+  );
+  await tour.point(page.getByText(t("reports:about.toggle")).first());
+
+  // ─── prélèvements et apports ───
+  await tour.say(
+    "L'argent que le gérant retire pour lui, ou qu'il remet, n'est pas une dépense : il se saisit à part, avec son motif, et ne touche pas au bénéfice."
+  );
+  await tour.click(tour.button(t("reports:treasury.open")));
+  await expect(page).toHaveURL(/\/treasury/);
+  await tour.say("Chaque mouvement garde qui l'a saisi et pourquoi. Un retrait fait au tiroir pendant une session de caisse arrive ici tout seul.");
+  await tour.point(tour.button(t("reports:treasury.new")));
+  await tour.nav("/reports");
 
   // ─── impayés ───
   await tour.say("Les impayés, classés par ancienneté, pour savoir qui relancer.");

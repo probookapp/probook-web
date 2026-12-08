@@ -53,7 +53,8 @@
     "client": "Client",
     "revenueHt": "Revenue (excl. VAT)",
     "revenueTtc": "Revenue (incl. VAT)",
-    "invoiceCount": "Invoice Count"
+    "invoiceCount": "Invoice Count",
+    "counterSales": "Counter sales"
   },
   "productSales": {
     "title": "Product Sales",
@@ -73,7 +74,7 @@
   },
   "invoiceMargin": {
     "title": "Margin by invoice",
-    "hint": "Every invoice issued in the period: what it earned, what has been paid and what is still owed. The same period’s expenses are taken off at the bottom.",
+    "hint": "Each invoice issued over the period: what it earned, what was paid and what is still owed. Below, the till sales' margin is added and the period's expenses are taken off.",
     "invoice": "Invoice",
     "client": "Client",
     "date": "Date",
@@ -88,7 +89,8 @@
     "totalMargin": "Total margin",
     "expenses": "Expenses for the period",
     "netProfit": "Net profit",
-    "totalRemaining": "Still to collect"
+    "totalRemaining": "Still to collect",
+    "tillMargin": "Till margin"
   },
   "supplierSpend": {
     "title": "Supplier Spend",
@@ -208,7 +210,8 @@
       "purchase": "Purchase",
       "refund": "Credit note",
       "payment": "Payment",
-      "expense": "Expense"
+      "expense": "Expense",
+      "supplierPayment": "Supplier payment"
     },
     "truncatedNote": "Showing the first 100 of {{count}} entries. Export the CSV for the full journal.",
     "downloadFec": "FEC export",
@@ -228,7 +231,7 @@
   },
   "cashJournal": {
     "title": "Cash book",
-    "hint": "All the money that came in and went out over the period, by where it sits: cash, cheques or bank. Client payments, quote deposits and till sales come in; supplier payments and expenses go out.",
+    "hint": "All the money that came in and went out over the period, by where it sits: cash, cheques or bank. In: client payments, advances, till sales and cash put in, owner's contributions. Out: supplier payments, expenses, cash taken out and refunded at the till, owner's drawings.",
     "noOpening": "No opening balance is set: balances start from zero. Enter what you held in cash, in cheques and at the bank on the day you start.",
     "setOpening": "Set the opening balance",
     "editOpening": "Opening balance",
@@ -246,7 +249,7 @@
     "party": "Party",
     "method": "Method",
     "noMethod": "Not specified",
-    "unclassified": "Operations with no payment method, listed but not counted in the balances: {{count}} ({{amount}}).",
+    "unclassified": "{{count}} operation(s) recorded with no known payment method (\"Other\"), for {{amount}}: they count in no balance until they are given one.",
     "buckets": {
       "cash": "Cash",
       "cheque": "Cheques",
@@ -259,7 +262,73 @@
       "supplier_payment": "Supplier payment",
       "expense": "Expense",
       "staff_debt": "Shortage charged to staff",
-      "staff_repayment": "Staff repayment"
+      "staff_repayment": "Staff repayment",
+      "till_movement": "Till cash in/out",
+      "till_refund": "Till refund",
+      "owner_withdrawal": "Owner's drawing",
+      "owner_contribution": "Owner's contribution"
+    },
+    "reclassify": {
+      "open": "Sort them out",
+      "title": "Operations with no payment method",
+      "hint": "All dates. Choose the real method of each operation: it joins the cash, cheque or bank balance at once. Only the method changes; the amount and date stay the same.",
+      "pick": "Choose the method…",
+      "saved": "Payment method saved",
+      "empty": "Every operation has a payment method."
     }
+  },
+  "documentCounts": "Invoices · tickets · credit notes",
+  "treasury": {
+    "open": "Drawings and contributions",
+    "title": "Drawings and contributions",
+    "subtitle": "Money you take out of the business or put into it, apart from expenses.",
+    "new": "New movement",
+    "editTitle": "Edit movement",
+    "totalWithdrawn": "Taken out",
+    "totalContributed": "Put in",
+    "net": "Balance (put in − taken out)",
+    "notProfit": "These movements show in the cash journal but are never counted as expenses: they do not lower the profit.",
+    "listTitle": "Movements",
+    "empty": "No drawing or contribution over the period.",
+    "date": "Date",
+    "type": "Type",
+    "reason": "Reason",
+    "reasonPlaceholder": "E.g. personal withdrawal, loan repayment…",
+    "method": "Method",
+    "recordedBy": "Recorded by",
+    "amount": "Amount",
+    "notes": "Notes",
+    "withdrawal": "Drawing",
+    "contribution": "Contribution",
+    "withdrawalLong": "Drawing (money taken out of the business)",
+    "contributionLong": "Contribution (money put into the business)",
+    "fromTill": "Taken from the till — {{register}}",
+    "fromTillHint": "Taken from the drawer during a till session: only the reason and notes can be changed.",
+    "fromTillLocked": "This movement was made at the till: it cannot be deleted.",
+    "saved": "Movement saved",
+    "deleted": "Movement deleted",
+    "deleteTitle": "Delete movement",
+    "deleteConfirm": "Delete this movement? It will disappear from the cash journal."
+  },
+  "about": {
+    "toggle": "How this report is calculated",
+    "common": "Sales reports (revenue, product sales, margins, VAT) follow the documents' dates; the cash journal follows the date the money actually came in or went out. The same sale can therefore fall in two different periods depending on the tab. A draft invoice is counted in no sales.",
+    "pipeline": "Quotes, invoices and delivery notes of the period (document date), by status. \"To collect\": issued invoices not settled, less the payments received and credit notes issued by the end of the period.",
+    "revenue": "Issued or paid invoices (invoice date), till sales not cancelled (day of the sale) and issued credit notes (credit note date, taken off). Amounts after discounts. The last column gives the number of invoices · tickets · credit notes.",
+    "clients": "The same sales as revenue by period, grouped by client. Till tickets without a client are grouped under \"Counter sales\".",
+    "products": "The same sales as revenue by period, item by item: quantities and amounts after every discount, quantities returned on a credit note taken off. A pack counts as one item. Shipping is attached to no item.",
+    "profitMargin": "The same sales as product sales. The cost is the purchase price frozen at the sale; a credit note gives the cost back only when the goods came back into stock.",
+    "invoiceMargin": "Each invoice issued or paid in the period (invoice date), with all its payments and credit notes. The till margin adds the period's till sales. Net profit = invoice margin + till margin − the period's expenses. Owner's drawings and contributions never enter it.",
+    "cashJournal": "All the money that actually came in or went out, on the day it moved: client payments, advances (on a quote or on an invoice still in draft), till sales, cash put in, taken out and refunded at the till, supplier payments, expenses, staff debts, owner's drawings and contributions. Nothing before the declared start date counts. An operation with no known payment method (\"Other\") enters no balance: the \"Sort them out\" button lets you give it the right one. Till sales on credit are not listed, since no money moved.",
+    "supplierSpend": "Supplier orders received in full or in part (order date). An order paid in advance but not yet received is not here: it is an advance, shown in the cash journal.",
+    "outstanding": "Every issued invoice not settled, with no date filter: total incl. tax plus stamp duty, less payments and credit notes.",
+    "conversion": "The period's quotes (quote date) and what became of them.",
+    "posDaily": "A day's till tickets (local time), cancelled tickets excluded, with the day's cash taken out.",
+    "expenses": "The period's expenses, by month (expense date). Owner's drawings are not part of them.",
+    "expensesByCategory": "The period's expenses, by category. Owner's drawings are not part of them.",
+    "lowStock": "Items whose stock is below the alert threshold, today.",
+    "inventoryValuation": "Today's stock, valued at purchase price.",
+    "taxSummary": "VAT collected on issued invoices, till sales and credit notes (taken off); deductible VAT on received purchases. Amounts after discounts.",
+    "accountingExport": "Sales, credit notes, received purchases, client payments, supplier payments and expenses of the period, for your accountant."
   }
 }

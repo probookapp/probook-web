@@ -4,7 +4,9 @@ import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button, DateInput, Input, Select, Textarea, ModalFooter, useModalDirty } from "@/components/ui";
-import { EXPENSE_PAYMENT_METHODS, paymentMethodLabelKey } from "@/lib/payment-methods";
+import { resolvePaymentMethod } from "@/lib/payment-methods";
+import { usePaymentMethodOptions } from "@/hooks/usePaymentMethodOptions";
+import { useCompanySettings } from "@/features/settings/hooks/useSettings";
 import { createExpenseSchema, type ExpenseFormData } from "../schemas/expenseSchema";
 import { formatDateISO, toDateInput } from "@/lib/utils";
 import { expenseCategoryApi } from "@/lib/api";
@@ -25,6 +27,7 @@ export function ExpenseForm({ expense, onSubmit, onCancel, isLoading }: ExpenseF
   const { t: tCommon } = useTranslation("common");
   const { isDemoMode } = useDemoMode();
   const expenseSchema = createExpenseSchema(t);
+  const { data: settings } = useCompanySettings();
   const {
     register,
     control,
@@ -39,15 +42,19 @@ export function ExpenseForm({ expense, onSubmit, onCancel, isLoading }: ExpenseF
       date: toDateInput(expense?.date) || formatDateISO(new Date()),
       notes: expense?.notes ?? "",
       category_name: expense?.category?.name ?? "",
-      // A new expense is paid in cash unless said otherwise — the common case
-      // for a shop. An older one keeps "not specified" until someone says.
-      payment_method: expense ? expense.payment_method ?? "" : "especes",
+      // A new expense starts on the business's usual method (cash unless the
+      // settings say otherwise). An older one keeps "not specified" until
+      // someone says.
+      payment_method: expense ? expense.payment_method ?? "" : resolvePaymentMethod(settings?.default_payment_method),
     },
   });
 
+  // No "autre" for a new choice: no treasury balance would count it. An old
+  // expense that says "autre" keeps it listed until someone corrects it.
+  const paymentMethodOptions = usePaymentMethodOptions({ current: expense?.payment_method });
   const methodOptions = [
     ...(expense && !expense.payment_method ? [{ value: "", label: t("fields.paymentMethodUnknown") }] : []),
-    ...EXPENSE_PAYMENT_METHODS.map((m) => ({ value: m, label: tCommon(paymentMethodLabelKey(m)) })),
+    ...paymentMethodOptions,
   ];
 
   const { data: categories } = useQuery({

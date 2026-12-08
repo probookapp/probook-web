@@ -7,6 +7,8 @@ import { formatDateISO } from "@/lib/utils";
 import { stampDutyApplies } from "@/lib/stamp-duty";
 import { isCheque } from "@/lib/cheque-mentions";
 import { useCompanySettings } from "@/features/settings/hooks/useSettings";
+import { resolvePaymentMethod } from "@/lib/payment-methods";
+import { usePaymentMethodOptions } from "@/hooks/usePaymentMethodOptions";
 
 export type PaymentFormData = {
   amount: number;
@@ -24,6 +26,12 @@ interface PaymentFormProps {
   onSubmit: (data: PaymentFormData) => void;
   onCancel: () => void;
   isLoading?: boolean;
+  /**
+   * Methods to start on, most specific first — the invoice's own mention, then
+   * how its client usually pays. The business's habit comes after them. The
+   * user can always pick another one for this payment.
+   */
+  preferredMethods?: (string | null | undefined)[];
 }
 
 export function PaymentForm({
@@ -31,6 +39,7 @@ export function PaymentForm({
   onSubmit,
   onCancel,
   isLoading,
+  preferredMethods = [],
 }: PaymentFormProps) {
   const { t } = useTranslation("common");
   const { data: settings } = useCompanySettings();
@@ -70,15 +79,8 @@ export function PaymentForm({
       }
     });
 
-  const paymentMethodOptions = [
-    { value: "", label: t("payments.selectMethod") },
-    { value: "virement", label: t("payments.methods.transfer") },
-    { value: "cheque", label: t("payments.methods.check") },
-    { value: "carte", label: t("payments.methods.card") },
-    { value: "especes", label: t("payments.methods.cash") },
-    { value: "prelevement", label: t("payments.methods.directDebit") },
-    { value: "autre", label: t("payments.methods.other") },
-  ];
+  // No "autre": a payment of unknown method lands in no treasury balance.
+  const paymentMethodOptions = usePaymentMethodOptions({ placeholder: t("payments.selectMethod") });
 
   const {
     register,
@@ -90,7 +92,7 @@ export function PaymentForm({
     defaultValues: {
       amount: maxAmount || 0,
       payment_date: formatDateISO(new Date()),
-      payment_method: "",
+      payment_method: resolvePaymentMethod(...preferredMethods, settings?.default_payment_method),
       reference: "",
       cheque_date: "",
       cheque_number: "",

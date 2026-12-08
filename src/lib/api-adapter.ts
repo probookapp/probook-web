@@ -744,6 +744,8 @@ const COMMAND_MAP: Record<string, EndpointDef> = {
       return q;
     },
   },
+  get_unclassified_operations: { method: "GET", path: "/api/reports/cash-journal/unclassified" },
+  reclassify_operation: { method: "PUT", path: "/api/reports/cash-journal/unclassified", body: (a) => a.input },
   update_cash_journal_opening: {
     method: "PUT",
     path: "/api/settings/cash-journal",
@@ -915,6 +917,20 @@ const COMMAND_MAP: Record<string, EndpointDef> = {
   },
   unsettle_pos_shortage: { method: "DELETE", path: (a) => `/api/pos/sessions/${a.sessionId}/shortage` },
   get_staff_balances: { method: "GET", path: "/api/pos/staff-balances" },
+  // The owner's drawings and contributions (admin only).
+  get_treasury_movements: {
+    method: "GET",
+    path: "/api/treasury-movements",
+    query: (a) => {
+      const q: Record<string, string> = {};
+      if (a.startDate) q.startDate = String(a.startDate);
+      if (a.endDate) q.endDate = String(a.endDate);
+      return q;
+    },
+  },
+  create_treasury_movement: { method: "POST", path: "/api/treasury-movements", body: (a) => a.input },
+  update_treasury_movement: { method: "PUT", path: (a) => `/api/treasury-movements/${a.id}`, body: (a) => a.input },
+  delete_treasury_movement: { method: "DELETE", path: (a) => `/api/treasury-movements/${a.id}` },
   get_staff_ledger: { method: "GET", path: (a) => `/api/pos/staff-balances/${a.userId}` },
   create_staff_repayment: { method: "POST", path: "/api/pos/staff-repayments", body: (a) => a.input },
   delete_staff_repayment: { method: "DELETE", path: (a) => `/api/pos/staff-repayments/${a.id}` },

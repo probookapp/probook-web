@@ -106,7 +106,7 @@ test.describe("New reports tabs", () => {
     await gotoReports(page);
     await openTab(page, "Margin by invoice");
     await expect(page.getByText(String(inv.body.invoice_number)).first()).toBeVisible();
-    await expect(page.getByText("Net profit")).toBeVisible();
+    await expect(page.getByText("Net profit", { exact: true })).toBeVisible();
   });
 
   test("Hidden report tabs leave the bar and come back", async ({ page }) => {

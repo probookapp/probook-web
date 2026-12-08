@@ -10,6 +10,7 @@ import {
 } from "../hooks/usePosTransaction";
 import { useDemoMode } from "@/components/providers/DemoModeProvider";
 import { toast } from "@/stores/useToastStore";
+import { useAuthStore } from "@/stores/useAuthStore";
 import type { CashMovementType } from "@/types";
 
 const formatAmount = formatCurrency;
@@ -46,6 +47,10 @@ function CashMovementForm({
   const [movementType, setMovementType] = useState<CashMovementType>("IN");
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
+  // The owner taking cash for themself (or putting some in): recorded in the
+  // treasury too, apart from expenses, so it never lowers the profit.
+  const isAdmin = useAuthStore((s) => s.currentUser?.role === "admin");
+  const [owner, setOwner] = useState(false);
 
   const createMovement = useCreateCashMovement();
   const { data: movements, isLoading: movementsLoading } =
@@ -65,9 +70,11 @@ function CashMovementForm({
         movement_type: movementType,
         amount: parsedAmount,
         reason: reason.trim(),
+        ...(isAdmin && owner ? { owner: true } : {}),
       });
       setAmount("");
       setReason("");
+      setOwner(false);
       toast.success(t("cashMovementCreated"));
     } catch {
       toast.error(t("errors.cashMovementFailed"));
@@ -157,6 +164,23 @@ function CashMovementForm({
           onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
         />
       </div>
+
+      {isAdmin && (
+        <label className="flex items-start gap-2 text-sm cursor-pointer">
+          <input
+            type="checkbox"
+            checked={owner}
+            onChange={(e) => setOwner(e.target.checked)}
+            className="mt-0.5 rounded"
+          />
+          <span className="min-w-0">
+            <span className="font-medium">
+              {movementType === "OUT" ? t("ownerWithdrawal") : t("ownerContribution")}
+            </span>
+            <span className="block text-(--color-text-secondary)">{t("ownerMovementHint")}</span>
+          </span>
+        </label>
+      )}
 
       {/* Submit. In the body, not the footer: adding a movement keeps the
           dialog open for the next one, the footer only closes it. */}

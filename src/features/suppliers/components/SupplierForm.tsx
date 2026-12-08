@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Button, Input, Select, Textarea, ModalFooter, useModalDirty } from "@/components/ui";
 import { createSupplierSchema, type SupplierFormData } from "../schemas/supplierSchema";
 import type { Supplier } from "@/types";
+import { usePaymentMethodOptions } from "@/hooks/usePaymentMethodOptions";
 
 interface SupplierFormProps {
   supplier?: Supplier;
@@ -16,6 +17,10 @@ export function SupplierForm({ supplier, onSubmit, onCancel, isLoading }: Suppli
   const { t } = useTranslation("suppliers");
   const { t: tCommon } = useTranslation("common");
   const supplierSchema = createSupplierSchema(t);
+  const paymentMethodOptions = usePaymentMethodOptions({
+    placeholder: t("fields.noDefaultPaymentMethod"),
+    current: supplier?.default_payment_method,
+  });
   const {
     register,
     handleSubmit,
@@ -28,6 +33,7 @@ export function SupplierForm({ supplier, onSubmit, onCancel, isLoading }: Suppli
       phone: supplier?.phone ?? "",
       address: supplier?.address ?? "",
       notes: supplier?.notes ?? "",
+      default_payment_method: supplier?.default_payment_method ?? "",
       opening_amount: supplier?.opening_balance ? String(Math.abs(supplier.opening_balance)) : "",
       opening_direction: (supplier?.opening_balance ?? 0) < 0 ? "credit" : "owe",
     },
@@ -89,6 +95,15 @@ export function SupplierForm({ supplier, onSubmit, onCancel, isLoading }: Suppli
           />
         </div>
         <p className="mt-1 text-xs text-(--color-text-secondary)">{t("fields.openingBalanceHint")}</p>
+      </div>
+
+      <div>
+        <Select
+          label={t("fields.defaultPaymentMethod")}
+          options={paymentMethodOptions}
+          {...register("default_payment_method")}
+        />
+        <p className="mt-1 text-xs text-(--color-text-secondary)">{t("fields.defaultPaymentMethodHint")}</p>
       </div>
 
       <Textarea

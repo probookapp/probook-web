@@ -156,6 +156,7 @@ export function QuoteDepositsCard({ quote }: { quote: Quote }) {
           onSubmit={handleAdd}
           onCancel={() => setShowAdd(false)}
           isLoading={createDeposit.isPending}
+          preferredMethods={[quote.client?.default_payment_method]}
         />
       </Modal>
 

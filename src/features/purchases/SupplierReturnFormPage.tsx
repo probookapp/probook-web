@@ -424,7 +424,7 @@ export function SupplierReturnFormPage() {
                             type="number"
                             min="0"
                             max="100"
-                            step="0.01"
+                            step="any"
                             value={line.tax_rate}
                             onChange={(e) => updateFree(line.key, { tax_rate: e.target.value })}
                             autoComplete="off"

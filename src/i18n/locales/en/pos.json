@@ -285,5 +285,8 @@
     "notes": "Note (optional)",
     "saveRepayment": "Save",
     "repaymentSaved": "Repayment recorded."
-  }
+  },
+  "ownerWithdrawal": "Owner's drawing",
+  "ownerContribution": "Owner's contribution",
+  "ownerMovementHint": "Recorded in the cash journal, never as an expense: it does not lower the profit."
 }

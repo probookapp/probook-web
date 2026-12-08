@@ -100,8 +100,9 @@ export function useMarkInvoicePaid() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (id: string) => invoiceApi.markAsPaid(id),
-    onSuccess: (_, id) => {
+    mutationFn: ({ id, paymentMethod }: { id: string; paymentMethod?: string }) =>
+      invoiceApi.markAsPaid(id, paymentMethod),
+    onSuccess: (_, { id }) => {
       queryClient.invalidateQueries({ queryKey: ["invoices"] });
       queryClient.invalidateQueries({ queryKey: ["invoices", id] });
       queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });

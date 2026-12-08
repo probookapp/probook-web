@@ -529,7 +529,7 @@ export function PurchaseFormPage() {
                         type="number"
                         min="0"
                         max="100"
-                        step="0.01"
+                        step="any"
                         autoComplete="off"
                         {...register(`lines.${index}.tax_rate`, {
                           valueAsNumber: true,

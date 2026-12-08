@@ -39,8 +39,8 @@ export function PaymentsList({ invoice }: PaymentsListProps) {
   const totalPaid = invoice.payments?.reduce((sum, p) => sum + p.amount, 0) || 0;
   const remaining = amountOwed - totalPaid;
 
-  // One reading of every vocabulary: "mark as paid" records "other", older
-  // rows say "transfer", and they used to print the raw value.
+  // One reading of every vocabulary: "mark as paid" used to record "other",
+  // older rows say "transfer", and they used to print the raw value.
   const getPaymentMethodLabel = (method: string) => t(paymentMethodLabelKey(method));
 
   const handleAddPayment = async (data: PaymentFormData) => {
@@ -178,6 +178,7 @@ export function PaymentsList({ invoice }: PaymentsListProps) {
           onSubmit={handleAddPayment}
           onCancel={() => setShowAddModal(false)}
           isLoading={createPayment.isPending}
+          preferredMethods={[invoice.payment_method, invoice.client?.default_payment_method]}
         />
       </Modal>
 

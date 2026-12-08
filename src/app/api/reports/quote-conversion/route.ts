@@ -3,24 +3,16 @@ import { withAuth, toSnakeCase } from "@/lib/api-utils";
 import { requirePermission } from "@/lib/permissions-server";
 import { prisma } from "@/lib/db";
 import { num } from "@/lib/money";
+import { reportRange } from "@/lib/report-range";
 
 export const GET = withAuth(async (req, { tenantId, session }) => {
   const denied = await requirePermission(session, "reports", "view");
   if (denied) return denied;
-  const { searchParams } = new URL(req.url);
-  const startDate = searchParams.get("startDate");
-  const endDate = searchParams.get("endDate");
-
-  const dateFilter: { createdAt?: { gte: Date; lt: Date } } = {};
-  if (startDate && endDate) {
-    dateFilter.createdAt = {
-      gte: new Date(startDate),
-      lt: new Date(new Date(endDate).getTime() + 86400000),
-    };
-  }
-
+  // By the quote's own date, as in the pipeline: the day it was keyed in could
+  // put the same quote in another period than the one it says.
+  const range = await reportRange(tenantId, req.url);
   const quotes = await prisma.quote.findMany({
-    where: { tenantId, ...dateFilter },
+    where: { tenantId, issueDate: range.dates },
   });
 
   const totalQuotes = quotes.length;

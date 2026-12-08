@@ -125,6 +125,44 @@ test.describe("Cash journal and deposits", () => {
     expect(j.rows.map((r) => r.kind).sort()).toEqual(["expense", "supplier_payment"]);
   });
 
+  test("an operation recorded as \"autre\" can be given its real method", async ({ page }) => {
+    const expense = await apiPost(page, "/api/expenses", {
+      name: "Unknown method",
+      amount: 80,
+      date: today(),
+      payment_method: "autre",
+    });
+    expect(expense.status).toBe(200);
+    const expenseId = expense.body.id as string;
+
+    // Listed, whatever the period, and in no balance.
+    const before = await apiGet(page, "/api/reports/cash-journal/unclassified");
+    expect(before.status).toBe(200);
+    const listed = before.body as unknown as Array<{ kind: string; id: string; amount: number }>;
+    expect(listed.find((o) => o.id === expenseId)).toMatchObject({ kind: "expense", amount: -80 });
+    expect((await journal(page)).buckets.cheque.out).toBe(0);
+
+    // A method outside the list is refused; a real one places it.
+    const refused = await apiPut(page, "/api/reports/cash-journal/unclassified", {
+      kind: "expense",
+      id: expenseId,
+      method: "autre",
+    });
+    expect(refused.status).toBe(400);
+    const fixed = await apiPut(page, "/api/reports/cash-journal/unclassified", {
+      kind: "expense",
+      id: expenseId,
+      method: "cheque",
+    });
+    expect(fixed.status).toBe(200);
+
+    const after = await apiGet(page, "/api/reports/cash-journal/unclassified");
+    expect((after.body as unknown as Array<{ id: string }>).some((o) => o.id === expenseId)).toBe(false);
+    const j = await journal(page);
+    expect(j.buckets.cheque.out).toBe(80);
+    expect(j.rows.find((r) => r.reference === "Unknown method")?.bucket).toBe("cheque");
+  });
+
   test("the Cash book tab shows the balances", async ({ page }) => {
     await apiPut(page, "/api/settings/cash-journal", { start: today(), cash: 2500, cheque: 0, bank: 0 });
     await page.goto("/en/reports");

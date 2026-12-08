@@ -91,8 +91,14 @@ export function formatReceiptDateTime(date: string | number | Date): string {
   return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+/**
+ * The calendar day a moment falls on where the user is, as YYYY-MM-DD.
+ * Local, not UTC: "today" filled into a form between midnight and 1 am in
+ * Algiers (2 am in Paris in summer) used to be yesterday.
+ */
 export function formatDateISO(date: Date): string {
-  return date.toISOString().split("T")[0];
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
 /**

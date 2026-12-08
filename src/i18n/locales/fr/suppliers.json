@@ -20,7 +20,10 @@
     "balance": "Solde",
     "openingBalance": "Solde initial",
     "openingBalanceHint": "Ce qui restait entre vous et ce fournisseur avant d'utiliser l'application.",
-    "openingDirection": "Sens du solde initial"
+    "openingDirection": "Sens du solde initial",
+    "defaultPaymentMethod": "Mode de paiement habituel",
+    "defaultPaymentMethodHint": "Proposé par défaut pour vos paiements à ce fournisseur ; chaque paiement peut en indiquer un autre.",
+    "noDefaultPaymentMethod": "Aucun (celui de l'entreprise)"
   },
   "products": {
     "title": "Produits liés",

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { CashJournalOpeningInput } from "@/types";
+import type { CashJournalOpeningInput, UnclassifiedOperation } from "@/types";
 import { reportApi, posApi } from "@/lib/api";
 import { useDemoMode } from "@/components/providers/DemoModeProvider";
 import {
@@ -144,6 +144,33 @@ export function useUpdateCashJournalOpening() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["reports", "cash-journal"] });
       queryClient.invalidateQueries({ queryKey: ["company-settings"] });
+    },
+  });
+}
+
+/** Operations of any date whose method places them in no balance. */
+export function useUnclassifiedOperations(enabled = true) {
+  const { isDemoMode } = useDemoMode();
+  return useQuery({
+    queryKey: ["reports", "cash-journal", "unclassified", { demo: isDemoMode }],
+    queryFn: isDemoMode ? () => [] as UnclassifiedOperation[] : () => reportApi.getUnclassifiedOperations(),
+    staleTime: isDemoMode ? Infinity : undefined,
+    enabled,
+  });
+}
+
+export function useReclassifyOperation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { kind: UnclassifiedOperation["kind"]; id: string; method: string }) =>
+      reportApi.reclassifyOperation(input),
+    onSuccess: () => {
+      // The journal, its list of strays, and every screen showing the payment.
+      queryClient.invalidateQueries({ queryKey: ["reports"] });
+      queryClient.invalidateQueries({ queryKey: ["invoices"] });
+      queryClient.invalidateQueries({ queryKey: ["payments"] });
+      queryClient.invalidateQueries({ queryKey: ["expenses"] });
+      queryClient.invalidateQueries({ queryKey: ["suppliers"] });
     },
   });
 }

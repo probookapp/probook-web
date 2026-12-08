@@ -42,6 +42,7 @@ model Tenant {
   payments             Payment[]
   deliveryNotes        DeliveryNote[]
   expenses             Expense[]
+  treasuryMovements    TreasuryMovement[]
   expenseCategories    ExpenseCategory[]
   suppliers            Supplier[]
   productSuppliers     ProductSupplier[]
@@ -112,6 +113,7 @@ model User {
   totpSecret              TotpSecret?
   backupCodes             BackupCode[]
   expensesRecorded        Expense[]                @relation("ExpenseAuthor")
+  treasuryMovementsRecorded TreasuryMovement[]     @relation("TreasuryMovementAuthor")
   staffDebts              StaffDebt[]              @relation("StaffDebtOwer")
   staffDebtsRecorded      StaffDebt[]              @relation("StaffDebtAuthor")
   staffRepayments         StaffRepayment[]         @relation("StaffRepaymentPayer")
@@ -267,6 +269,10 @@ model Client {
   legalForm  String?  @map("legal_form")
   activity   String?
   notes      String?
+  // How this client usually pays (src/lib/payment-methods.ts PAYMENT_METHODS):
+  // the method a payment starts on, and the one "mark as paid" records when
+  // nobody picked one. Every payment can still say otherwise.
+  defaultPaymentMethod String? @map("default_payment_method")
   createdAt  DateTime @default(now()) @map("created_at")
   updatedAt  DateTime @updatedAt @map("updated_at")
 
@@ -830,6 +836,10 @@ model CompanySettings {
   logoPath               String?   @map("logo_path")
   defaultTaxRate         Float     @default(19.0) @map("default_tax_rate")
   defaultPaymentTerms    Int       @default(30) @map("default_payment_terms")
+  // The payment method used when neither the document nor its client or
+  // supplier names one (src/lib/payment-methods.ts). Never "autre": a payment
+  // of unknown method lands in no cash-journal balance.
+  defaultPaymentMethod   String    @default("especes") @map("default_payment_method")
   invoicePrefix          String    @default("INV-") @map("invoice_prefix")
   quotePrefix            String    @default("QT-") @map("quote_prefix")
   nextInvoiceNumber      Int       @default(1) @map("next_invoice_number")
@@ -885,6 +895,39 @@ model CompanySettings {
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@map("company_settings")
+}
+
+// ========== Treasury movements ==========
+
+/// Money the owner takes out of the business (a drawing, "prélèvement") or puts
+/// into it (a contribution, "apport"). It moves the cash journal like any other
+/// sum, but it is neither an expense nor a sale, so no profit figure reads it.
+/// Recorded by an admin only.
+model TreasuryMovement {
+  id                String   @id @default(uuid())
+  tenantId          String   @map("tenant_id")
+  /// OUT: taken out of the business; IN: put into it.
+  direction         String
+  amount            Decimal  @db.Decimal(16, 3)
+  date              DateTime @db.Date
+  /// Why: required, it is the whole point of the record.
+  reason            String
+  /// src/lib/payment-methods.ts PAYMENT_METHODS: where the money left from.
+  method            String
+  notes             String?
+  createdById       String?  @map("created_by_id")
+  /// Set when the cash came out of (or went into) a till drawer during a
+  /// session: that drawer movement keeps the expected cash right at closing.
+  posCashMovementId String?  @unique @map("pos_cash_movement_id")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  tenant          Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  createdBy       User?            @relation("TreasuryMovementAuthor", fields: [createdById], references: [id], onDelete: SetNull)
+  posCashMovement PosCashMovement? @relation(fields: [posCashMovementId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, date])
+  @@map("treasury_movements")
 }
 
 // ========== Expenses ==========
@@ -953,6 +996,9 @@ model Supplier {
   // What stood between the business and this supplier before the app: positive
   // when the business owed them, negative when the supplier owed the business.
   openingBalance Decimal  @default(0) @map("opening_balance") @db.Decimal(16, 3)
+  // How the business usually pays this supplier, in the same vocabulary as a
+  // client's (src/lib/payment-methods.ts PAYMENT_METHODS).
+  defaultPaymentMethod String? @map("default_payment_method")
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
 
@@ -1397,11 +1443,18 @@ model PosCashMovement {
   amount       Decimal  @db.Decimal(16, 3)
   reason       String
   reference    String?
+  /// What moved the cash (src/lib/pos-cash-movements.ts CASH_MOVEMENT_SOURCES):
+  /// MANUAL (keyed in at the till), REFUND, CANCEL (a ticket handed back),
+  /// PURCHASE (a supplier paid from the drawer — its SupplierPayment carries it
+  /// in the cash journal) or OWNER (the owner's drawing, carried by its
+  /// TreasuryMovement). Decides which of them the cash journal reads.
+  source       String   @default("MANUAL")
   createdAt    DateTime @default(now()) @map("created_at")
 
-  tenant  Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  session PosSession @relation(fields: [sessionId], references: [id])
-  user    User       @relation(fields: [userId], references: [id])
+  tenant           Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  session          PosSession        @relation(fields: [sessionId], references: [id])
+  user             User              @relation(fields: [userId], references: [id])
+  treasuryMovement TreasuryMovement?
 
   @@index([tenantId])
   @@index([sessionId])

@@ -81,12 +81,14 @@ describe("generateInvoiceNumber", () => {
 
 describe("formatDateISO", () => {
   it("formats a date to YYYY-MM-DD", () => {
-    const d = new Date("2024-03-15T10:30:00Z");
+    const d = new Date(2024, 2, 15, 10, 30);
     expect(formatDateISO(d)).toBe("2024-03-15");
   });
 
-  it("handles start of year", () => {
-    const d = new Date("2025-01-01T00:00:00Z");
+  it("reads the local day, not the UTC one", () => {
+    // Just after local midnight on New Year's Day: in UTC+1 that is still
+    // the 31st of December, which is what the form used to be filled with.
+    const d = new Date(2025, 0, 1, 0, 30);
     expect(formatDateISO(d)).toBe("2025-01-01");
   });
 });

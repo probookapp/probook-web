@@ -34,7 +34,9 @@
     "invoicePrefix": "Invoice Prefix",
     "quotePrefix": "Quote Prefix",
     "currency": "Currency",
-    "deliveryNotePrefix": "Delivery Note Prefix"
+    "deliveryNotePrefix": "Delivery Note Prefix",
+    "defaultPaymentMethod": "Default payment method",
+    "defaultPaymentMethodHint": "Used when neither the document nor the client or supplier names one (for example with \"Mark as paid\")."
   },
   "numbering": {
     "title": "Document Numbering",

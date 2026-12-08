@@ -314,5 +314,8 @@
   "Payée à la livraison, la marchandise se règle ici : en espèces, par chèque ou par virement, sans passer par la caisse. Celle-ci sera réglée plus tard.": "البضاعة المدفوعة عند التسليم تُسدَّد هنا: نقدًا أو بشيك أو بتحويل، دون المرور بالصندوق. هذه الطلبية ستُسدَّد لاحقًا.",
   "Le mode de paiement dit d'où sort l'argent : le loyer part par virement.": "طريقة الدفع تبيّن من أين يخرج المال: الإيجار يُدفع بتحويل.",
   "La trésorerie rassemble l'argent qui entre et qui sort : versements, acomptes, achats payés, dépenses. Elle donne ce qu'il y a en espèces, en chèques et en banque.": "تجمع الخزينة المال الداخل والخارج: الدفعات والتسبيقات والمشتريات المدفوعة والمصاريف. وتبيّن ما هو متوفر نقدًا وشيكات وفي البنك.",
-  "On indique une fois le solde de départ : ce qu'il y avait en caisse le jour où l'on commence.": "يُدخل الرصيد الافتتاحي مرة واحدة: ما كان في الصندوق يوم البدء."
+  "On indique une fois le solde de départ : ce qu'il y avait en caisse le jour où l'on commence.": "يُدخل الرصيد الافتتاحي مرة واحدة: ما كان في الصندوق يوم البدء.",
+  "Sous chaque rapport, « Comment ce rapport est calculé » dit exactement ce qu'il compte : quelles pièces, à quelle date. C'est là que se comprend un écart entre deux onglets.": "تحت كل تقرير، «كيف يُحسب هذا التقرير» يبيّن بالضبط ما يحسبه: أي مستندات وبأي تاريخ. هناك يُفهم الفرق بين تبويبين.",
+  "L'argent que le gérant retire pour lui, ou qu'il remet, n'est pas une dépense : il se saisit à part, avec son motif, et ne touche pas au bénéfice.": "المال الذي يسحبه المسير لنفسه أو يعيده ليس مصروفًا: يُسجَّل على حدة مع سببه، ولا يمس الربح.",
+  "Chaque mouvement garde qui l'a saisi et pourquoi. Un retrait fait au tiroir pendant une session de caisse arrive ici tout seul.": "كل حركة تحفظ من سجّلها ولماذا. السحب من الدرج خلال جلسة صندوق يصل إلى هنا تلقائيًا."
 }

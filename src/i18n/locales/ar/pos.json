@@ -285,5 +285,8 @@
     "notes": "ملاحظة (اختيارية)",
     "saveRepayment": "حفظ",
     "repaymentSaved": "تم تسجيل التسديد."
-  }
+  },
+  "ownerWithdrawal": "سحب المسير",
+  "ownerContribution": "مساهمة المسير",
+  "ownerMovementHint": "يُسجَّل في الخزينة وليس كمصروف: لا ينقص من الربح."
 }

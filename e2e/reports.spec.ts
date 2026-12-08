@@ -98,7 +98,8 @@ test.describe("Reports", () => {
       });
     }
 
-    const report = await apiGet(page, "/api/reports/quote-conversion");
+    // Like every report, an unbounded call covers this year only.
+    const report = await apiGet(page, "/api/reports/quote-conversion?startDate=2024-01-01&endDate=2024-12-31");
     expect(report.status).toBe(200);
     expect(report.body.total_quotes).toBeGreaterThanOrEqual(3);
     expect(report.body.conversion_rate).toBeDefined();

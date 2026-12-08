@@ -348,6 +348,7 @@ export function SupplierCredits({ supplier }: SupplierCreditsProps) {
         onClose={() => setIsPaymentModalOpen(false)}
         supplierId={supplier.id}
         unpaidOrders={unpaidOrders}
+        supplierDefaultMethod={supplier.default_payment_method}
       />
       <SupplierAdjustmentModal
         open={isAdjustmentOpen}

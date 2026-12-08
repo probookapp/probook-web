@@ -3,6 +3,7 @@ import { withAuth, toSnakeCase } from "@/lib/api-utils";
 import { requirePermission } from "@/lib/permissions-server";
 import { prisma } from "@/lib/db";
 import { num } from "@/lib/money";
+import { reportRange } from "@/lib/report-range";
 import {
   QUOTE_STATUSES,
   INVOICE_STATUSES,
@@ -41,22 +42,9 @@ function bucketsFor(
 export const GET = withAuth(async (req, { tenantId, session }) => {
   const denied = await requirePermission(session, "reports", "view");
   if (denied) return denied;
-  const { searchParams } = new URL(req.url);
-  const startDate = searchParams.get("startDate");
-  const endDate = searchParams.get("endDate");
+  const range = (await reportRange(tenantId, req.url)).dates;
 
-  const range: { gte: Date; lt: Date } =
-    startDate && endDate
-      ? {
-          gte: new Date(startDate),
-          lt: new Date(new Date(endDate).getTime() + 86400000), // include end date
-        }
-      : (() => {
-          const year = new Date().getFullYear();
-          return { gte: new Date(year, 0, 1), lt: new Date(year + 1, 0, 1) };
-        })();
-
-  const [quoteRows, invoiceRows, deliveryRows, openQuotes, unpaidInvoices, paymentsByInvoice] =
+  const [quoteRows, invoiceRows, deliveryRows, openQuotes, unpaidInvoices, paymentsByInvoice, creditsByInvoice] =
     await Promise.all([
       prisma.quote.groupBy({
         by: ["status"],
@@ -102,7 +90,14 @@ export const GET = withAuth(async (req, { tenantId, session }) => {
         where: { tenantId, paymentDate: { lt: range.lt } },
         _sum: { amount: true },
       }),
+      // Credit notes issued by the end of the period lower what is still owed.
+      prisma.creditNote.groupBy({
+        by: ["invoiceId"],
+        where: { tenantId, status: "ISSUED", invoiceId: { not: null }, issueDate: { lt: range.lt } },
+        _sum: { total: true },
+      }),
     ]);
+  const creditedByInvoice = new Map(creditsByInvoice.map((c) => [c.invoiceId, num(c._sum.total)]));
 
   const paidByInvoice = new Map(
     paymentsByInvoice.map((p) => [p.invoiceId, num(p._sum.amount)])
@@ -120,7 +115,7 @@ export const GET = withAuth(async (req, { tenantId, session }) => {
   const awaitingPayment = unpaidInvoices
     .map((inv) => {
       // What the client owes: the TTC total plus the stamp duty, as on the invoice page.
-      const total = num(inv.total) + num(inv.stampDuty);
+      const total = num(inv.total) + num(inv.stampDuty) - (creditedByInvoice.get(inv.id) ?? 0);
       const paid = paidByInvoice.get(inv.id) ?? 0;
       const due = inv.dueDate;
       return {
@@ -136,7 +131,7 @@ export const GET = withAuth(async (req, { tenantId, session }) => {
       };
     })
     // A fully-paid invoice that was never marked PAID isn't outstanding.
-    .filter((row) => row.remaining > 0);
+    .filter((row) => row.remaining > 0.005);
 
   const sum = (rows: { amount: number }[]) => rows.reduce((s, r) => s + r.amount, 0);
 

@@ -53,7 +53,8 @@
     "client": "Client",
     "revenueHt": "CA HT",
     "revenueTtc": "CA TTC",
-    "invoiceCount": "Nombre de factures"
+    "invoiceCount": "Nombre de factures",
+    "counterSales": "Ventes comptoir"
   },
   "productSales": {
     "title": "Ventes par produit",
@@ -73,7 +74,7 @@
   },
   "invoiceMargin": {
     "title": "Marge par facture",
-    "hint": "Chaque facture émise sur la période : ce qu’elle a rapporté, ce qui a été versé et ce qui reste dû. Les dépenses de la même période sont déduites en bas.",
+    "hint": "Chaque facture émise sur la période : ce qu'elle a rapporté, ce qui a été versé et ce qui reste dû. En bas, la marge des ventes en caisse est ajoutée et les dépenses de la période sont déduites.",
     "invoice": "Facture",
     "client": "Client",
     "date": "Date",
@@ -88,7 +89,8 @@
     "totalMargin": "Marge totale",
     "expenses": "Dépenses de la période",
     "netProfit": "Bénéfice net",
-    "totalRemaining": "Reste à encaisser"
+    "totalRemaining": "Reste à encaisser",
+    "tillMargin": "Marge caisse"
   },
   "supplierSpend": {
     "title": "Dépenses fournisseurs",
@@ -208,7 +210,8 @@
       "purchase": "Achat",
       "refund": "Avoir",
       "payment": "Règlement",
-      "expense": "Dépense"
+      "expense": "Dépense",
+      "supplierPayment": "Paiement fournisseur"
     },
     "truncatedNote": "Affichage des 100 premières lignes sur {{count}}. Exportez le CSV pour le journal complet.",
     "downloadFec": "Export FEC",
@@ -228,7 +231,7 @@
   },
   "cashJournal": {
     "title": "Trésorerie",
-    "hint": "Tout l’argent entré et sorti sur la période, rangé selon où il se trouve : espèces, chèques ou banque. Versements des clients, avances sur devis et ventes en caisse en entrée ; paiements fournisseurs et dépenses en sortie.",
+    "hint": "Tout l'argent entré et sorti sur la période, rangé selon où il se trouve : espèces, chèques ou banque. En entrée : versements des clients, avances, ventes et entrées de caisse, apports du gérant. En sortie : paiements fournisseurs, dépenses, sorties et remboursements de caisse, prélèvements du gérant.",
     "noOpening": "Aucun solde de départ n’est défini : les soldes partent de zéro. Indiquez ce que vous aviez en caisse, en chèques et en banque le jour où vous commencez.",
     "setOpening": "Définir le solde de départ",
     "editOpening": "Solde de départ",
@@ -246,7 +249,7 @@
     "party": "Tiers",
     "method": "Mode",
     "noMethod": "Non précisé",
-    "unclassified": "Opérations sans mode de paiement, listées mais non comptées dans les soldes : {{count}} ({{amount}}).",
+    "unclassified": "{{count}} opération(s) enregistrée(s) sans mode de paiement connu (« Autre »), pour {{amount}} : elles ne comptent dans aucun solde tant qu'on ne leur en donne pas un.",
     "buckets": {
       "cash": "Espèces",
       "cheque": "Chèques",
@@ -259,7 +262,73 @@
       "supplier_payment": "Paiement fournisseur",
       "expense": "Dépense",
       "staff_debt": "Écart imputé à un employé",
-      "staff_repayment": "Remboursement d'un employé"
+      "staff_repayment": "Remboursement d'un employé",
+      "till_movement": "Entrée/sortie de caisse",
+      "till_refund": "Remboursement en caisse",
+      "owner_withdrawal": "Prélèvement du gérant",
+      "owner_contribution": "Apport du gérant"
+    },
+    "reclassify": {
+      "open": "Les classer",
+      "title": "Opérations sans mode de paiement",
+      "hint": "Toutes dates confondues. Choisissez le vrai mode de chaque opération : elle rejoint aussitôt le solde espèces, chèques ou banque. Seul le mode change, le montant et la date restent les mêmes.",
+      "pick": "Choisir le mode…",
+      "saved": "Mode de paiement enregistré",
+      "empty": "Toutes les opérations ont un mode de paiement."
     }
+  },
+  "documentCounts": "Factures · tickets · avoirs",
+  "treasury": {
+    "open": "Prélèvements et apports",
+    "title": "Prélèvements et apports",
+    "subtitle": "L'argent que vous retirez de l'entreprise ou que vous y mettez, hors dépenses.",
+    "new": "Nouveau mouvement",
+    "editTitle": "Modifier le mouvement",
+    "totalWithdrawn": "Prélevé",
+    "totalContributed": "Apporté",
+    "net": "Solde (apports − prélèvements)",
+    "notProfit": "Ces mouvements apparaissent dans la Trésorerie mais ne sont jamais comptés comme des dépenses : ils ne réduisent pas le bénéfice.",
+    "listTitle": "Mouvements",
+    "empty": "Aucun prélèvement ni apport sur la période.",
+    "date": "Date",
+    "type": "Type",
+    "reason": "Motif",
+    "reasonPlaceholder": "Ex. : retrait personnel, remboursement d'un prêt…",
+    "method": "Mode",
+    "recordedBy": "Saisi par",
+    "amount": "Montant",
+    "notes": "Notes",
+    "withdrawal": "Prélèvement",
+    "contribution": "Apport",
+    "withdrawalLong": "Prélèvement (argent retiré de l'entreprise)",
+    "contributionLong": "Apport (argent mis dans l'entreprise)",
+    "fromTill": "Pris en caisse — {{register}}",
+    "fromTillHint": "Pris dans le tiroir pendant une session de caisse : seuls le motif et les notes peuvent être modifiés.",
+    "fromTillLocked": "Ce mouvement a été fait en caisse : il ne peut pas être supprimé.",
+    "saved": "Mouvement enregistré",
+    "deleted": "Mouvement supprimé",
+    "deleteTitle": "Supprimer le mouvement",
+    "deleteConfirm": "Supprimer ce mouvement ? Il disparaîtra de la Trésorerie."
+  },
+  "about": {
+    "toggle": "Comment ce rapport est calculé",
+    "common": "Les rapports de ventes (CA, ventes par produit, marges, TVA) suivent la date des documents ; la Trésorerie suit la date où l'argent est réellement entré ou sorti. Une même vente peut donc tomber sur deux périodes différentes selon l'onglet. Une facture en brouillon n'est comptée dans aucune vente.",
+    "pipeline": "Devis, factures et bons de livraison de la période (date du document), par état. « À encaisser » : factures émises non soldées, moins les versements reçus et les avoirs émis jusqu'à la fin de la période.",
+    "revenue": "Factures émises ou payées (date de facture), ventes en caisse non annulées (jour de la vente) et avoirs émis (date de l'avoir, en déduction). Montants après remises. La dernière colonne donne le nombre de factures · tickets · avoirs.",
+    "clients": "Les mêmes ventes que le CA par période, regroupées par client. Les tickets de caisse sans client sont regroupés sous « Ventes comptoir ».",
+    "products": "Les mêmes ventes que le CA par période, article par article : quantités et montants après toutes les remises, quantités rendues par avoir déduites. Un pack compte comme un seul article. Les frais de port ne sont rattachés à aucun article.",
+    "profitMargin": "Les mêmes ventes que les ventes par produit. Le coût est le prix d'achat figé au moment de la vente ; un avoir ne rend le coût que si la marchandise est revenue en stock.",
+    "invoiceMargin": "Chaque facture émise ou payée de la période (date de facture), avec tous ses versements et avoirs. La marge caisse ajoute les ventes en caisse de la période. Bénéfice net = marge factures + marge caisse − dépenses de la période. Les prélèvements et apports du gérant n'y entrent jamais.",
+    "cashJournal": "Tout l'argent réellement entré ou sorti, à la date du mouvement : versements clients, avances (sur devis ou sur facture encore en brouillon), ventes en caisse, entrées, sorties et remboursements de caisse, paiements fournisseurs, dépenses, dettes du personnel, prélèvements et apports du gérant. Rien n'est compté avant la date de départ déclarée. Une opération sans mode de paiement connu (« Autre ») n'entre dans aucun solde : le bouton « Les classer » permet de lui donner le bon. Les ventes en caisse à crédit n'y figurent pas, aucun argent n'ayant bougé.",
+    "supplierSpend": "Commandes fournisseurs reçues en totalité ou en partie (date de commande). Une commande payée d'avance mais pas encore reçue n'y figure pas : c'est une avance, visible dans la Trésorerie.",
+    "outstanding": "Toutes les factures émises non soldées, sans filtre de date : total TTC plus timbre, moins les versements et les avoirs.",
+    "conversion": "Les devis de la période (date du devis) et ce qu'ils sont devenus.",
+    "posDaily": "Les tickets de caisse d'une journée (heure locale), hors tickets annulés, avec les sorties d'espèces du jour.",
+    "expenses": "Les dépenses de la période, par mois (date de la dépense). Les prélèvements du gérant n'en font pas partie.",
+    "expensesByCategory": "Les dépenses de la période, par catégorie. Les prélèvements du gérant n'en font pas partie.",
+    "lowStock": "Les articles dont le stock est sous le seuil d'alerte, aujourd'hui.",
+    "inventoryValuation": "Le stock d'aujourd'hui, valorisé au prix d'achat.",
+    "taxSummary": "TVA collectée sur les factures émises, les ventes en caisse et les avoirs (en déduction) ; TVA déductible sur les achats reçus. Montants après remises.",
+    "accountingExport": "Ventes, avoirs, achats reçus, versements clients, paiements fournisseurs et dépenses de la période, pour votre comptable."
   }
 }

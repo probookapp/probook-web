@@ -29,6 +29,7 @@ export const PUT = withAuth(async (req, { tenantId, params, session }) => {
       address: body.address !== undefined ? body.address || null : undefined,
       notes: body.notes !== undefined ? body.notes || null : undefined,
       ...(body.opening_balance !== undefined ? { openingBalance: body.opening_balance } : {}),
+      defaultPaymentMethod: body.default_payment_method,
     },
   });
   return NextResponse.json(toSnakeCase(supplier));

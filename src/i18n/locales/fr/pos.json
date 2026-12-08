@@ -285,5 +285,8 @@
     "notes": "Note (facultative)",
     "saveRepayment": "Enregistrer",
     "repaymentSaved": "Remboursement enregistré."
-  }
+  },
+  "ownerWithdrawal": "Prélèvement du gérant",
+  "ownerContribution": "Apport du gérant",
+  "ownerMovementHint": "Enregistré dans la Trésorerie, jamais comme une dépense : ne réduit pas le bénéfice."
 }
